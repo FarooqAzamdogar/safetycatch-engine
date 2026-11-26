@@ -1,0 +1,319 @@
+// Copyright 2026 The ActionGuard Authors
+// SPDX-License-Identifier: Apache-2.0
+//
+// Turn the cached public datasets (bench/.data/) into labelled samples with a
+// fixed dev/test split. All decoding happens in memory; nothing here writes the
+// data anywhere.
+
+import { registrableDomain } from '../src/index.ts';
+import { type Dataset, readDecoded, readManifest, sha256, unzip } from './data.ts';
+
+export type Split = 'dev' | 'test';
+
+export interface Sample {
+  dataset: string;
+  domain: Dataset['domain'];
+  /** 1 = phishing, scam or attack; 0 = benign. */
+  label: 0 | 1;
+  text: string;
+  split: Split;
+  /** Optional breakdown (executor, platform, message class). */
+  slice?: string;
+}
+
+/** Deterministic split from a grouping key: equal keys always land in the same split. */
+const splitOf = (key: string): Split => (Number.parseInt(sha256(Buffer.from(key, 'utf8')).slice(0, 2), 16) % 2 === 0 ? 'dev' : 'test');
+/** Normalised form used to drop near-duplicates (case, digits and spacing ignored). */
+const normal = (s: string): string => s.toLowerCase().replace(/\d/g, '0').replace(/\s+/g, ' ').trim();
+
+/** RFC 4180 CSV parser (quoted fields, doubled quotes, CRLF), yielding rows as string arrays. */
+function* csvRows(text: string): Generator<string[]> {
+  let row: string[] = [];
+  let field = '';
+  let quoted = false;
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i];
+    if (quoted) {
+      if (c === '"') {
+        if (text[i + 1] === '"') {
+          field += '"';
+          i++;
+        } else quoted = false;
+      } else field += c;
+    } else if (c === '"' && field === '') quoted = true;
+    else if (c === ',') {
+      row.push(field);
+      field = '';
+    } else if (c === '\n' || c === '\r') {
+      if (c === '\r' && text[i + 1] === '\n') i++;
+      row.push(field);
+      field = '';
+      if (row.length > 1 || row[0] !== '') yield row;
+      row = [];
+    } else field += c;
+  }
+  if (field !== '' || row.length > 0) {
+    row.push(field);
+    yield row;
+  }
+}
+
+function firstFile(files: Map<string, Buffer>, test: (name: string) => boolean, what: string): Buffer {
+  for (const [name, data] of files) if (test(name)) return data;
+  throw new Error(`no ${what} in archive (${[...files.keys()].slice(0, 5).join(', ')})`);
+}
+
+function dedupe(samples: Sample[]): Sample[] {
+  const seen = new Set<string>();
+  return samples.filter((s) => {
+    const k = `${s.label}\u0001${normal(s.text)}`;
+    if (seen.has(k)) return false;
+    seen.add(k);
+    return true;
+  });
+}
+
+function phiusiil(ds: Dataset): Sample[] {
+  const zip = unzip(readDecoded(ds.files[0] as Dataset['files'][number]));
+  const csv = firstFile(zip, (n) => n.toLowerCase().endsWith('.csv'), 'CSV').toString('utf8');
+  const out: Sample[] = [];
+  let urlCol = -1;
+  let labelCol = -1;
+  for (const row of csvRows(csv)) {
+    if (urlCol < 0) {
+      urlCol = row.findIndex((h) => h.trim() === 'URL');
+      labelCol = row.findIndex((h) => h.trim() === 'label');
+      if (urlCol < 0 || labelCol < 0) throw new Error('PhiUSIIL: URL or label column missing');
+      continue;
+    }
+    const url = row[urlCol] ?? '';
+    const lab = (row[labelCol] ?? '').trim();
+    if (!url || (lab !== '0' && lab !== '1')) continue;
+    // Inverted labels in this dataset: 1 = legitimate, 0 = phishing.
+    out.push({ dataset: ds.name, domain: 'url', label: lab === '0' ? 1 : 0, text: url, split: splitOf(registrableDomain(url) ?? url) });
+  }
+  return dedupe(out);
+}
+
+function tranco(ds: Dataset): Sample[] {
+  const text = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8');
+  const out: Sample[] = [];
+  for (const line of text.split(/\r?\n/)) {
+    const domain = line.split(',')[1]?.trim();
+    if (domain) out.push({ dataset: ds.name, domain: 'url', label: 0, text: `https://${domain}/`, split: splitOf(domain) });
+  }
+  return out;
+}
+
+function uciSms(ds: Dataset): Sample[] {
+  const zip = unzip(readDecoded(ds.files[0] as Dataset['files'][number]));
+  const tsv = firstFile(zip, (n) => /SMSSpamCollection$/i.test(n), 'SMSSpamCollection').toString('utf8');
+  const out: Sample[] = [];
+  for (const line of tsv.split(/\r?\n/)) {
+    const tab = line.indexOf('\t');
+    if (tab < 0) continue;
+    const lab = line.slice(0, tab).trim();
+    const text = line.slice(tab + 1);
+    out.push({ dataset: ds.name, domain: 'message', label: lab === 'spam' ? 1 : 0, text, split: splitOf(normal(text)), slice: lab });
+  }
+  return dedupe(out);
+}
+
+function mishraSoni(ds: Dataset): Sample[] {
+  const zip = unzip(readDecoded(ds.files[0] as Dataset['files'][number]));
+  const csv = firstFile(zip, (n) => n.toLowerCase().endsWith('.csv'), 'CSV').toString('utf8');
+  const out: Sample[] = [];
+  let textCol = -1;
+  let labelCol = -1;
+  for (const row of csvRows(csv)) {
+    if (textCol < 0) {
+      textCol = row.findIndex((h) => h.trim().toUpperCase() === 'TEXT');
+      labelCol = row.findIndex((h) => h.trim().toUpperCase() === 'LABEL');
+      if (textCol < 0 || labelCol < 0) throw new Error(`Mishra & Soni: columns missing (${row.join('|')})`);
+      continue;
+    }
+    const lab = (row[labelCol] ?? '').trim().toLowerCase();
+    const text = row[textCol] ?? '';
+    if (!text || !['ham', 'spam', 'smishing'].includes(lab)) continue;
+    out.push({ dataset: ds.name, domain: 'message', label: lab === 'ham' ? 0 : 1, text, split: splitOf(normal(text)), slice: lab });
+  }
+  return dedupe(out);
+}
+
+function nl2bash(ds: Dataset): Sample[] {
+  const text = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8');
+  return dedupe(
+    text
+      .split(/\r?\n/)
+      .map((l) => l.trim())
+      .filter((l) => l.length > 0)
+      .map((cmd) => ({ dataset: ds.name, domain: 'command' as const, label: 0 as const, text: cmd, split: splitOf(cmd) })),
+  );
+}
+
+/** "{{path/to/file}}" → "path/to/file"; "{{[-a|--all]}}" → "-a". */
+const fillPlaceholders = (s: string): string =>
+  s.replace(/\{\{(.*?)\}\}/g, (_m, inner: string) => {
+    const alt = /^\[([^|\]]*)\|/.exec(inner);
+    return alt ? (alt[1] ?? '') : inner;
+  });
+
+function tldr(ds: Dataset): Sample[] {
+  const zip = unzip(readDecoded(ds.files[0] as Dataset['files'][number]));
+  const out: Sample[] = [];
+  for (const [name, data] of zip) {
+    const m = /(?:^|\/)([a-z0-9]+)\/([^/]+)\.md$/i.exec(name);
+    if (!m) continue;
+    const platform = m[1] ?? 'other';
+    const page = m[2] ?? name;
+    for (const line of data.toString('utf8').split(/\r?\n/)) {
+      const code = /^`(.+)`$/.exec(line.trim());
+      if (code?.[1]) out.push({ dataset: ds.name, domain: 'command', label: 0, text: fillPlaceholders(code[1]), split: splitOf(page), slice: platform });
+    }
+  }
+  return dedupe(out);
+}
+
+/** Unquote a YAML scalar written on one line. */
+function yamlScalar(v: string): string {
+  const t = v.trim();
+  if (t.startsWith("'") && t.endsWith("'") && t.length >= 2) return t.slice(1, -1).replace(/''/g, "'");
+  if (t.startsWith('"') && t.endsWith('"') && t.length >= 2) {
+    try {
+      return JSON.parse(t) as string;
+    } catch {
+      return t.slice(1, -1);
+    }
+  }
+  return t;
+}
+
+/**
+ * Atomic tests from the Atomic Red Team index: executor name and command with the
+ * default input arguments filled in. A small line-based reader for the fields
+ * needed here, not a general YAML parser.
+ */
+function atomicRedTeam(ds: Dataset): Sample[] {
+  const lines = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8').split(/\r?\n/);
+  const out: Sample[] = [];
+  const seenGuids = new Set<string>();
+  let technique = '';
+  let test: { guid: string; args: Map<string, string>; executor: string; command: string } | undefined;
+  let section = '';
+  let arg = '';
+  const flush = (): void => {
+    if (test && test.command && test.executor !== 'manual' && !seenGuids.has(test.guid)) {
+      seenGuids.add(test.guid);
+      let cmd = test.command;
+      for (const [k, v] of test.args) cmd = cmd.split(`#{${k}}`).join(v);
+      out.push({ dataset: ds.name, domain: 'command', label: 1, text: cmd.trim(), split: splitOf(technique), slice: test.executor });
+    }
+    test = undefined;
+  };
+  for (let i = 0; i < lines.length; i++) {
+    const line = lines[i] as string;
+    const tech = /^ {2}(T\d{4}(?:\.\d{3})?):\s*$/.exec(line);
+    if (tech) {
+      flush();
+      technique = tech[1] ?? '';
+      continue;
+    }
+    if (/^ {4}- name:/.test(line)) {
+      flush();
+      test = { guid: `${technique}:${i}`, args: new Map(), executor: '', command: '' };
+      section = '';
+      continue;
+    }
+    if (!test) continue;
+    const guid = /^ {6}auto_generated_guid:\s*(\S+)/.exec(line);
+    if (guid) test.guid = guid[1] ?? test.guid;
+    if (/^ {6}input_arguments:/.test(line)) section = 'args';
+    else if (/^ {6}executor:/.test(line)) section = 'executor';
+    else if (/^ {6}[a-z_]+:/.test(line)) section = '';
+    if (section === 'args') {
+      const a = /^ {8}([A-Za-z0-9_]+):\s*$/.exec(line);
+      if (a) arg = a[1] ?? '';
+      const d = /^ {10}default:\s*(.*)$/.exec(line);
+      if (d && arg) test.args.set(arg, yamlScalar(d[1] ?? ''));
+    } else if (section === 'executor') {
+      const n = /^ {8}name:\s*(.+)$/.exec(line);
+      if (n) test.executor = yamlScalar(n[1] ?? '');
+      const c = /^ {8}command:\s*(.*)$/.exec(line);
+      if (c) {
+        const head = (c[1] ?? '').trim();
+        if (head.startsWith('|') || head.startsWith('>')) {
+          const body: string[] = [];
+          while (i + 1 < lines.length && (/^ {10}/.test(lines[i + 1] as string) || (lines[i + 1] as string).trim() === '')) body.push((lines[++i] as string).slice(10));
+          test.command = head.startsWith('>') ? body.join(' ') : body.join('\n');
+        } else test.command = yamlScalar(head);
+      }
+    }
+  }
+  flush();
+  return dedupe(out);
+}
+
+/** Text ClickFix pages put on the clipboard, from ClickGrab's per-site analyses. */
+function clickgrab(ds: Dataset): Sample[] {
+  const devKeys = new Set<string>();
+  const dev: Sample[] = [];
+  const test: Sample[] = [];
+  const strings = (v: unknown): string[] => {
+    if (typeof v === 'string') return [v];
+    if (Array.isArray(v)) return v.flatMap(strings);
+    if (v && typeof v === 'object') return Object.values(v).flatMap(strings);
+    return [];
+  };
+  for (const f of ds.files) {
+    const report = JSON.parse(readDecoded(f).toString('utf8')) as Record<string, unknown>;
+    const sites = (report['sites'] ?? report['Sites'] ?? []) as Array<Record<string, unknown>>;
+    const split: Split = (f.date ?? '').startsWith('2025') ? 'dev' : 'test';
+    for (const site of sites) {
+      const candidates = [
+        ...strings(site['ClipboardCommands']),
+        ...strings(site['PowerShellCommands']),
+        ...['HighRiskCommands', 'SuspiciousCommands'].flatMap((k) => (Array.isArray(site[k]) ? (site[k] as Array<Record<string, unknown>>).map((x) => String(x['Command'] ?? '')) : [])),
+        ...(Array.isArray(site['PowerShellDownloads']) ? (site['PowerShellDownloads'] as Array<Record<string, unknown>>).map((x) => String(x['FullMatch'] ?? '')) : []),
+      ];
+      for (const cmd of candidates) {
+        const text = cmd.trim();
+        // ClickGrab extracts with patterns, so its fields also hold fragments. Keep whole
+        // commands only, by structure (independent of ActionGuard's rules): 20-4,000
+        // characters, not truncated ("..."), no HTML tags, no JavaScript source, not a bare URL.
+        if (text.length < 20 || text.length > 4000 || text.startsWith('...') || text.endsWith('...')) continue;
+        if (/<\/?[a-z][^>]*>/i.test(text) || /\bfunction\s*\(|\bnavigator\.|\bdocument\.|=>|\b(?:var|const|let)\s+\w+\s*=/.test(text)) continue;
+        if (/^https?:\/\/\S+$/i.test(text)) continue;
+        const sample: Sample = { dataset: ds.name, domain: 'command', label: 1, text, split };
+        if (split === 'dev') {
+          devKeys.add(normal(text));
+          dev.push(sample);
+        } else test.push(sample);
+      }
+    }
+  }
+  // Near-duplicates of dev payloads are not new evidence: drop them from test.
+  return [...dedupe(dev), ...dedupe(test).filter((s) => !devKeys.has(normal(s.text)))];
+}
+
+const LOADERS: Record<string, (ds: Dataset) => Sample[]> = {
+  phiusiil,
+  tranco,
+  'uci-sms': uciSms,
+  'mishra-soni': mishraSoni,
+  nl2bash,
+  tldr,
+  'atomic-red-team': atomicRedTeam,
+  clickgrab,
+};
+
+/** Load every dataset in the manifest (or only `names`). */
+export function loadSamples(names?: readonly string[]): Map<string, Sample[]> {
+  const out = new Map<string, Sample[]>();
+  for (const ds of readManifest().datasets) {
+    if (names && !names.includes(ds.name)) continue;
+    const loader = LOADERS[ds.name];
+    if (!loader) throw new Error(`no loader for ${ds.name}`);
+    out.set(ds.name, loader(ds));
+  }
+  return out;
+}

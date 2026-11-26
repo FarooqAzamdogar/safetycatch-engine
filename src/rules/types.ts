@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: CC-BY-4.0
 // Rule format for ActionGuard detection content. See docs/RULES.md.
 
+import { type Clauses, requiredClauses } from '../core/prefilter.ts';
 import { rx } from '../core/text.ts';
 import type { AnalyzerName, RiskLevel } from '../types.ts';
 
@@ -12,6 +13,9 @@ export interface LangPattern {
   readonly lang: string;
   /** True until a native speaker has reviewed the phrase. All non-English patterns start as true. */
   readonly needsNativeReview?: boolean;
+  /** Pattern source and flags before compilation (set by {@link phrase}), used for the literal pre-filter. */
+  readonly source?: string;
+  readonly flags?: string;
 }
 
 /**
@@ -80,9 +84,50 @@ export function phrase(lang: string, source: string, flags = ''): LangPattern {
   return {
     lang,
     needsNativeReview: lang !== 'en' && lang !== '*',
+    source,
+    flags,
     get re(): RegExp {
       compiled ??= rx(source, flags);
       return compiled;
     },
   };
+}
+
+const LITERALS = new WeakMap<object, Clauses | null>();
+
+/**
+ * Required literal clauses of the pattern (see `core/prefilter.ts`): every match
+ * contains a string from each clause. `undefined` when the pattern has no useful
+ * pre-filter. Analysed on first use and cached; rule patterns normally come
+ * precomputed from `prefilters.generated.ts` instead (see `prefilter-table.ts`).
+ */
+export function literalsOf(p: RegExp | LangPattern): Clauses | undefined {
+  let lits = LITERALS.get(p);
+  if (lits === undefined) {
+    const { source, flags } = patternSource(p);
+    lits = requiredClauses(source, flags) ?? null;
+    LITERALS.set(p, lits);
+  }
+  return lits ?? undefined;
+}
+
+/**
+ * Source and flags a pattern runs with. Phrase patterns report theirs without being
+ * compiled (`\b` in a phrase is a zero-width boundary either way).
+ */
+export function patternSource(p: RegExp | LangPattern): { source: string; flags: string } {
+  if (p instanceof RegExp) return { source: p.source, flags: p.flags };
+  if (p.source !== undefined) return { source: p.source, flags: rxFlags(p.source, p.flags ?? '') };
+  return { source: p.re.source, flags: p.re.flags };
+}
+
+/** Flags `rx` compiles a phrase with (it adds `u` for `\p{...}` and `\u{...}`). */
+function rxFlags(source: string, flags: string): string {
+  return /\\[pPu]\{/.test(source) && !flags.includes('u') ? `${flags}u` : flags;
+}
+
+/** True for a case-insensitive pattern (its literals are lower case and must be checked against lower-cased text). */
+export function ignoresCase(p: RegExp | LangPattern): boolean {
+  if (p instanceof RegExp) return p.flags.includes('i');
+  return (p.flags ?? (p.source === undefined ? p.re.flags : '')).includes('i');
 }

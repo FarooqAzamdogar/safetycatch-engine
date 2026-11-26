@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import { WEIGHT_BANDS } from '../src/core/levels.ts';
+import { BRANDS, UNVERIFIED_BRAND_DOMAINS } from '../src/rules/brands.ts';
 import { ALL_RULES, getRule, RULE_PREFIX } from '../src/rules/index.ts';
 import { asLangPattern, ruleKind } from '../src/rules/types.ts';
 import { ids } from './helpers.ts';
@@ -82,6 +83,13 @@ describe('rule registry', () => {
       assert.ok(c.pos.length > 0 && c.neg.length > 0, `${r.id} needs at least one positive and one negative case`);
     }
     for (const id of Object.keys(RULE_CASES)) assert.ok(getRule(id), `RULE_CASES has unknown rule ${id}`);
+  });
+
+  test('unverified brand domains are never treated as official', () => {
+    const official = new Set(BRANDS.flatMap((b) => [...b.domains]));
+    for (const [brand, domains] of Object.entries(UNVERIFIED_BRAND_DOMAINS)) {
+      for (const d of domains) assert.ok(!official.has(d), `${brand}: ${d} is listed as unverified but used as official`);
+    }
   });
 
   test('rule kinds are consistent', () => {

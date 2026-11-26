@@ -347,7 +347,12 @@ export const RULE_CASES: Record<string, RuleCase> = {
 
   // ------------------------------------------------------------------ message
   'msg.urgency': { pos: ['Act now, this offer expires today'], neg: ['See you tomorrow'] },
-  'msg.account-threat': { pos: ['Your account has been suspended', 'Unusual sign-in activity detected'], neg: ['Your account settings were saved'] },
+  'msg.account-threat': { pos: ['Your account has been suspended', 'Unusual sign-in activity detected', 'Your ATM card has been de-activated (0.1.2)', 'Your account will block within 24 hr'], neg: ['Your account settings were saved', 'I blocked that account on Instagram'] },
+  'msg.callback-number': { pos: ['please call customer care on +1 555 555 0100', 'to activate call 555-555-0100 now'], neg: ['call me when you are free', 'your code is 55555501'] },
+  'msg.combo.threat-callback': {
+    pos: ['Dear customer, your ATM card has been de-activated. To activate call customer care +1 555 555 0100 now.', 'Your account has been suspended. Call 555-555-0100 to restore access.'],
+    neg: ['Your account settings were saved. Call 555-555-0100 if you have questions.', 'Your account has been suspended'],
+  },
   'msg.delivery-fee': { pos: ['Your parcel is on hold, pay the redelivery fee'], neg: ['Your parcel was delivered'] },
   'msg.toll': { pos: ['You have an unpaid toll balance of $4.15'], neg: ['Call our toll-free number'] },
   'msg.tax-refund': { pos: ['You are eligible for a tax refund'], neg: ['File your taxes before April'] },
@@ -360,7 +365,10 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.money-request': { pos: ['Can you send money for the rent'], neg: ['Can you send me the photos'] },
   'msg.job-scam': { pos: ['Part-time job, earn $300 per day'], neg: ['Our part of the project is done'] },
   'msg.investment-scam': { pos: ['Guaranteed returns on every trade'], neg: ['Returns are accepted within 30 days'] },
-  'msg.prize': { pos: ['Congratulations! You have won a prize'], neg: ['Congratulations on your graduation'] },
+  'msg.prize': {
+    pos: ['Congratulations! You have won a prize', 'Your mobile number was awarded a 2000 GBP bonus prize. Call +1 555 555 0100 to claim.', 'U have been selected to receive a 350 GBP award, txt CLAIM now'],
+    neg: ['Congratulations on your graduation', 'He won a prize at school today', 'You were selected for the team, call me'],
+  },
   'msg.authority-threat': { pos: ['There is an arrest warrant in your name'], neg: ['The police station is closed on Sunday'] },
   'msg.remote-access': { pos: ['Please install AnyDesk so I can help you'], neg: ['Please install the update'] },
   'msg.credential-request': { pos: ['Reply with your password to confirm'], neg: ['Never share your password'] },

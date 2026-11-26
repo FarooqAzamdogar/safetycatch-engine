@@ -13,7 +13,7 @@ import type { RuleDef } from './types.ts';
 import { URL_RULES } from './url.ts';
 
 /** Rules that are not tied to one analyzer. */
-export const ENGINE_RULES: readonly RuleDef[] = [
+const ENGINE_RULES: readonly RuleDef[] = [
   {
     id: 'engine.error',
     analyzer: 'url',
@@ -57,16 +57,3 @@ export const RULE_PREFIX: Readonly<Record<AnalyzerName, string>> = {
   download: 'download.',
   message: 'msg.',
 };
-
-const BY_ANALYZER = new Map<AnalyzerName, RuleDef[]>();
-for (const r of ALL_RULES) {
-  if (r.id.startsWith('engine.')) continue;
-  const list = BY_ANALYZER.get(r.analyzer) ?? [];
-  list.push(r);
-  BY_ANALYZER.set(r.analyzer, list);
-}
-
-/** All rules owned by one analyzer. */
-export function rulesFor(analyzer: AnalyzerName): readonly RuleDef[] {
-  return BY_ANALYZER.get(analyzer) ?? [];
-}

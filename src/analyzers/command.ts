@@ -5,7 +5,7 @@ import { platformOf } from '../core/brand-match.ts';
 import { hostInfo } from '../core/domain.ts';
 import { decodeBase64Text, decodePowerShellEncoded } from '../core/encoding.ts';
 import { levelRank } from '../core/levels.ts';
-import { capInput, countInvisible, safeEvidence, stripInvisible } from '../core/text.ts';
+import { capInput, countInvisible, safeEvidence, stripInvisible, trimEndWhile } from '../core/text.ts';
 import { extractUrls } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
 import { COMMAND_RULES, HIDDEN_KEYWORDS, KNOWN_INSTALLERS } from '../rules/command.ts';
@@ -21,7 +21,9 @@ const ENCODED_FLAG_RE =
 const FROM_B64_LITERAL_RE = /frombase64string\s*\(\s*["']([A-Za-z0-9+/]{16,}={0,2})["']/gi;
 const SHELL_B64_RE =
   /\b(?:echo|printf)\s{1,5}(?:-[a-z]{1,3}\s{1,5})?["']?([A-Za-z0-9+/]{24,}={0,2})["']?\s*\|\s*base64\s{1,5}(?:-d|-D|--decode)|\bbase64\s{1,5}(?:-d|-D|--decode)\s{0,5}<<<\s{0,5}["']?([A-Za-z0-9+/]{24,}={0,2})/g;
-const BLOB_RE = /[A-Za-z0-9+/]{120,}={0,2}/g;
+// The look-behind makes the start of each run the only candidate (linear time); without it a
+// long text of 119-character pieces was re-scanned from every position.
+const BLOB_RE = /(?<![A-Za-z0-9+/])[A-Za-z0-9+/]{120,}={0,2}/g;
 const PS_CONTEXT_RE = /\b(?:powershell|pwsh)\b/i;
 const PADDING_RE = /\S([ \t\u00a0\u2000-\u200a\u202f\u205f\u3000]{40,})\S/;
 const UNC_HOST_RE = /\\\\([a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){1,10})(?:@(?:ssl|\d{2,5}))?\\/gi;
@@ -75,11 +77,10 @@ export function deobfuscateCommand(text: string): { text: string; tricks: string
   return { text: t, tricks };
 }
 
+const INSTALLER_URL_TAIL: ReadonlySet<number> = new Set([...')"\'`;,'].map((c) => c.charCodeAt(0)));
+
 function normalizeForInstaller(url: string): string {
-  return url
-    .toLowerCase()
-    .replace(/^https?:\/\//, '')
-    .replace(/[)"'`;,]+$/, '');
+  return trimEndWhile(url.toLowerCase().replace(/^https?:\/\//, ''), (c) => INSTALLER_URL_TAIL.has(c));
 }
 
 function knownInstallerFor(url: string): string | undefined {

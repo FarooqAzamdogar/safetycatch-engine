@@ -1,6 +1,6 @@
 {
   "name": "actionguard-engine",
-  "version": "0.1.1",
+  "version": "0.1.2",
   "description": "On-device detection engine for ActionGuard: checks the risky step an attack needs you to take (paste-and-run commands, device-code and OAuth consent flows, QR payloads, look-alike and trusted-platform links, downloads, scam messages, secrets in pastes).",
   "license": "Apache-2.0 AND CC-BY-4.0",
   "author": "The ActionGuard Authors",
@@ -47,7 +47,13 @@
     "test": "node --test \"test/**/*.test.ts\"",
     "build": "node scripts/clean.ts && tsc -p tsconfig.build.json && node scripts/build-browser.ts",
     "check": "node --run typecheck && node --run test && node --run build",
+    "golden:update": "node test/golden/update.ts",
+    "prefilters:update": "node scripts/gen-prefilters.ts",
+    "knip": "node scripts/knip.ts",
     "bench": "node scripts/bench.ts",
+    "bench:perf": "node bench/perf.ts",
+    "bench:fetch": "node bench/fetch.ts",
+    "bench:public": "node bench/public.ts",
     "perf": "node --test --test-concurrency=1 \"test/perf/*.perf.ts\""
   },
   "dependencies": {

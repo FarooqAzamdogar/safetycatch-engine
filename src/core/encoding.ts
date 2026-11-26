@@ -6,6 +6,8 @@
  * and `TextDecoder` so the engine behaves identically in every runtime.
  */
 
+import { trimEndWhile } from './text.ts';
+
 const B64_VALUES: Int16Array = (() => {
   const t = new Int16Array(128).fill(-1);
   const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789+/';
@@ -17,7 +19,7 @@ const B64_VALUES: Int16Array = (() => {
 })();
 
 /** Maximum number of bytes any decoder will produce. */
-export const MAX_DECODED_BYTES = 64 * 1024;
+const MAX_DECODED_BYTES = 64 * 1024;
 
 /**
  * Decode standard or URL-safe base64. Whitespace is ignored, padding is optional.
@@ -30,7 +32,7 @@ export function base64ToBytes(input: string, maxBytes = MAX_DECODED_BYTES): Uint
     if (c === 0x20 || c === 0x0a || c === 0x0d || c === 0x09) continue;
     clean += input[i];
   }
-  clean = clean.replace(/=+$/, '');
+  clean = trimEndWhile(clean, (c) => c === 0x3d);
   if (clean.length === 0 || clean.length % 4 === 1) return undefined;
   const outLen = Math.floor((clean.length * 3) / 4);
   if (outLen > maxBytes) return undefined;
@@ -73,7 +75,7 @@ export function bytesToBase64(bytes: Uint8Array): string {
 }
 
 /** Decode UTF-16LE bytes (lone surrogates are kept as-is; odd trailing byte dropped). */
-export function utf16leToString(bytes: Uint8Array): string {
+function utf16leToString(bytes: Uint8Array): string {
   const parts: string[] = [];
   let chunk: number[] = [];
   for (let i = 0; i + 1 < bytes.length; i += 2) {
@@ -165,7 +167,7 @@ export function stringToUtf8(text: string): Uint8Array {
 }
 
 /** Share of characters that are printable text (letters, digits, punctuation, common whitespace). */
-export function printableRatio(text: string): number {
+function printableRatio(text: string): number {
   if (text.length === 0) return 0;
   let ok = 0;
   let total = 0;
@@ -178,7 +180,7 @@ export function printableRatio(text: string): number {
 }
 
 /** Share of characters that are printable ASCII or common whitespace. */
-export function asciiRatio(text: string): number {
+function asciiRatio(text: string): number {
   if (text.length === 0) return 0;
   let ok = 0;
   for (let i = 0; i < text.length; i++) {

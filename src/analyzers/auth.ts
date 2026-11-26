@@ -47,7 +47,7 @@ function matchOAuth(host: string, path: string): OAuthEndpoint | undefined {
 }
 
 /** True when the host is webmail, chat or social media (the link came from a message). */
-export function isMessageHost(host: string): boolean {
+function isMessageHost(host: string): boolean {
   const h = host.toLowerCase();
   return MESSAGE_HOSTS.some((m) => h === m) || /^(?:mail|webmail|owa)\./.test(h);
 }

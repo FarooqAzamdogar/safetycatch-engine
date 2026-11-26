@@ -5,7 +5,9 @@ import { base64ToBytes, utf8ToString } from '../core/encoding.ts';
 import { isRiskLevel, levelRank } from '../core/levels.ts';
 import { allMatches, capInput } from '../core/text.ts';
 import { errorVerdict, VerdictBuilder } from '../core/verdict.ts';
-import { asLangPattern } from '../rules/types.ts';
+import { LONG_TEXT, mayMatchAll, TextIndex } from '../core/prefilter.ts';
+import { tableClauses } from '../rules/prefilter-table.ts';
+import { asLangPattern, ignoresCase } from '../rules/types.ts';
 import { PLACEHOLDER_RE, SECRET_RULES, type SecretRule } from '../rules/secrets.ts';
 import type { RiskLevel, SecretsVerdict } from '../types.ts';
 
@@ -114,6 +116,9 @@ function jwtValid(token: string): boolean {
   }
 }
 
+/** The second branch of the `secret.private-key` pattern (a key header without its footer). */
+const KEY_HEADER_RE = /-----BEGIN (?:RSA |EC |DSA |OPENSSH |ENCRYPTED |PGP )?PRIVATE KEY(?: BLOCK)?-----/;
+
 const SEED_WORDS_RE = /(?:^|[\s:,"'(])((?:(?:\d{1,2}[.)]\s{0,2})?[a-z]{3,8}[\s,]{1,3}){11,23}(?:\d{1,2}[.)]\s{0,2})?[a-z]{3,8})(?=$|[\s.,"')])/;
 
 function findSeedPhrase(text: string, keywordIndex: number): { start: number; end: number } | undefined {
@@ -219,9 +224,15 @@ function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): Secre
   const { text, truncated } = capInput(input);
   b.truncated = truncated;
   const hits: Hit[] = [];
+  let exact: TextIndex | undefined;
+  let lowered: TextIndex | undefined;
   for (const rule of SECRET_RULES) {
-    for (const p of rule.patterns ?? []) {
-      const re = asLangPattern(p).re;
+    for (const [i, p] of (rule.patterns ?? []).entries()) {
+      const lits = tableClauses(rule.id, i, p, text.length >= LONG_TEXT);
+      if (lits !== undefined && !mayMatchAll(lits, ignoresCase(p) ? (lowered ??= new TextIndex(text.toLowerCase())) : (exact ??= new TextIndex(text)))) continue;
+      // Without a PEM footer only the header branch of the private-key pattern can match: use it
+      // alone instead of looking up to 12,000 characters ahead from every header.
+      const re = rule.id === 'secret.private-key' && !text.includes('-----END ') ? KEY_HEADER_RE : asLangPattern(p).re;
       for (const m of allMatches(re, text, 200)) {
         const groupIndex = rule.groups ? rule.groups.find((g) => m[g] !== undefined) : rule.group;
         const value = groupIndex !== undefined ? (m[groupIndex] ?? '') : m[0];

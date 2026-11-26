@@ -13,24 +13,73 @@ export function osaDistance(a: string, b: string, max = 2): number {
   const n = a.length;
   const m = b.length;
   if (n > 128 || m > 128) return max + 1;
-  let prev2 = new Array<number>(m + 1).fill(0);
-  let prev = Array.from({ length: m + 1 }, (_, j) => j);
-  let cur = new Array<number>(m + 1).fill(0);
+  if (bagDistance(a, b) > max) return max + 1;
+  // Three reused rows (no allocation per call); the function is synchronous and not re-entrant.
+  let prev2 = ROW_A;
+  let prev = ROW_B;
+  let cur = ROW_C;
+  prev2.fill(0, 0, m + 1);
+  for (let j = 0; j <= m; j++) prev[j] = j;
   for (let i = 1; i <= n; i++) {
     cur[0] = i;
-    let rowMin = cur[0];
+    let rowMin = i;
+    const ai = a.charCodeAt(i - 1);
     for (let j = 1; j <= m; j++) {
-      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-      let v = Math.min((prev[j] ?? 0) + 1, (cur[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
-      if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) v = Math.min(v, (prev2[j - 2] ?? 0) + 1);
+      const bj = b.charCodeAt(j - 1);
+      const cost = ai === bj ? 0 : 1;
+      let v = Math.min((prev[j] as number) + 1, (cur[j - 1] as number) + 1, (prev[j - 1] as number) + cost);
+      if (i > 1 && j > 1 && ai === b.charCodeAt(j - 2) && a.charCodeAt(i - 2) === bj) v = Math.min(v, (prev2[j - 2] as number) + 1);
       cur[j] = v;
       if (v < rowMin) rowMin = v;
     }
     if (rowMin > max) return max + 1;
-    [prev2, prev, cur] = [prev, cur, prev2];
+    const t = prev2;
+    prev2 = prev;
+    prev = cur;
+    cur = t;
   }
-  const d = prev[m] ?? max + 1;
+  const d = prev[m] as number;
   return d > max ? max + 1 : d;
+}
+
+const ROW_A = new Int32Array(130);
+const ROW_B = new Int32Array(130);
+const ROW_C = new Int32Array(130);
+const BAG = new Int32Array(65536);
+
+/**
+ * Lower bound of the edit distance from character counts: an insertion, deletion or
+ * substitution changes the counts by at most one in each direction and a transposition
+ * not at all, so the distance is at least the larger of the surplus on either side.
+ */
+function bagDistance(a: string, b: string): number {
+  for (let i = 0; i < a.length; i++) {
+    const c = a.charCodeAt(i);
+    BAG[c] = (BAG[c] as number) + 1;
+  }
+  for (let i = 0; i < b.length; i++) {
+    const c = b.charCodeAt(i);
+    BAG[c] = (BAG[c] as number) - 1;
+  }
+  let surplus = 0;
+  let deficit = 0;
+  // Positive counts belong to characters of `a` only; they are read and cleared here.
+  for (let i = 0; i < a.length; i++) {
+    const c = a.charCodeAt(i);
+    const v = BAG[c] as number;
+    if (v > 0) {
+      surplus += v;
+      BAG[c] = 0;
+    }
+  }
+  // Every remaining non-zero count is negative and belongs to a character of `b`.
+  for (let i = 0; i < b.length; i++) {
+    const c = b.charCodeAt(i);
+    const v = BAG[c] as number;
+    if (v < 0) deficit -= v;
+    BAG[c] = 0;
+  }
+  return Math.max(surplus, deficit);
 }
 
 const ROWS = ['1234567890', 'qwertyuiop', 'asdfghjkl', 'zxcvbnm'];
@@ -60,7 +109,7 @@ export function keyboardAdjacent(a: string, b: string): boolean {
 const HOMOGLYPH_GROUPS: ReadonlyArray<string> = ['o0', 'l1i', 's5', 'e3', 'a4', 'g9q', 'b8', 'z2', 'uv'];
 
 /** True when two ASCII characters are commonly confused when reading. */
-export function homoglyphPair(a: string, b: string): boolean {
+function homoglyphPair(a: string, b: string): boolean {
   return HOMOGLYPH_GROUPS.some((g) => g.includes(a) && g.includes(b));
 }
 

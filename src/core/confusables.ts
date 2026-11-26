@@ -40,9 +40,6 @@ const CONFUSABLE_PAIRS: ReadonlyArray<readonly [string, string]> = [
 
 const CONFUSABLE_MAP: ReadonlyMap<string, string> = new Map(CONFUSABLE_PAIRS);
 
-/** Number of entries in the confusable table (for docs and tests). */
-export const CONFUSABLE_COUNT: number = CONFUSABLE_MAP.size;
-
 // Combining-mark blocks (explicit ranges: much cheaper to compile than \p{M}).
 const MARKS_RE = new RegExp(charClass([[0x300, 0x36f], [0x483, 0x489], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x20d0, 0x20ff], [0xfe20, 0xfe2f]]), 'g');
 
@@ -66,11 +63,6 @@ export function skeleton(text: string): string {
   return out;
 }
 
-/** True when the character has a look-alike mapping to ASCII. */
-export function isConfusableChar(ch: string): boolean {
-  return CONFUSABLE_MAP.has(ch);
-}
-
 // Script blocks as code-point ranges. A table lookup replaces 17 `\p{Script=...}`
 // regular expressions that were expensive to compile at start-up.
 const SCRIPT_RANGES: ReadonlyArray<readonly [string, number, number]> = [
@@ -90,7 +82,7 @@ const SCRIPT_RANGES: ReadonlyArray<readonly [string, number, number]> = [
 let letterRe: RegExp | undefined;
 
 /** Script name of a single character, or `undefined` for digits, punctuation and combining marks. */
-export function scriptOf(ch: string): string | undefined {
+function scriptOf(ch: string): string | undefined {
   const cp = ch.codePointAt(0) ?? 0;
   if (cp < 0x80) return (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a) ? 'Latin' : undefined;
   for (const [name, lo, hi] of SCRIPT_RANGES) if (cp >= lo && cp <= hi) return name;

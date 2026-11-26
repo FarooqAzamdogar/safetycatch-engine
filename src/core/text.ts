@@ -10,7 +10,7 @@
 export const MAX_INPUT_CHARS = 100_000;
 
 /** Coerce an unknown value to a string without ever throwing. */
-export function toText(value: unknown): string {
+function toText(value: unknown): string {
   if (typeof value === 'string') return value;
   if (value === null || value === undefined) return '';
   if (typeof value === 'number' || typeof value === 'boolean' || typeof value === 'bigint') return String(value);
@@ -66,72 +66,179 @@ export function stripInvisible(text: string): string {
   return text.replace(INVISIBLE_RE, '');
 }
 
-const SPACE_LIKE = /[\s\u00a0\u1680\u2000-\u200a\u2028\u2029\u202f\u205f\u3000]/;
+/** True for the characters JavaScript's `\s` matches (white space and line terminators). */
+export function isJsSpace(code: number): boolean {
+  if (code <= 0x20) return code === 0x20 || (code >= 0x09 && code <= 0x0d);
+  if (code < 0xa0) return false;
+  return (
+    code === 0xa0 || code === 0x1680 || (code >= 0x2000 && code <= 0x200a) || code === 0x2028 || code === 0x2029 ||
+    code === 0x202f || code === 0x205f || code === 0x3000 || code === 0xfeff
+  );
+}
+
+/**
+ * `s` without its trailing run of characters for which `drop` is true. This is the
+ * linear-time form of `s.replace(/[...]+$/, '')`: V8 retries such a pattern from
+ * every position of a long run that does not reach the end, which is quadratic
+ * (a 90,000-character host name took 13 seconds in 0.1.1).
+ */
+export function trimEndWhile(s: string, drop: (code: number) => boolean): string {
+  let end = s.length;
+  while (end > 0 && drop(s.charCodeAt(end - 1))) end--;
+  return end === s.length ? s : s.slice(0, end);
+}
+
+/** Code points removed by {@link stripInvisible} (the class of `INVISIBLE_RE`), as a numeric test. */
+function isInvisibleBmp(code: number): boolean {
+  return (
+    code === 0xad || code === 0x34f || code === 0x61c || code === 0x115f || code === 0x1160 || code === 0x17b4 ||
+    code === 0x17b5 || code === 0x180e || (code >= 0x200b && code <= 0x200f) || (code >= 0x202a && code <= 0x202e) ||
+    (code >= 0x2060 && code <= 0x2064) || (code >= 0x2066 && code <= 0x206f) || code === 0x3164 || code === 0xfeff ||
+    code === 0xffa0
+  );
+}
+
+/** Non-ASCII white space (JavaScript `\s` plus the extra spaces normalisation collapses), BMP only. */
+function isWideSpace(code: number): boolean {
+  return (
+    code === 0xa0 || code === 0x1680 || (code >= 0x2000 && code <= 0x200a) || code === 0x2028 || code === 0x2029 ||
+    code === 0x202f || code === 0x205f || code === 0x3000
+  );
+}
 
 /** Result of {@link normalizeForMatch}. */
 export interface Normalized {
   /** Lower-cased, NFKC-folded text with invisible characters removed and whitespace runs collapsed to one space. */
   text: string;
   /** `map[i]` is the index in the original string of normalized code unit `i`. */
-  map: number[];
+  map: ArrayLike<number>;
 }
 
 /**
  * Normalize text for phrase matching while remembering where each character came
  * from, so matches can be reported as spans in the original text. ASCII takes a
- * fast path; other characters are NFKC-folded one code point at a time.
+ * fast path; other characters are NFKC-folded one code point at a time, except
+ * that a run of non-ASCII characters which is already in NFKC form and whose
+ * lower-case form has the same length is lower-cased in one step (the result is
+ * identical; 0.1.2 made this function 10-40 times faster on long text).
  */
 export function normalizeForMatch(input: string): Normalized {
-  const out: string[] = [];
-  const map: number[] = [];
+  const len = input.length;
+  let out = new Uint16Array(len + 16);
+  let map = new Int32Array(len + 16);
+  let n = 0;
+  const grow = (extra: number): void => {
+    if (n + extra <= out.length) return;
+    const size = Math.max(out.length * 2, n + extra + 16);
+    const o = new Uint16Array(size);
+    o.set(out.subarray(0, n));
+    const m = new Int32Array(size);
+    m.set(map.subarray(0, n));
+    out = o;
+    map = m;
+  };
+  // Most text is already in NFKC form. Then every character is its own NFKC form, and when
+  // lower-casing keeps the length (no dotted capital I) and there is no capital sigma (whose
+  // lower case depends on context), the whole-string lower case equals the per-character one.
+  let lowerAll: string | undefined;
+  try {
+    // Pure ASCII text never reaches the non-ASCII path, so it needs neither call.
+    if (/[^\x00-\x7f]/.test(input) && !input.includes(String.fromCharCode(0x3a3)) && input.normalize('NFKC') === input) {
+      const l = input.toLowerCase();
+      if (l.length === len) lowerAll = l;
+    }
+  } catch {
+    lowerAll = undefined;
+  }
   let lastWasSpace = true; // trims leading whitespace
   let i = 0;
-  const len = input.length;
   while (i < len) {
     const code = input.charCodeAt(i);
-    let cp = code;
+    if (code < 0x80) {
+      if (n + 2 > out.length) grow(2);
+      if (code === 0x20 || (code >= 0x09 && code <= 0x0d)) {
+        if (!lastWasSpace) {
+          out[n] = 0x20;
+          map[n++] = i;
+          lastWasSpace = true;
+        }
+      } else if (code >= 0x20) {
+        out[n] = code >= 0x41 && code <= 0x5a ? code + 32 : code;
+        map[n++] = i;
+        lastWasSpace = false;
+      }
+      i++;
+      continue;
+    }
     let width = 1;
     if (code >= 0xd800 && code <= 0xdbff && i + 1 < len) {
       const next = input.charCodeAt(i + 1);
-      if (next >= 0xdc00 && next <= 0xdfff) {
-        cp = (code - 0xd800) * 0x400 + (next - 0xdc00) + 0x10000;
-        width = 2;
-      }
+      if (next >= 0xdc00 && next <= 0xdfff) width = 2;
     }
-    if (cp < 0x80) {
-      if (cp === 0x20 || cp === 0x09 || cp === 0x0a || cp === 0x0d || cp === 0x0b || cp === 0x0c) {
-        if (!lastWasSpace) {
-          out.push(' ');
-          map.push(i);
-          lastWasSpace = true;
-        }
-      } else if (cp >= 0x41 && cp <= 0x5a) {
-        out.push(String.fromCharCode(cp + 32));
-        map.push(i);
-        lastWasSpace = false;
-      } else if (cp >= 0x20) {
-        out.push(input[i] as string);
-        map.push(i);
-        lastWasSpace = false;
-      }
-      i += width;
+    if (width === 1 ? isInvisibleBmp(code) : code === 0xdb40 && input.charCodeAt(i + 1) <= 0xdc7f) {
+      i += width; // invisible character or Unicode tag character
       continue;
     }
-    const ch = input.slice(i, i + width);
-    INVISIBLE_RE.lastIndex = 0;
-    if (INVISIBLE_RE.test(ch)) {
-      i += width;
-      continue;
-    }
-    if (SPACE_LIKE.test(ch)) {
+    if (width === 1 && isWideSpace(code)) {
       if (!lastWasSpace) {
-        out.push(' ');
-        map.push(i);
+        grow(1);
+        out[n] = 0x20;
+        map[n++] = i;
         lastWasSpace = true;
       }
+      i++;
+      continue;
+    }
+    if (lowerAll !== undefined) {
+      grow(2);
+      out[n] = lowerAll.charCodeAt(i);
+      map[n++] = i;
+      if (width === 2) {
+        out[n] = lowerAll.charCodeAt(i + 1);
+        map[n++] = i;
+      }
+      lastWasSpace = false;
       i += width;
       continue;
     }
+    // Run of ordinary non-ASCII characters starting here.
+    let j = i + width;
+    while (j < len) {
+      const c = input.charCodeAt(j);
+      if (c < 0x80 || isInvisibleBmp(c) || isWideSpace(c) || c === 0x3a3) break; // 0x3a3: capital sigma (context-dependent lower case)
+      if (c >= 0xd800 && c <= 0xdbff && j + 1 < len) {
+        const d = input.charCodeAt(j + 1);
+        if (d >= 0xdc00 && d <= 0xdfff) {
+          if (c === 0xdb40 && d <= 0xdc7f) break;
+          j += 2;
+          continue;
+        }
+      }
+      j++;
+    }
+    if (j - i > 1 && code !== 0x3a3) {
+      const run = input.slice(i, j);
+      let ok = false;
+      try {
+        ok = run.normalize('NFKC') === run;
+      } catch {
+        ok = false;
+      }
+      const lower = ok ? run.toLowerCase() : '';
+      if (ok && lower.length === run.length) {
+        grow(run.length);
+        for (let k = 0; k < run.length; k++) {
+          out[n] = lower.charCodeAt(k);
+          // Both halves of a surrogate pair map to the pair's first unit, as in the per-character path.
+          const c = run.charCodeAt(k);
+          map[n++] = c >= 0xdc00 && c <= 0xdfff && k > 0 && run.charCodeAt(k - 1) >= 0xd800 && run.charCodeAt(k - 1) <= 0xdbff ? i + k - 1 : i + k;
+        }
+        lastWasSpace = false;
+        i = j;
+        continue;
+      }
+    }
+    const ch = input.slice(i, i + width);
     let folded: string;
     try {
       folded = ch.normalize('NFKC').toLowerCase();
@@ -140,18 +247,18 @@ export function normalizeForMatch(input: string): Normalized {
     }
     // Turkish capital dotted I lower-cases to "i" plus a combining dot; match it as plain "i".
     if (folded.length === 2 && folded.charCodeAt(1) === 0x307) folded = folded[0] as string;
+    grow(folded.length);
     for (let k = 0; k < folded.length; k++) {
-      out.push(folded[k] as string);
-      map.push(i);
+      out[n] = folded.charCodeAt(k);
+      map[n++] = i;
     }
     lastWasSpace = false;
     i += width;
   }
-  if (out.length > 0 && out[out.length - 1] === ' ') {
-    out.pop();
-    map.pop();
-  }
-  return { text: out.join(''), map };
+  if (n > 0 && out[n - 1] === 0x20) n--;
+  let text = '';
+  for (let k = 0; k < n; k += 8192) text += String.fromCharCode.apply(null, out.subarray(k, Math.min(n, k + 8192)) as unknown as number[]);
+  return { text, map: map.subarray(0, n) };
 }
 
 /** Convert a span in normalized text back to a span in the original text. */
@@ -196,7 +303,7 @@ export function safeEvidence(value: string, max = 120, trim = true): string {
  * faster than `\p{L}\p{M}\p{N}` classes, which cost about 7 ms per regex in V8
  * and made the first call of some analyzers take seconds.
  */
-export const WORD_RANGES: ReadonlyArray<readonly [number, number]> = [
+const WORD_RANGES: ReadonlyArray<readonly [number, number]> = [
   [0x30, 0x39], [0x41, 0x5a], [0x5f, 0x5f], [0x61, 0x7a], [0xaa, 0xaa], [0xb5, 0xb5], [0xba, 0xba], [0xc0, 0xd6],
   [0xd8, 0xf6], [0xf8, 0x2ff], [0x300, 0x36f], [0x370, 0x3ff], [0x400, 0x52f], [0x531, 0x587], [0x591, 0x5f4],
   [0x600, 0x6ff], [0x750, 0x77f], [0x8a0, 0x8ff], [0x900, 0x97f], [0x980, 0x9ff], [0xb80, 0xbff], [0xe00, 0xe7f],

@@ -20,7 +20,7 @@ const APPROVAL_METHODS = new Set(['approve', 'setapprovalforall', 'increaseallow
 const CURRENCIES: Readonly<Record<string, string>> = { '986': 'BRL', '356': 'INR', '764': 'THB', '458': 'MYR', '702': 'SGD', '360': 'IDR', '840': 'USD', '978': 'EUR', '608': 'PHP', '704': 'VND', '586': 'PKR', '050': 'BDT', '404': 'KES', '156': 'CNY', '344': 'HKD', '036': 'AUD' };
 
 /** Parse a `WIFI:T:WPA;S:name;P:pass;;` payload. */
-export function parseWifi(payload: string): Record<string, string> {
+function parseWifi(payload: string): Record<string, string> {
   const out: Record<string, string> = {};
   const body = payload.replace(/^wifi:/i, '');
   let key = '';

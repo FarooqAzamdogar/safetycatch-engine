@@ -1,0 +1,234 @@
+{
+  "$comment": "Public benchmark data for `pnpm run bench:public`. `node bench/fetch.ts` downloads each file into bench/.data/ (git-ignored), checks its SHA-256 and stores it gzip+base64 encoded, because Microsoft Defender quarantines files holding realistic attack strings; files are decoded only in memory. Nothing listed here is committed to the repository. URLs in the data are analysed as strings and never opened. role: dev = tuning allowed, test = run once after the rule freeze, dev+test = split as described in `split`.",
+  "datasets": [
+    {
+      "name": "phiusiil",
+      "domain": "url",
+      "title": "PhiUSIIL Phishing URL Dataset (Prasad & Chandra, 2024)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the registrable domain: even = dev, odd = test (no domain in both)",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Prasad, A. and Chandra, S. (2024). PhiUSIIL Phishing URL Dataset. UCI Machine Learning Repository. https://doi.org/10.24432/C5Q31B",
+      "page": "https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset",
+      "notes": "Label 1 = legitimate, 0 = phishing (inverted). Only the URL column is used; the page features are ignored.",
+      "files": [
+        {
+          "name": "phiusiil.zip",
+          "url": "https://archive.ics.uci.edu/static/public/967/phiusiil+phishing+url+dataset.zip",
+          "sha256": "0a639fd03aea6308c5b1c10c92aa23c2ce1505447a9137271865cd0badc9a59a",
+          "bytes": 15376007
+        }
+      ]
+    },
+    {
+      "name": "tranco",
+      "domain": "url",
+      "title": "Tranco top sites, list 947P2 (top 100,000)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the domain: even = dev, odd = test",
+      "licence": "No licence stated for the list itself; fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://tranco-list.eu/",
+      "attribution": "Le Pochat et al., Tranco: A Research-Oriented Top Sites Ranking Hardened Against Manipulation (NDSS 2019). List ID 947P2.",
+      "page": "https://tranco-list.eu/list/947P2/100000",
+      "notes": "Benign only; checked as https://<domain>/ home pages, which are easy (see BENCHMARKS.md).",
+      "files": [
+        {
+          "name": "tranco-947P2.csv",
+          "url": "https://tranco-list.eu/download/947P2/100000",
+          "sha256": "37d123e1df2cdd2de34b2732607a0cdfdd748fe876c8974a1b4be271c7c073e0",
+          "bytes": 2045990
+        }
+      ]
+    },
+    {
+      "name": "uci-sms",
+      "domain": "message",
+      "title": "UCI SMS Spam Collection (Almeida, Gomez Hidalgo, Yamakami, 2011)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the normalised text (lower case, digits as 0, spaces collapsed); exact normalised duplicates kept once",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Almeida, T. and Hidalgo, J. (2011). SMS Spam Collection. UCI Machine Learning Repository. https://doi.org/10.24432/C5CC84",
+      "page": "https://archive.ics.uci.edu/dataset/228/sms+spam+collection",
+      "notes": "Spam includes ordinary marketing spam, not only scams. Messages date to about 2011.",
+      "files": [
+        {
+          "name": "uci-sms.zip",
+          "url": "https://archive.ics.uci.edu/static/public/228/sms+spam+collection.zip",
+          "sha256": "1587ea43e58e82b14ff1f5425c88e17f8496bfcdb67a583dbff9eefaf9963ce3",
+          "bytes": 203415
+        }
+      ]
+    },
+    {
+      "name": "mishra-soni",
+      "domain": "message",
+      "title": "SMS Phishing Dataset for Machine Learning and Pattern Recognition (Mishra & Soni, 2022)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the normalised text, as for uci-sms",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Mishra, S. and Soni, D. (2022). SMS Phishing Dataset for Machine Learning and Pattern Recognition. Mendeley Data, V1. https://doi.org/10.17632/f45bkkt8pr.1",
+      "page": "https://data.mendeley.com/datasets/f45bkkt8pr/1",
+      "notes": "Labels ham, spam and smishing; smishing is the positive class, spam is reported separately.",
+      "files": [
+        {
+          "name": "mishra-soni.zip",
+          "url": "https://data.mendeley.com/public-files/datasets/f45bkkt8pr/files/edb361de-918d-469f-9106-e84823830665/file_downloaded",
+          "sha256": "9bbf3188fdad81495d8e82825648b9b63b53fc86841a3d26c02629990b233cc3",
+          "bytes": 244698
+        }
+      ]
+    },
+    {
+      "name": "nl2bash",
+      "domain": "command",
+      "title": "NL2Bash command corpus (Lin et al., LREC 2018), data/bash",
+      "role": "dev+test",
+      "split": "by SHA-256 of the command: even = dev, odd = test",
+      "licence": "MIT (data/bash)",
+      "licenceUrl": "https://github.com/TellinaTool/nl2bash/blob/master/data/bash/LICENSE",
+      "attribution": "Lin, X. V. et al. (2018). NL2Bash: A Corpus and Semantic Parser for Natural Language Interface to the Linux Operating System. LREC 2018.",
+      "page": "https://github.com/TellinaTool/nl2bash",
+      "notes": "Benign one-liners written as documentation examples, so false-positive rates on them are optimistic.",
+      "files": [
+        {
+          "name": "nl2bash-all.cm",
+          "url": "https://raw.githubusercontent.com/TellinaTool/nl2bash/master/data/bash/all.cm",
+          "sha256": "3a72eaced7fa14a0938354cefc42b2dcafb2d47297102f1279086e18c3abe57e",
+          "bytes": 575091
+        }
+      ]
+    },
+    {
+      "name": "tldr",
+      "domain": "command",
+      "title": "tldr-pages v2.3, English pages",
+      "role": "dev+test",
+      "split": "by SHA-256 of the page name (every example of a page in one split)",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://github.com/tldr-pages/tldr/blob/main/LICENSE.md",
+      "attribution": "tldr-pages contributors, https://github.com/tldr-pages/tldr (release v2.3)",
+      "page": "https://github.com/tldr-pages/tldr/releases/tag/v2.3",
+      "notes": "Benign examples; {{placeholders}} are replaced by their text. Documentation style, so optimistic for false positives.",
+      "files": [
+        {
+          "name": "tldr-pages.en.zip",
+          "url": "https://github.com/tldr-pages/tldr/releases/download/v2.3/tldr-pages.en.zip",
+          "sha256": "121f6469080a11b7e63a61d08e4ff45ff77bc3ef3873a327c6bfd53f8ba7d9b1",
+          "bytes": 3413448
+        }
+      ]
+    },
+    {
+      "name": "atomic-red-team",
+      "domain": "command",
+      "title": "Atomic Red Team atomics index (Red Canary)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the ATT&CK technique id: even = dev, odd = test",
+      "licence": "MIT",
+      "licenceUrl": "https://github.com/redcanaryco/atomic-red-team/blob/master/LICENSE.txt",
+      "attribution": "Red Canary, Atomic Red Team, https://github.com/redcanaryco/atomic-red-team",
+      "page": "https://github.com/redcanaryco/atomic-red-team",
+      "notes": "Attack-technique test commands with their default arguments. Many are discovery or lab commands (whoami, reg query) that a paste guard is not meant to block; reported per executor.",
+      "files": [
+        {
+          "name": "atomic-red-team-index.yaml",
+          "url": "https://raw.githubusercontent.com/redcanaryco/atomic-red-team/master/atomics/Indexes/index.yaml",
+          "sha256": "afa92a2c9b95b77d6ff0a318ae8000d9df04fc63101f87a7ac9fc6feb1fdf6f6",
+          "bytes": 6764659
+        }
+      ]
+    },
+    {
+      "name": "clickgrab",
+      "domain": "command",
+      "title": "ClickGrab nightly ClickFix lure analyses (Michael Haag), clipboard payloads",
+      "role": "dev+test",
+      "split": "by report date: 2025 reports = dev, 2026 reports = test; test payloads whose normalised form occurs in dev are removed",
+      "licence": "Code Apache-2.0; lure data collected from URLhaus (abuse.ch terms of use); fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://github.com/MHaggis/ClickGrab",
+      "attribution": "Michael Haag, ClickGrab, https://github.com/MHaggis/ClickGrab; lure URLs from abuse.ch URLhaus",
+      "page": "https://github.com/MHaggis/ClickGrab",
+      "notes": "Positives are the texts ClickFix pages put on the clipboard (ClipboardCommands). Live malicious commands: stored encoded, decoded only in memory, never executed.",
+      "files": [
+        {
+          "name": "clickgrab-2025-05-15.json",
+          "date": "2025-05-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-05-15.json",
+          "sha256": "d676f6a63b877739100827c421fa18c4e1ffc71a6cc303c9765d49090594cbaf",
+          "bytes": 481600
+        },
+        {
+          "name": "clickgrab-2025-06-15.json",
+          "date": "2025-06-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-06-15.json",
+          "sha256": "73919e692ad5e37919835a96b268cd0fbadb9b20a0d7930019070c72c9959182",
+          "bytes": 9102730
+        },
+        {
+          "name": "clickgrab-2025-07-15.json",
+          "date": "2025-07-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-07-15.json",
+          "sha256": "7ff5f31b1720c0a2f9a0172589b117b9f46a929c8783954e9f0a5a4973c260d6",
+          "bytes": 855236
+        },
+        {
+          "name": "clickgrab-2025-08-15.json",
+          "date": "2025-08-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-08-15.json",
+          "sha256": "97d5914959c5353cfc671298221f0f1288ffe3ee06342b5b79787ab110792108",
+          "bytes": 108702
+        },
+        {
+          "name": "clickgrab-2025-09-15.json",
+          "date": "2025-09-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-09-15.json",
+          "sha256": "c1d048d6188c2e90ac7fc605303baf46e806e31f6de3812c8a4bf02c973d72b7",
+          "bytes": 78953
+        },
+        {
+          "name": "clickgrab-2025-10-15.json",
+          "date": "2025-10-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-10-15.json",
+          "sha256": "84249a16e83eef1736b018e2936e47cf92e47a9de66f8982e60b0370562c69e3",
+          "bytes": 1242827
+        },
+        {
+          "name": "clickgrab-2025-12-15.json",
+          "date": "2025-12-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2025-12-15.json",
+          "sha256": "ea01c3b5b6a613cfa0009bb68875bf365a1feace87c67ecb46cadf148a333bbd",
+          "bytes": 4446215
+        },
+        {
+          "name": "clickgrab-2026-01-15.json",
+          "date": "2026-01-15",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2026-01-15.json",
+          "sha256": "b0e236c258d0f00bebe1045ca06d76d1de7033183dad7975846b316f6261a6c1",
+          "bytes": 11517069
+        },
+        {
+          "name": "clickgrab-2026-02-14.json",
+          "date": "2026-02-14",
+          "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2026-02-14.json",
+          "sha256": "caa2445eede620ca317b70773158f6dfa825f7cd94db70d9d617128778b333bd",
+          "bytes": 5154823
+        }
+      ]
+    }
+  ],
+  "notFetched": [
+    {
+      "name": "PhreshPhish",
+      "reason": "URLs are only in ~48 GB of Parquet files that also hold page HTML; reading the url column alone needs a Parquet reader (next step). The benchmark subsets in benchmark/*.txt are SHA-256 id lists.",
+      "page": "https://huggingface.co/datasets/phreshphish/phreshphish"
+    },
+    {
+      "name": "CredData",
+      "reason": "Its download script clones about 300 repositories at pinned commits (hours and gigabytes); next step.",
+      "page": "https://github.com/Samsung/CredData"
+    }
+  ]
+}

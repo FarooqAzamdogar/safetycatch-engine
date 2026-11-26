@@ -4,6 +4,7 @@
 import { ACTION_WORDS, BRANDS, type Brand } from '../rules/brands.ts';
 import { PLATFORMS, type Platform } from '../rules/platforms.ts';
 import { hostMatches, type HostInfo } from './domain.ts';
+import { TextIndex } from './prefilter.ts';
 
 /** Country-code TLDs that are also popular vanity or typo endings (".co" for ".com", ".cm"); never treated as a brand's regional site. */
 const NOT_REGIONAL_CCTLDS: ReadonlySet<string> = new Set([
@@ -15,7 +16,7 @@ function lastLabel(host: string): string {
 }
 
 /** True when a public suffix is a country-code domain (2-letter last label). */
-export function isCountryCodeSuffix(suffix: string | null): boolean {
+function isCountryCodeSuffix(suffix: string | null): boolean {
   if (!suffix) return false;
   const tld = lastLabel(suffix);
   return /^[a-z]{2}$/.test(tld);
@@ -39,33 +40,53 @@ export function labelsOf(brand: Brand): readonly string[] {
   return LABELS.get(brand.id) ?? [];
 }
 
+/** First label of each official domain ("paypal" for paypal.com), for the regional ccTLD check. */
+const DOMAIN_LABELS: ReadonlyMap<string, ReadonlySet<string>> = new Map(BRANDS.map((b) => [b.id, new Set(b.domains.map((d) => d.split('.')[0] ?? ''))]));
+const BY_ID: ReadonlyMap<string, Brand> = new Map(BRANDS.map((b) => [b.id, b]));
+
+function officialUncached(brand: Brand, info: HostInfo, tld: string): boolean {
+  if (info.domain && brand.domains.includes(info.domain)) return true;
+  if (brand.brandTlds?.includes(tld)) return true;
+  if (brand.officialTenants?.some((t) => hostMatches(info.host, t))) return true;
+  return (
+    brand.ccTldVariants === true &&
+    info.domainLabel !== null &&
+    info.domainLabel !== '' &&
+    isCountryCodeSuffix(info.publicSuffix) &&
+    !NOT_REGIONAL_CCTLDS.has(lastLabel(info.publicSuffix ?? '')) &&
+    (DOMAIN_LABELS.get(brand.id)?.has(info.domainLabel) ?? false)
+  );
+}
+
+// The brands that own a host, computed once per HostInfo: one URL check asks this
+// question a few hundred times (every brand, in several passes).
+const OFFICIAL = new WeakMap<HostInfo, ReadonlySet<string>>();
+
+function officialIds(info: HostInfo): ReadonlySet<string> {
+  let ids = OFFICIAL.get(info);
+  if (!ids) {
+    const set = new Set<string>();
+    if (!info.isIp) {
+      const tld = lastLabel(info.host);
+      for (const b of BRANDS) if (officialUncached(b, info, tld)) set.add(b.id);
+    }
+    ids = set;
+    OFFICIAL.set(info, ids);
+  }
+  return ids;
+}
+
 /** True when the host belongs to the brand (official domain, brand TLD, official tenant or regional ccTLD site). */
 export function isOfficialFor(brand: Brand, info: HostInfo): boolean {
   if (info.isIp) return false;
-  if (info.domain && brand.domains.includes(info.domain)) return true;
-  const tld = lastLabel(info.host);
-  if (brand.brandTlds?.includes(tld)) return true;
-  if (brand.officialTenants?.some((t) => hostMatches(info.host, t))) return true;
-  if (
-    brand.ccTldVariants &&
-    info.domainLabel &&
-    isCountryCodeSuffix(info.publicSuffix) &&
-    !NOT_REGIONAL_CCTLDS.has(lastLabel(info.publicSuffix ?? '')) &&
-    brand.domains.some((d) => d.split('.')[0] === info.domainLabel)
-  ) {
-    return true;
-  }
-  return false;
+  if (BY_ID.get(brand.id) !== brand) return officialUncached(brand, info, lastLabel(info.host));
+  return officialIds(info).has(brand.id);
 }
 
 /** First brand that officially owns this host, if any. */
 export function officialBrandOf(info: HostInfo): Brand | undefined {
-  return BRANDS.find((b) => isOfficialFor(b, info));
-}
-
-/** Brand by id. */
-export function brandById(id: string): Brand | undefined {
-  return BRANDS.find((b) => b.id === id);
+  const ids = officialIds(info);
+  return ids.size === 0 ? undefined : BRANDS.find((b) => ids.has(b.id));
 }
 
 /** Split a host label into word tokens ("secure-paypal2login" → ["secure", "paypal", "login"]). */
@@ -99,13 +120,14 @@ export interface LabelBrandHit {
 /** Find a brand name inside one host label (already lower-case ASCII). */
 export function brandInLabel(label: string): LabelBrandHit | undefined {
   const tokens = tokenize(label);
+  const index = new TextIndex(label);
   for (const brand of BRANDS) {
     if (brand.notTyposquats?.includes(label)) continue;
-    for (const k of brand.keywords) if (label.includes(k)) return { brand, via: 'keyword', term: k };
+    for (const k of brand.keywords) if (index.has(k)) return { brand, via: 'keyword', term: k };
   }
   for (const brand of BRANDS) {
     for (const t of brand.tokens ?? []) if (tokens.includes(t)) return { brand, via: 'token', term: t };
-    for (const w of brand.weakKeywords ?? []) if (tokens.includes(w) || (w.length >= 6 && label.includes(w))) return { brand, via: 'weak', term: w };
+    for (const w of brand.weakKeywords ?? []) if (tokens.includes(w) || (w.length >= 6 && index.has(w))) return { brand, via: 'weak', term: w };
   }
   return undefined;
 }
@@ -113,15 +135,39 @@ export function brandInLabel(label: string): LabelBrandHit | undefined {
 /** Platform (user-content host) a URL is on, if any. */
 export function platformOf(host: string, path: string): Platform | undefined {
   const h = host.toLowerCase();
+  // Candidates are the platforms listing the host itself or one of its parent domains
+  // (exactly the hosts `hostMatches` accepts); table order decides between them. Only
+  // the last few labels can match a listed host, so long hosts cost no more than short ones.
+  let candidates: number[] | undefined;
+  let end = h.length;
+  for (let k = 0; k < PLATFORM_MAX_LABELS; k++) {
+    const dot = h.lastIndexOf('.', end - 1);
+    const list = PLATFORM_INDEX.get(dot < 0 ? h : h.slice(dot + 1));
+    if (list) candidates = candidates ? [...candidates, ...list] : [...list];
+    if (dot <= 0) break;
+    end = dot;
+  }
+  if (!candidates) return undefined;
+  candidates.sort((a, b) => a - b);
   const p = path.toLowerCase();
-  for (const platform of PLATFORMS) {
-    if (!platform.hosts.some((s) => hostMatches(h, s))) continue;
+  for (const i of candidates) {
+    const platform = PLATFORMS[i] as Platform;
     if (platform.exceptHosts?.includes(h)) continue;
     if (platform.paths && !platform.paths.some((pre) => p.startsWith(pre))) continue;
     return platform;
   }
   return undefined;
 }
+
+/** Host suffix → indexes into PLATFORMS of the platforms that list it. */
+const PLATFORM_INDEX: ReadonlyMap<string, readonly number[]> = (() => {
+  const map = new Map<string, number[]>();
+  PLATFORMS.forEach((platform, i) => {
+    for (const s of platform.hosts) map.set(s, [...(map.get(s) ?? []), i]);
+  });
+  return map;
+})();
+const PLATFORM_MAX_LABELS = Math.max(...PLATFORMS.flatMap((p) => p.hosts.map((s) => s.split('.').length)));
 
 const TERM_CACHE = new Map<string, RegExp>();
 function termRegex(brand: Brand, includeTokens: boolean): RegExp {
@@ -146,14 +192,27 @@ export function brandsInTitle(title: string): Brand[] {
   return BRANDS.filter((b) => termRegex(b, false).test(t) || (loginContext && termRegex(b, true).test(t)));
 }
 
+/** The names a brand claim must contain (every alternative of the claim pattern includes one). */
+function claimTerms(b: Brand): string[] {
+  const terms = [b.name.toLowerCase(), ...b.keywords, ...(b.tokens ?? []).filter((x) => x.length >= 3)];
+  if (b.id === 'microsoft') terms.push('outlook', 'office 365', 'microsoft 365');
+  return terms;
+}
+
+// Pre-filter for the claim patterns: ASCII terms checked with `includes` on the
+// lower-cased text (null when a term is not ASCII and could match other case forms).
+const CLAIM_TERMS: ReadonlyMap<string, readonly string[] | null> = new Map(
+  BRANDS.map((b) => {
+    const terms = claimTerms(b);
+    return [b.id, terms.every((x) => /^[\x20-\x7e]+$/.test(x) && x === x.toLowerCase()) ? terms : null];
+  }),
+);
+
 const CLAIM_CACHE = new Map<string, RegExp>();
 function claimRegex(b: Brand): RegExp {
   let re = CLAIM_CACHE.get(b.id);
   if (!re) {
-    const terms = [b.name.toLowerCase(), ...b.keywords, ...(b.tokens ?? []).filter((x) => x.length >= 3)].map((x) =>
-      x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'),
-    );
-    if (b.id === 'microsoft') terms.push('outlook', 'office 365', 'microsoft 365');
+    const terms = claimTerms(b).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const alt = terms.join('|');
     re = new RegExp(
       `^[^a-z0-9]{0,3}(?:${alt})\\b|\\byour (?:${alt}) (?:account|order|package|parcel|card|subscription|id|payment|wallet|membership|delivery|shipment|mailbox|password)\\b|\\b(?:${alt}) (?:team|support|security|customer (?:service|care)|account services?|billing|notification|alert|verification)\\b|\\bdear (?:${alt}) (?:customer|user|member|client)\\b|\\b(?:sign|log) ?in to (?:your )?(?:${alt})\\b`,
@@ -170,7 +229,11 @@ function claimRegex(b: Brand): RegExp {
  */
 export function brandsClaimedInText(text: string): Brand[] {
   const t = text.toLowerCase().slice(0, 5000);
-  return BRANDS.filter((b) => claimRegex(b).test(t));
+  return BRANDS.filter((b) => {
+    const terms = CLAIM_TERMS.get(b.id);
+    if (terms && !terms.some((x) => t.includes(x))) return false;
+    return claimRegex(b).test(t);
+  });
 }
 
 /** True when the host is an official domain of any known brand. */

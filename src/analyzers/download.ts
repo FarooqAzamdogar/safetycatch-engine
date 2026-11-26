@@ -4,7 +4,7 @@
 import { platformOf } from '../core/brand-match.ts';
 import { skeleton } from '../core/confusables.ts';
 import { hostInfo, hostMatches } from '../core/domain.ts';
-import { capInput, hasBidiControls, safeEvidence, stripInvisible } from '../core/text.ts';
+import { capInput, hasBidiControls, isJsSpace, safeEvidence, stripInvisible, trimEndWhile } from '../core/text.ts';
 import { parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
 import { CRACK_NAME_RE, DECOY_EXTENSIONS, DOWNLOAD_RULES, EXTENSIONS, LURE_NAME_RE, SOFTWARE } from '../rules/download.ts';
@@ -27,8 +27,22 @@ const RISKY: ReadonlySet<Category> = new Set(['script', 'executable', 'diskImage
 const RUNNABLE: ReadonlySet<Category> = new Set(['script', 'executable', 'diskImage', 'android']);
 const PASSWORD_NAME_RE = /(?:^|[^a-z])(?:pass(?:word)?|pwd|pw|senha|contraseña|parol[ae]?|mot de passe|kennwort)\s?[:=_ -]\s?[a-z0-9]{2,}/i;
 
+const EXTENSION_TAIL_RE = /\.[a-z0-9]{2,12}$/i;
+
+/**
+ * True when at least five white-space characters come right before the final
+ * extension ("Invoice.pdf          .exe"). Linear-time form of `/\s{5,}\.[a-z0-9]{2,12}$/i`,
+ * which is quadratic on long runs of spaces.
+ */
+function paddedExtension(name: string): boolean {
+  const m = EXTENSION_TAIL_RE.exec(name);
+  if (!m || m.index < 5) return false;
+  for (let k = m.index - 5; k < m.index; k++) if (!isJsSpace(name.charCodeAt(k))) return false;
+  return true;
+}
+
 /** Category of a lower-case extension. */
-export function extensionCategory(ext: string): Category {
+function extensionCategory(ext: string): Category {
   for (const [cat, list] of Object.entries(EXTENSIONS) as Array<[Exclude<Category, 'other'>, readonly string[]]>) {
     if (list.includes(ext)) return cat;
   }
@@ -71,7 +85,7 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
   b.truncated = truncated;
   const base = (text.split(/[\\/]/).pop() ?? '').trim();
   const bidi = hasBidiControls(base);
-  const name = stripInvisible(base).replace(/[\s.]+$/, '');
+  const name = trimEndWhile(stripInvisible(base), (c) => c === 0x2e || isJsSpace(c));
   const parts = name.split('.');
   const rawExt = parts.length > 1 ? (parts[parts.length - 1] ?? '').toLowerCase().trim() : '';
   let ext = rawExt;
@@ -93,7 +107,7 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
     const prev = (parts[parts.length - 2] ?? '').toLowerCase().trim();
     if (DECOY_EXTENSIONS.includes(prev)) b.add('download.double-extension', { params: { name, fake: prev, ext }, evidence: name });
   }
-  if (RUNNABLE.has(category) && /\s{5,}\.[a-z0-9]{2,12}$/i.test(name) && !b.has('download.double-extension')) {
+  if (RUNNABLE.has(category) && paddedExtension(name) && !b.has('download.double-extension')) {
     b.add('download.double-extension', { params: { name, fake: 'document', ext }, evidence: name });
   }
 

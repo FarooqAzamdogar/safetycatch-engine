@@ -135,6 +135,32 @@ describe('confusables and distance', () => {
     assert.equal(osaDistance('paypal', 'pyapal'), 1);
     assert.equal(osaDistance('abc', 'xyzabc', 2), 3);
   });
+  test('optimised OSA distance equals a plain reference implementation (0.1.2)', () => {
+    const reference = (a: string, b: string): number => {
+      const d = Array.from({ length: a.length + 1 }, (_, i) => Array.from({ length: b.length + 1 }, (_, j) => (i === 0 ? j : j === 0 ? i : 0)));
+      for (let i = 1; i <= a.length; i++) {
+        for (let j = 1; j <= b.length; j++) {
+          const row = d[i] as number[];
+          const up = d[i - 1] as number[];
+          row[j] = Math.min((up[j] as number) + 1, (row[j - 1] as number) + 1, (up[j - 1] as number) + (a[i - 1] === b[j - 1] ? 0 : 1));
+          if (i > 1 && j > 1 && a[i - 1] === b[j - 2] && a[i - 2] === b[j - 1]) row[j] = Math.min(row[j] as number, ((d[i - 2] as number[])[j - 2] as number) + 1);
+        }
+      }
+      return (d[a.length] as number[])[b.length] as number;
+    };
+    let seed = 7;
+    const rand = (n: number): number => {
+      seed = (seed * 1103515245 + 12345) >>> 0;
+      return seed % n;
+    };
+    const word = (): string => Array.from({ length: 3 + rand(9) }, () => 'abcdeilmnopsy01'[rand(15)]).join('');
+    for (let k = 0; k < 3000; k++) {
+      const a = word();
+      const b = k % 3 === 0 ? a.slice(0, rand(a.length)) + 'xy'.slice(0, rand(3)) + a.slice(rand(a.length)) : word();
+      const ref = reference(a, b);
+      assert.equal(osaDistance(a, b, 2), ref > 2 ? 3 : ref, `${a} / ${b}`);
+    }
+  });
   test('keyboard adjacency', () => {
     assert.ok(keyboardAdjacent('q', 'w'));
     assert.ok(keyboardAdjacent('a', 'q'));

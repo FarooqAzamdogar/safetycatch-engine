@@ -3,23 +3,25 @@
 
 import { ADVICE_EN, DEFAULT_ADVICE } from '../i18n/advice.ts';
 import { getRule } from '../rules/index.ts';
-import { asLangPattern, type RuleDef } from '../rules/types.ts';
+import { tableClauses } from '../rules/prefilter-table.ts';
+import { asLangPattern, ignoresCase, type LangPattern, literalsOf, type RuleDef } from '../rules/types.ts';
+import { type Clauses, LONG_TEXT, mayMatchAll, TextIndex } from './prefilter.ts';
 import type { AnalyzerName, Finding, RiskLevel, Verdict } from '../types.ts';
 import { combineWeights, DEFAULT_WEIGHTS, levelFromScore, levelRank, maxLevel } from './levels.ts';
 import { firstMatch, globalize, mapSpan, type Normalized, safeEvidence } from './text.ts';
 
 /** Maximum findings returned in one verdict (most severe first). */
-export const MAX_FINDINGS = 50;
+const MAX_FINDINGS = 50;
 /** Maximum advice lines in one verdict. */
-export const MAX_ADVICE = 4;
+const MAX_ADVICE = 4;
 
 /** Replace `{name}` placeholders. Unknown placeholders become an empty string. */
-export function interpolate(template: string, params: Readonly<Record<string, string>> | undefined): string {
+function interpolate(template: string, params: Readonly<Record<string, string>> | undefined): string {
   return template.replace(/\{([a-zA-Z][a-zA-Z0-9_]*)\}/g, (_m, name: string) => params?.[name] ?? '');
 }
 
 /** Score weight of a finding, derived from its rule and severity (so merged findings keep their weight). */
-export function weightOf(finding: Pick<Finding, 'ruleId' | 'severity'>): number {
+function weightOf(finding: Pick<Finding, 'ruleId' | 'severity'>): number {
   const rule = getRule(finding.ruleId);
   if (rule && rule.severity === finding.severity) return rule.weight ?? DEFAULT_WEIGHTS[rule.severity];
   return DEFAULT_WEIGHTS[finding.severity] ?? 0;
@@ -191,12 +193,21 @@ export class VerdictBuilder {
     text: string,
     opts: { norm?: Normalized; original?: string; spans?: boolean; evidencePrefix?: string; skip?: (rule: RuleDef) => boolean } = {},
   ): void {
-    for (const rule of rules) {
-      if (!rule.patterns || rule.patterns.length === 0 || this.firedIds.has(rule.id)) continue;
+    // Literal pre-filter: most patterns cannot match because a word they need is absent.
+    let exact: TextIndex | undefined;
+    let lowered: TextIndex | undefined;
+    const long = text.length >= LONG_TEXT;
+    const possible = (c: Prefiltered): boolean => {
+      const lits = long ? literalsOf(c.p) : c.lits;
+      return lits === undefined || mayMatchAll(lits, c.ci ? (lowered ??= new TextIndex(text.toLowerCase())) : (exact ??= new TextIndex(text)));
+    };
+    for (const { rule, patterns, requires } of prefiltered(rules)) {
+      if (patterns.length === 0 || this.firedIds.has(rule.id)) continue;
       if (opts.skip?.(rule)) continue;
-      if (rule.requires && !rule.requires.every((re) => firstMatch(re, text) !== undefined)) continue;
-      for (const p of rule.patterns) {
-        const lp = asLangPattern(p);
+      if (requires && !requires.every((c) => possible(c) && firstMatch(c.p as RegExp, text) !== undefined)) continue;
+      for (const c of patterns) {
+        if (!possible(c)) continue;
+        const lp = asLangPattern(c.p);
         const hit = this.findMatch(lp.re, text, rule.notAfter);
         if (!hit) continue;
         let span: [number, number] | undefined;
@@ -300,6 +311,37 @@ export class VerdictBuilder {
     if (Object.keys(meta).length > 0) verdict.meta = meta;
     return verdict;
   }
+}
+
+/** A pattern with its literal pre-filter (see `core/prefilter.ts`). */
+interface Prefiltered {
+  p: RegExp | LangPattern;
+  /** Best clause from the generated table (used for short texts). */
+  lits: Clauses | undefined;
+  /** Case-insensitive: the literals are checked against lower-cased text. */
+  ci: boolean;
+}
+
+interface PrefilteredRule {
+  rule: RuleDef;
+  patterns: Prefiltered[];
+  requires: Prefiltered[] | undefined;
+}
+
+// One table per rule list, built on first use; the patterns themselves still compile lazily.
+const PREFILTERED = new WeakMap<readonly RuleDef[], PrefilteredRule[]>();
+
+function prefiltered(rules: readonly RuleDef[]): PrefilteredRule[] {
+  let table = PREFILTERED.get(rules);
+  if (!table) {
+    table = rules.map((rule) => {
+      const patterns = rule.patterns ?? [];
+      const entry = (p: RegExp | LangPattern, i: number): Prefiltered => ({ p, lits: tableClauses(rule.id, i, p), ci: ignoresCase(p) });
+      return { rule, patterns: patterns.map(entry), requires: rule.requires?.map((re, i) => entry(re, patterns.length + i)) };
+    });
+    PREFILTERED.set(rules, table);
+  }
+  return table;
 }
 
 function sanitizeParams(params: Record<string, string>): Record<string, string> {

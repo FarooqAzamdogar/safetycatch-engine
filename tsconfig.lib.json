@@ -3,7 +3,7 @@
   // Library code may only use ECMAScript built-ins plus the small set of web
   // platform globals that every target has (URL, URLSearchParams), which come
   // from the WebWorker lib. If this fails, you used a Node-only or DOM-only API
-  // in src/. The CLI (src/cli.ts) is excluded because it is Node-only by design.
+  // in src/. The CLI (src/cli.ts, src/cli-launcher.ts) is excluded because it is Node-only by design.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "lib": ["es2023", "webworker"],
@@ -11,5 +11,5 @@
     "noEmit": true
   },
   "include": ["src/**/*.ts"],
-  "exclude": ["src/cli.ts"]
+  "exclude": ["src/cli.ts", "src/cli-launcher.ts"]
 }

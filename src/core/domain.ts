@@ -3,6 +3,7 @@
 
 import { parse } from 'tldts';
 import { toUnicodeHost } from './punycode.ts';
+import { trimEndWhile } from './text.ts';
 
 /** Everything the analyzers need to know about a host name. */
 export interface HostInfo {
@@ -33,7 +34,6 @@ export interface HostInfo {
   tenantDomain: string | null;
   /** Labels left of the registrable domain, e.g. `www.login` for `www.login.example.com`. */
   subdomain: string;
-  labels: string[];
 }
 
 const IPV4_RE = /^(?:\d{1,3}\.){3}\d{1,3}$/;
@@ -59,12 +59,11 @@ function isPrivateIpv6(ip: string): boolean {
 
 /** Analyse a host name (ASCII or Unicode; trailing dot allowed). Never throws. */
 export function hostInfo(rawHost: string): HostInfo {
-  const host = rawHost.trim().toLowerCase().replace(/\.+$/, '');
+  const host = trimEndWhile(rawHost.trim().toLowerCase(), (c) => c === 0x2e);
   const isV6 = host.startsWith('[') && host.endsWith(']');
   const isV4 = IPV4_RE.test(host);
   const isIp = isV4 || isV6;
   const uni = isIp ? { unicode: host, hadPunycode: false, invalid: false } : toUnicodeHost(host);
-  const labels = host.split('.').filter((l) => l.length > 0);
   let domain: string | null = null;
   let domainLabel: string | null = null;
   let publicSuffix: string | null = null;
@@ -98,7 +97,6 @@ export function hostInfo(rawHost: string): HostInfo {
     isIcann,
     tenantDomain,
     subdomain,
-    labels,
   };
 }
 

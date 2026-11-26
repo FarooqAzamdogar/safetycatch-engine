@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parse } from 'tldts';
-import { charClass, stripInvisible } from './text.ts';
+import { charClass, stripInvisible, trimEndWhile } from './text.ts';
 
 /** Result of {@link parseUrlLoose}. */
 export interface LooseUrl {
@@ -25,7 +25,7 @@ const HOST_LETTER = charClass([[0x41, 0x5a], [0x61, 0x7a], [0xa1, 0xffff]]);
 const BARE_DOMAIN_RE = new RegExp(`^(?:${HOST_CHAR}${HOST_CHAR_OR_DASH}{0,62}\\.)+${HOST_LETTER}{2,63}(?::\\d{1,5})?(?:[/?#]|$)`);
 
 /** The host part of a URL string as the author wrote it (lower case, not normalised). */
-export function rawHostOf(input: string): string {
+function rawHostOf(input: string): string {
   const m = RAW_HOST_RE.exec(input);
   return (m?.[1] ?? '').toLowerCase();
 }
@@ -99,8 +99,11 @@ const FILE_LIKE_TLDS: ReadonlySet<string> = new Set([
   'md', 'py', 'sh', 'rs', 'pl', 'cs', 'ps', 'ts', 'go', 'zip', 'mov', 'rar', 'exe', 'so', 'js', 'txt', 'doc', 'pdf', 'png', 'jpg',
 ]);
 
+/** Punctuation that ends a sentence rather than a link: . , ; : ! ? ' " » ” ’ ) ] } > */
+const TRAILING_PUNCTUATION: ReadonlySet<number> = new Set([...'.,;:!?\'"»”’)]}>'].map((c) => c.charCodeAt(0)));
+
 function trimTrailing(url: string): string {
-  let u = url.replace(/[.,;:!?'"»”’)\]}>]+$/u, '');
+  let u = trimEndWhile(url, (c) => TRAILING_PUNCTUATION.has(c));
   // Keep a closing parenthesis only when the URL opened one (Wikipedia-style links).
   if (url.length > u.length && url[u.length] === ')' && u.includes('(')) u += ')';
   return u;
@@ -119,7 +122,8 @@ export function extractUrls(text: string, limit = 10, options: ExtractUrlsOption
   if (typeof text !== 'string') return [];
   const out: FoundUrl[] = [];
   const seen = new Set<string>();
-  if (options?.appLinks === true) {
+  // Every app link has a ":", and every web link "://" or a ".": skip scans that cannot match.
+  if (options?.appLinks === true && text.includes(':')) {
     APP_LINK_RE.lastIndex = 0;
     let a: RegExpExecArray | null;
     while ((a = APP_LINK_RE.exec(text)) !== null && out.length < limit) {
@@ -136,7 +140,9 @@ export function extractUrls(text: string, limit = 10, options: ExtractUrlsOption
   const appCount = out.length;
   URL_IN_TEXT_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
-  while ((m = URL_IN_TEXT_RE.exec(text)) !== null && out.length - appCount < limit) {
+  // A scheme link needs "://", a www link "www.", a bare domain a dot and two letters (its TLD).
+  const webPossible = text.includes('://') || /www\.|\.[a-z]{2}/i.test(text);
+  while (webPossible && (m = URL_IN_TEXT_RE.exec(text)) !== null && out.length - appCount < limit) {
     const raw = trimTrailing(m[0]);
     if (raw.length < 4) continue;
     const before = m.index > 0 ? text[m.index - 1] : '';

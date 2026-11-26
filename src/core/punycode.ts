@@ -93,6 +93,8 @@ export interface UnicodeHost {
 
 /** Decode every `xn--` label of a host name. */
 export function toUnicodeHost(host: string): UnicodeHost {
+  // No "xn--" anywhere: no label changes and split + join would rebuild the same string.
+  if (!/xn--/i.test(host)) return { unicode: host, hadPunycode: false, invalid: false };
   let hadPunycode = false;
   let invalid = false;
   const labels = host.split('.').map((label) => {

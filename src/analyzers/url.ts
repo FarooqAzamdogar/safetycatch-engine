@@ -18,6 +18,7 @@ import { base64ToBytes, utf8ToString } from '../core/encoding.ts';
 import { punycodeDecode } from '../core/punycode.ts';
 import { levelRank } from '../core/levels.ts';
 import { capInput, countInvisible, safeEvidence } from '../core/text.ts';
+import { TextIndex } from '../core/prefilter.ts';
 import { parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
 import { IDP_PATH_SIGNATURES } from '../rules/auth.ts';
@@ -262,10 +263,23 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
 }
 
 function hasBase64Email(part: string): boolean {
-  const pieces = part.split(/[#?&=/]/).filter((s) => s.length >= 12 && s.length <= 200 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(s));
-  for (const p of pieces.slice(0, 10)) {
-    const bytes = base64ToBytes(p);
-    if (bytes && EMAIL_RE.test(utf8ToString(bytes))) return true;
+  // The pieces of part.split(/[#?&=/]/) that look like Base64, in order, first ten only;
+  // walking the separators avoids building every piece of a long query string.
+  let found = 0;
+  let start = 0;
+  for (let i = 0; i <= part.length && found < 10; i++) {
+    const c = i < part.length ? part.charCodeAt(i) : -1;
+    if (c !== -1 && c !== 0x23 && c !== 0x3f && c !== 0x26 && c !== 0x3d && c !== 0x2f) continue;
+    const len = i - start;
+    if (len >= 12 && len <= 200) {
+      const piece = part.slice(start, i);
+      if (/^[A-Za-z0-9+/_-]+={0,2}$/.test(piece)) {
+        found++;
+        const bytes = base64ToBytes(piece);
+        if (bytes && EMAIL_RE.test(utf8ToString(bytes))) return true;
+      }
+    }
+    start = i + 1;
   }
   return false;
 }
@@ -308,11 +322,16 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
   const domain = info.domain ?? info.host;
   let brandFound = false;
 
+  // Long hosts and paths get a trigram index, so the many keyword checks below do not each rescan them.
+  const hostIndex = new TextIndex(info.host);
+  const pathIndex = new TextIndex(pathLower);
+
   // a) A full official brand domain used as a prefix: paypal.com.example.net, paypal.com-login.example.
   outer: for (const brand of BRANDS) {
     if (isOfficialFor(brand, info)) continue;
     for (const d of brand.domains) {
       if (d.length < 6 || !d.includes('.')) continue;
+      if (!hostIndex.has(d)) continue;
       const idx = info.host.indexOf(d);
       if (idx < 0 || info.host === d) continue;
       const before = idx === 0 ? '.' : info.host[idx - 1];
@@ -331,7 +350,9 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
   const label = decodedLabel !== undefined ? skeleton(decodedLabel) : rawLabel;
   if (!brandFound && label && !platformName && !b.has('url.idn.homograph-brand')) {
     const variants = [label, ...leetVariants(label)];
+    const leetOnly = variants.slice(1);
     const action = actionWordIn(label);
+    const tokens = tokenize(label);
     for (const brand of BRANDS) {
       if (isOfficialFor(brand, info) || brand.notTyposquats?.includes(label)) continue;
       const blabels = labelsOf(brand);
@@ -340,9 +361,8 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
         brandFound = true;
         break;
       }
-      const tokens = tokenize(label);
       const plainKeyword = brand.keywords.find((k) => label.includes(k));
-      const leetKeyword = plainKeyword ? undefined : brand.keywords.find((k) => k.length >= 5 && variants.slice(1).some((v) => v.includes(k)));
+      const leetKeyword = plainKeyword ? undefined : brand.keywords.find((k) => k.length >= 5 && leetOnly.some((v) => v.includes(k)));
       if (leetKeyword) {
         b.add('url.lookalike-domain', { params: bp(b, brand, { domain, kind: 'lookalike-chars', kindText: 'look-alike characters' }), evidence: domain });
         brandFound = true;
@@ -411,7 +431,7 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
   // d) Brand in the path of an unrelated site (low on its own).
   if (!brandFound && pathLower.length > 1) {
     for (const brand of BRANDS) {
-      const k = brand.keywords.find((kw) => kw.length >= 6 && pathLower.includes(kw));
+      const k = brand.keywords.find((kw) => kw.length >= 6 && pathIndex.has(kw));
       if (k && !isOfficialFor(brand, info)) {
         b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) ? 'medium' : 'low', params: bp(b, brand, { domain }), evidence: url.pathname.slice(0, 120) });
         brandFound = true;

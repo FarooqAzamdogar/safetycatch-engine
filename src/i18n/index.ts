@@ -17,7 +17,7 @@ import type { Catalog } from './types.ts';
 export const SUPPORTED_LOCALES: readonly string[] = Object.freeze(['en', 'es', 'fr', 'pt', 'ar', 'hi', 'ur', 'id']);
 
 /** Right-to-left locales. Interpolated values are wrapped in Unicode isolates so domains cannot reorder the sentence. */
-export const RTL_LOCALES: readonly string[] = Object.freeze(['ar', 'ur']);
+const RTL_LOCALES: readonly string[] = Object.freeze(['ar', 'ur']);
 
 /** English catalog, generated from the rules and the advice list. */
 export const CATALOG_EN: Catalog = (() => {

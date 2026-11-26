@@ -5,6 +5,7 @@
     "outDir": "dist",
     "rootDir": "src",
     "declaration": true,
+    "emitDeclarationOnly": true,
     "sourceMap": false,
     "removeComments": false,
     "newLine": "lf"

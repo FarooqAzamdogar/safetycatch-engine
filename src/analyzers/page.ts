@@ -4,9 +4,11 @@
 import { platformOf } from '../core/brand-match.ts';
 import { levelRank } from '../core/levels.ts';
 import { capInput, firstMatch, normalizeForMatch } from '../core/text.ts';
+import { LONG_TEXT, mayMatchAll, TextIndex } from '../core/prefilter.ts';
 import { parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
 import { COMMAND_LINE_HINT, EDUCATIONAL_PATTERNS, PAGE_RULES } from '../rules/page.ts';
+import { EDUCATIONAL_KEY, tableClauses } from '../rules/prefilter-table.ts';
 import type { PageContext, RiskLevel, Verdict } from '../types.ts';
 import { analyzeCommandInternal } from './command.ts';
 
@@ -34,10 +36,20 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
   b.matchPatterns(PAGE_RULES, norm.text, { norm, original: raw });
 
   // Commands written on the page itself.
-  const lines = raw
-    .split(/\r?\n/)
-    .filter((l) => l.length > 0 && l.length <= 4000 && COMMAND_LINE_HINT.test(l))
-    .slice(0, MAX_COMMAND_LINES);
+  // The first lines (split at "\n" or "\r\n") that look like commands; walking the text stops
+  // after MAX_COMMAND_LINES instead of splitting every line of a long page.
+  const lines: string[] = [];
+  for (let start = 0; start <= raw.length && lines.length < MAX_COMMAND_LINES; ) {
+    let end = raw.indexOf('\n', start);
+    if (end < 0) end = raw.length;
+    const cut = end < raw.length && end > start && raw.charCodeAt(end - 1) === 0x0d ? end - 1 : end;
+    const len = cut - start;
+    if (len > 0 && len <= 4000) {
+      const line = raw.slice(start, cut);
+      if (COMMAND_LINE_HINT.test(line)) lines.push(line);
+    }
+    start = end + 1;
+  }
   if (lines.length > 0) {
     const cmd = analyzeCommandInternal(lines.join('\n'), 0);
     if (levelRank(cmd.level) >= levelRank('medium')) {
@@ -62,7 +74,8 @@ function analyzePageInternal(input: unknown, ctx: PageContext): Verdict {
 
   // Articles that describe ClickFix are capped at medium.
   let educational = 0;
-  for (const re of EDUCATIONAL_PATTERNS) if (firstMatch(re, norm.text)) educational++;
+  const index = new TextIndex(norm.text);
+  for (const [i, re] of EDUCATIONAL_PATTERNS.entries()) if (mayMatchAll(tableClauses(EDUCATIONAL_KEY, i, re, norm.text.length >= LONG_TEXT), index) && firstMatch(re, norm.text)) educational++;
   if (educational >= 2) {
     b.add('page.educational');
     b.capLevel('medium');

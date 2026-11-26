@@ -8,6 +8,7 @@ import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
 import * as ag from '../src/index.ts';
 import type { Verdict } from '../src/types.ts';
+import { regexBait } from './fixtures/bait.ts';
 import { ch, RLO, ZWSP } from './helpers.ts';
 
 type Fn = (input: never) => Verdict;
@@ -82,35 +83,15 @@ describe('large input is truncated, not slow', () => {
 });
 
 describe('regex backtracking bait stays fast', () => {
-  const BAIT = [
-    'a-'.repeat(40_000),
-    `${'win + '.repeat(15_000)}x`,
-    `${'curl '.repeat(15_000)}| x`,
-    `${'1 '.repeat(40_000)}`,
-    `${'a.'.repeat(40_000)}`,
-    `${'\\\\a'.repeat(20_000)}`,
-    `${' '.repeat(90_000)}x`,
-    `${'\n'.repeat(90_000)}x`,
-    `${'[char]1+'.repeat(10_000)}`,
-    `${'eyJ'.repeat(30_000)}`,
-    `${'ghp_'.repeat(20_000)}`,
-    `${'sk-'.repeat(30_000)}`,
-    `${'@a'.repeat(40_000)}`,
-    `${'0'.repeat(90_000)}`,
-    `${'A'.repeat(90_000)}`,
-    `${'= '.repeat(40_000)}`,
-    `${'%TEMP%'.repeat(15_000)}`,
-    `${'start '.repeat(15_000)}`,
-    `${'password='.repeat(10_000)}`,
-    `${'-----BEGIN PRIVATE KEY-----'.repeat(3000)}`,
-  ];
+  // 27 inputs of 3-100 KB (test/fixtures/bait.ts), including the end-anchored runs that took up
+  // to 37 s per call before 0.1.2. The budget is generous; `pnpm run bench:perf` measures the cost.
   for (const [name, fn] of Object.entries(ANALYZERS)) {
     test(name, () => {
-      for (const bait of BAIT) {
+      for (const bait of regexBait(1)) {
         const t0 = performance.now();
-        isVerdict(fn(bait as never));
+        isVerdict(fn(bait.text as never));
         const ms = performance.now() - t0;
-        assert.ok(ms < 2000, `${name} took ${ms.toFixed(0)} ms on bait ${JSON.stringify(bait.slice(0, 12))}`);
+        assert.ok(ms < 2000, `${name} took ${ms.toFixed(0)} ms on bait ${bait.name}`);
       }
     });
   }

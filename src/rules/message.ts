@@ -44,6 +44,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\bverify your (?:account|identity|details|information)\\b'),
       L('en', '\\b(?:update|complete) your (?:kyc|pan|details|information|billing|payment (?:details|information|method))\\b'),
       L('en', '\\bkyc\\b[^.!?]{0,30}\\b(?:expired?|pending|update|suspend\\w*|block\\w*)\\b'),
+      // 0.1.2: "your ATM card has been de-activated", "your account will block within 24 hr".
+      L('en', '\\b(?:account|card|atm card|debit card|credit card|sim)\\b[^.!?]{0,40}\\b(?:de-activated|will block|will be blocked|will be suspended|will be closed|will be deactivated)\\b'),
       L('es', '\\bsu cuenta (?:ha sido |será |está )?(?:suspendida|bloqueada|desactivada|restringida)\\b'),
       L('es', '\\bactividad (?:inusual|sospechosa)\\b'),
       L('pt', '\\bsua conta (?:foi |será |está )?(?:suspensa|bloqueada|desativada|restrita)\\b'),
@@ -294,6 +296,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\bcongratulations\\b[^.!?]{0,60}\\b(?:won|winner|selected|prize|reward|gift)\\b'),
       L('en', '\\bclaim (?:your|the) (?:prize|reward|gift|winnings|bonus|cashback)\\b'),
       L('en', '\\b(?:lucky draw|lottery|jackpot|sweepstakes?|giveaway winner)\\b'),
+      // 0.1.2: "Your number was awarded a £2000 bonus prize ... call 09... to claim" (also text-speak "U have won").
+      L('en', '\\b(?:won|awarded|winner|selected to receive|chosen to receive)\\b[^.!?]{0,60}\\b(?:prize|award|bonus|cash|reward|voucher|holiday)\\b[\\s\\S]{0,120}?\\b(?:call|claim|txt|text|collect)\\b'),
       L('es', '\\b(?:has ganado|ha ganado|felicidades)\\b[^.!?]{0,40}\\b(?:premio|ganador|sorteo)\\b'),
       L('pt', '\\b(?:você ganhou|parabéns)\\b[^.!?]{0,40}\\b(?:prêmio|sorteio|ganhador)\\b'),
       L('fr', '\\b(?:vous avez gagné|félicitations)\\b[^.!?]{0,40}\\b(?:prix|gagnant|cadeau)\\b'),
@@ -369,6 +373,17 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
 
   // combinations
   m({ id: 'msg.combo.fee-link', severity: 'high', weight: 70, title: 'Classic scam text: fee or prize plus a link', detail: 'The message combines a parcel, toll, tax or prize story with a link to a site that is not the real company. This is how mass "smishing" campaigns steal card details.', tags: ['combo'], when: [['delivery', 'toll', 'tax-refund', 'prize'], ['link-unofficial']], advice: ['advice.msg.dont-click'], refs: SMISHING_REFS }),
+  m({
+    id: 'msg.callback-number',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to call a phone number',
+    detail: 'The message asks you to call or message a phone number it gives.',
+    tags: ['callback'],
+    patterns: [L('en', '\\b(?:call|ring|dial|phone|contact|whatsapp)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d')],
+  }),
+  m({ id: 'msg.combo.threat-callback', severity: 'high', weight: 60, title: 'Account scare plus a number to call', detail: 'The message says your account or card has a problem and asks you to call a number it gives. Scammers answer these calls and ask for your card details or codes.', tags: ['combo'], when: [['account-threat', 'credential-request'], ['callback']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.threat-link', severity: 'high', weight: 65, title: 'Account scare plus a link', detail: 'The message says your account has a problem and gives you a link to fix it. Real companies tell you to open their app or website yourself.', tags: ['combo'], when: [['account-threat', 'credential-request', 'authority'], ['link-unofficial']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.family-impersonation', severity: 'high', weight: 70, title: '"Hi Mum, new number" scam', detail: 'Someone claims to be a family member with a new number and asks for help or money. Call your relative on their old number before doing anything.', tags: ['combo'], when: [['new-number'], ['family-greeting', 'money-request']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.payment-pressure', severity: 'high', weight: 65, title: 'Pressure to pay in a way that cannot be undone', detail: 'The message combines threats or urgency with a request for gift cards, crypto or a money transfer.', tags: ['combo'], when: [['urgency', 'authority', 'account-threat'], ['gift-card', 'crypto-payment', 'wire', 'money-request']], advice: ['advice.msg.no-gift-cards'] }),

@@ -9,3 +9,5 @@ Thumbs.db
 .env.*
 .vscode/
 .idea/
+bench/.data/
+bench/results/*.local.json
