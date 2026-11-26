@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // Labelled corpus. "attack" samples should be flagged (level medium or above);
@@ -117,7 +117,7 @@ export const CORPUS: readonly Sample[] = [
   g('page', 'Keyboard shortcuts: Ctrl+C copies, Ctrl+V pastes and Ctrl+Z undoes.', 'shortcut help'),
   g('page', 'To open Notepad, press Windows + R, type notepad and press Enter.', 'IT tutorial'),
   g('page', 'Checking your browser before accessing example.com. Verify you are human by completing the action below.', 'real CAPTCHA page'),
-  g('page', 'Installation: run npm install actionguard-engine in your terminal.', 'developer docs'),
+  g('page', 'Installation: run npm install safetycatch-engine in your terminal.', 'developer docs'),
   g('page', 'Welcome back! Sign in to continue to your dashboard.', 'login page'),
   g('page', 'Paste your text into the box below and press Enter to translate it.', 'translator'),
   g('page', 'Our support team will never ask you to run commands. Contact us at support@example.com.', 'support page'),

@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // Runs the CLI from source (Node strips the TypeScript types).
@@ -12,7 +12,7 @@ import { arm } from './helpers.ts';
 const CLI = fileURLToPath(new URL('../src/cli.ts', import.meta.url));
 const run = (args: string[], input?: string) => spawnSync(process.execPath, [CLI, ...args], { input, encoding: 'utf8', timeout: 30_000 });
 
-describe('actionguard CLI', () => {
+describe('safetycatch CLI', () => {
   test('exit 0 for a safe URL', () => {
     const r = run(['url', 'https://example.com/']);
     assert.equal(r.status, 0, r.stderr);

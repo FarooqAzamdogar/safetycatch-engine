@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // Turn the cached public datasets (bench/.data/) into labelled samples with a
@@ -278,7 +278,7 @@ function clickgrab(ds: Dataset): Sample[] {
       for (const cmd of candidates) {
         const text = cmd.trim();
         // ClickGrab extracts with patterns, so its fields also hold fragments. Keep whole
-        // commands only, by structure (independent of ActionGuard's rules): 20-4,000
+        // commands only, by structure (independent of SafetyCatch's rules): 20-4,000
         // characters, not truncated ("..."), no HTML tags, no JavaScript source, not a bare URL.
         if (text.length < 20 || text.length > 4000 || text.startsWith('...') || text.endsWith('...')) continue;
         if (/<\/?[a-z][^>]*>/i.test(text) || /\bfunction\s*\(|\bnavigator\.|\bdocument\.|=>|\b(?:var|const|let)\s+\w+\s*=/.test(text)) continue;

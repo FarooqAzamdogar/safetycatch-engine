@@ -1,27 +1,27 @@
 {
-  "name": "actionguard-engine",
+  "name": "safetycatch-engine",
   "version": "0.1.2",
-  "description": "On-device detection engine for ActionGuard: checks the risky step an attack needs you to take (paste-and-run commands, device-code and OAuth consent flows, QR payloads, look-alike and trusted-platform links, downloads, scam messages, secrets in pastes).",
+  "description": "On-device detection engine for SafetyCatch: checks the risky step an attack needs you to take (paste-and-run commands, device-code and OAuth consent flows, QR payloads, look-alike and trusted-platform links, downloads, scam messages, secrets in pastes).",
   "license": "Apache-2.0 AND CC-BY-4.0",
-  "author": "The ActionGuard Authors",
+  "author": "The SafetyCatch Authors",
   "type": "module",
   "engines": {
     "node": ">=22.18"
   },
-  "main": "./dist/actionguard-engine.js",
+  "main": "./dist/safetycatch-engine.js",
   "types": "./dist/index.d.ts",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/actionguard-engine.js",
-      "default": "./dist/actionguard-engine.js"
+      "import": "./dist/safetycatch-engine.js",
+      "default": "./dist/safetycatch-engine.js"
     },
-    "./browser": "./dist/actionguard-engine.browser.js",
-    "./browser-iife": "./dist/actionguard-engine.browser.iife.js",
+    "./browser": "./dist/safetycatch-engine.browser.js",
+    "./browser-iife": "./dist/safetycatch-engine.browser.iife.js",
     "./package.json": "./package.json"
   },
   "bin": {
-    "actionguard": "dist/cli.js"
+    "safetycatch": "dist/cli.js"
   },
   "files": [
     "dist",

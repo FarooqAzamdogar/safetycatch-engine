@@ -1,5 +1,5 @@
-actionguard-engine
-Copyright 2026 The ActionGuard Authors
+safetycatch-engine
+Copyright 2026 The SafetyCatch Authors
 
 This product is licensed under the Apache License, Version 2.0 (see LICENSE).
 The detection rules and data in src/rules/ are licensed under the Creative

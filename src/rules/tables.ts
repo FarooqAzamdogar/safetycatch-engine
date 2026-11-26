@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: CC-BY-4.0
 //
 // Read-only views of the engine's data tables for consumers that want cheap

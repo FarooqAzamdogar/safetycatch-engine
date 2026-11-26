@@ -1,14 +1,14 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * Public types of actionguard-engine. These are part of the stable API that
+ * Public types of safetycatch-engine. These are part of the stable API that
  * the browser extension, phone PWA, desktop clipboard guard and agent CLI
  * import. Additive changes only; anything else is a major version bump.
  */
 
 /**
- * Severity scale shared by the whole ActionGuard suite, from least to most
+ * Severity scale shared by the whole SafetyCatch suite, from least to most
  * severe. `safe` means "no warning signs found", never "guaranteed safe".
  */
 export type RiskLevel = 'safe' | 'low' | 'medium' | 'high' | 'critical';

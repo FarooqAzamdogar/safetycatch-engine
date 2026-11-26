@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: CC-BY-4.0
 //
 // URL rules. These are "check" rules: the URL analyzer parses the link and

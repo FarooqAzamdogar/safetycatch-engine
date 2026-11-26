@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: CC-BY-4.0
 //
 // Secret and personal-data patterns for the paste guard (DLP). Each rule has a

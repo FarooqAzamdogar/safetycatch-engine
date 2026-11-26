@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// `actionguard` command-line interface (Node.js only). Never sends data anywhere.
+// `safetycatch` command-line interface (Node.js only). Never sends data anywhere.
 
 import { parseArgs } from 'node:util';
 import {
@@ -22,11 +22,11 @@ import {
   type Verdict,
 } from './index.ts';
 
-const USAGE = `actionguard ${ENGINE_VERSION} - check a link, command, page, sign-in flow, QR code, paste, download or message.
+const USAGE = `safetycatch ${ENGINE_VERSION} - check a link, command, page, sign-in flow, QR code, paste, download or message.
 
 Usage:
-  actionguard <check> [input] [options]
-  echo "<input>" | actionguard <check> [options]
+  safetycatch <check> [input] [options]
+  echo "<input>" | safetycatch <check> [options]
 
 Checks:
   url        a link                       (--title, --page-text, --password-field, --referrer)
@@ -65,7 +65,7 @@ async function readStdin(): Promise<string> {
 }
 
 function usage(message: string): never {
-  process.stderr.write(`actionguard: ${message}\n\n${USAGE}`);
+  process.stderr.write(`safetycatch: ${message}\n\n${USAGE}`);
   process.exit(64);
 }
 
@@ -179,7 +179,7 @@ main(process.argv.slice(2)).then(
     process.exitCode = code;
   },
   (err: unknown) => {
-    process.stderr.write(`actionguard: internal error: ${err instanceof Error ? err.message : String(err)}\n`);
+    process.stderr.write(`safetycatch: internal error: ${err instanceof Error ? err.message : String(err)}\n`);
     process.exitCode = 70;
   },
 );

@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // `pnpm run bench:public [-- --split dev|test]`: detection on public data
@@ -6,7 +6,7 @@
 //
 // Protocol (BENCHMARKS.md): rules are tuned on the dev split only; the test split
 // is run once per release, after the rules are frozen. "Flagged" = level medium or
-// above, the level at which ActionGuard apps warn. For every dataset: confusion
+// above, the level at which SafetyCatch apps warn. For every dataset: confusion
 // counts, precision and recall with Wilson 95% intervals, F1, the detection rate at
 // 1% and 0.1% false-positive rate (sweeping the 0-100 score), precision recomputed
 // at realistic prevalence, slices, and the cost per check on this machine.
@@ -135,7 +135,7 @@ const results: Record<string, unknown> = {
   machine: `${os.cpus()[0]?.model.trim()}, Node ${process.version}`,
 };
 const out: string[] = [];
-out.push(`ActionGuard engine ${ENGINE_VERSION}, ${split} split, ${new Date().toISOString().slice(0, 10)}. Flagged = level medium or above.`, '');
+out.push(`SafetyCatch engine ${ENGINE_VERSION}, ${split} split, ${new Date().toISOString().slice(0, 10)}. Flagged = level medium or above.`, '');
 
 interface Eval {
   name: string;

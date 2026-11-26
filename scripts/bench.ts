@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // `npm run bench`: precision and recall per analyzer on the labelled corpus
@@ -50,7 +50,7 @@ const line = (name: string, r: Row): string => {
   return `${name.padEnd(10)} ${String(r.n).padStart(4)} ${String(r.tp).padStart(4)} ${String(r.fp).padStart(4)} ${String(r.tn).padStart(4)} ${String(r.fn).padStart(4)}  ${pct(precision).padStart(7)} ${pct(recall).padStart(7)} ${pct(f1).padStart(7)} ${(r.ms / r.n).toFixed(3).padStart(8)}`;
 };
 
-console.log(`actionguard-engine corpus benchmark (${CORPUS.length} samples, flagged = medium or above)\n`);
+console.log(`safetycatch-engine corpus benchmark (${CORPUS.length} samples, flagged = medium or above)\n`);
 console.log('analyzer      n   TP   FP   TN   FN  precision  recall      F1  mean ms');
 for (const [name, r] of [...rows].sort(([a], [b]) => a.localeCompare(b))) console.log(line(name, r));
 console.log(line('ALL', total));

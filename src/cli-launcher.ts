@@ -1,8 +1,8 @@
 #!/usr/bin/env node
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// `actionguard` entry point (built to dist/cli.js). Node 22.1+ can keep the compiled
+// `safetycatch` entry point (built to dist/cli.js). Node 22.1+ can keep the compiled
 // code of the modules loaded after this point in a cache, so later runs start faster
 // (the engine bundle is about 600 KB of JavaScript). The cache is only an
 // optimisation: on older Node versions, read-only systems or any error the CLI runs

@@ -1,8 +1,8 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 
 /**
- * actionguard-engine: the shared on-device detection engine of the ActionGuard
+ * safetycatch-engine: the shared on-device detection engine of the SafetyCatch
  * suite. Every analyzer is synchronous, side-effect free, never throws, never
  * makes network calls and runs unchanged in browsers, MV3 service workers,
  * PWAs and Node.js.

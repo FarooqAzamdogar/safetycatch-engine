@@ -1,4 +1,4 @@
-# Threat model: actionguard-engine
+# Threat model: safetycatch-engine
 
 ## What the engine protects
 

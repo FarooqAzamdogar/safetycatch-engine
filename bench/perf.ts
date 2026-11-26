@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // `pnpm run bench:perf`: cost of the shipped engine on this machine. Run it on an
@@ -31,7 +31,7 @@ const quick = args.quick === true;
 // --dist <folder>: measure another build (for example an older release) with the same harness.
 const distDir = args.dist ?? at('dist');
 const dist = (f: string): string => `${distDir}/${f}`;
-process.env['AG_PERF_DIST'] = distDir;
+process.env['SAFETYCATCH_PERF_DIST'] = distDir;
 
 const median = (xs: number[]): number => {
   const s = [...xs].sort((a, b) => a - b);
@@ -90,7 +90,7 @@ const allRuns: Array<Record<string, number>> = [];
 for (let i = 0; i < FIRST_RUNS; i++) allRuns.push(child(['all'])['first'] as Record<string, number>);
 const allTotal = median(allRuns.map((r) => Object.values(r).reduce((s, x) => s + x, 0)));
 results['coldStart'] = { importMedianMs: median(imports), importMinMs: Math.min(...imports), firstCallIsolatedMs: firstIsolated, allFirstCallsTotalMs: allTotal };
-out.push('', '### Cold start (fresh process, `dist/actionguard-engine.js`)', '');
+out.push('', '### Cold start (fresh process, `dist/safetycatch-engine.js`)', '');
 out.push(`Import: median ${ms(median(imports), 1)} ms, best ${ms(Math.min(...imports), 1)} ms (${IMPORT_RUNS} processes).`);
 out.push(`All eight first calls in one process, one after another: median total ${ms(allTotal, 1)} ms (${FIRST_RUNS} processes).`, '');
 out.push('| Analyzer | First call alone in a fresh process (median ms) |', '|---|---:|');
@@ -115,7 +115,7 @@ results['cli'] = { wholeProcessNoCacheMs: cliNoCache, wholeProcessCompileCacheMs
 out.push('', `CLI, whole process (\`node dist/cli.js url <link>\`, median): ${ms(cliNoCache, 0)} ms without the compile cache, ${ms(cliCached, 0)} ms with it.`);
 
 // ------------------------------------------------------------------ warm checks
-const ag = (await import(pathToFileURL(dist('actionguard-engine.js')).href)) as typeof Engine;
+const ag = (await import(pathToFileURL(dist('safetycatch-engine.js')).href)) as typeof Engine;
 type Ctx = Record<string, unknown> | undefined;
 const run = (a: AnalyzerName, input: string, ctx: Ctx): Verdict => {
   switch (a) {
@@ -192,7 +192,7 @@ out.push('', `Cases above 5 ms: ${baitRows.filter((r) => r.ms > 5).length} of ${
 const bundles: Record<string, unknown> = {};
 out.push('', '### Bundle sizes (KiB)', '');
 out.push('| File | Raw | Raw gzip | Minified | Min gzip | Min brotli |', '|---|---:|---:|---:|---:|---:|');
-for (const f of ['actionguard-engine.js', 'actionguard-engine.browser.js', 'actionguard-engine.browser.iife.js', 'cli.js']) {
+for (const f of ['safetycatch-engine.js', 'safetycatch-engine.browser.js', 'safetycatch-engine.browser.iife.js', 'cli.js']) {
   const raw = readFileSync(dist(f));
   const isMin = !raw.toString('utf8').includes('\n  ');
   const min = isMin ? raw : Buffer.from((await transform(raw.toString('utf8'), { minify: true, legalComments: 'none', target: 'es2022' })).code);

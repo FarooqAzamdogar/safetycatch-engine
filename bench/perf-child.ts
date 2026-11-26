@@ -1,8 +1,8 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // Fresh-process probe for bench/perf.ts. Imports the shipped entry
-// (dist/actionguard-engine.js) and prints one JSON line:
+// (dist/safetycatch-engine.js) and prints one JSON line:
 //   node bench/perf-child.ts import            import time only
 //   node bench/perf-child.ts first <analyzer>  import, then the first call of one analyzer
 //   node bench/perf-child.ts all               import, then the first call of every analyzer in turn
@@ -34,8 +34,8 @@ const mem = (): { heapUsed: number; rss: number } => {
 
 const before = mode === 'heap' ? mem() : undefined;
 const t0 = performance.now();
-const distDir = process.env['AG_PERF_DIST'];
-const entry = distDir ? pathToFileURL(`${distDir}/actionguard-engine.js`).href : new URL('../dist/actionguard-engine.js', import.meta.url).href;
+const distDir = process.env['SAFETYCATCH_PERF_DIST'];
+const entry = distDir ? pathToFileURL(`${distDir}/safetycatch-engine.js`).href : new URL('../dist/safetycatch-engine.js', import.meta.url).href;
 const ag = (await import(entry)) as Ag;
 const importMs = performance.now() - t0;
 const result: Record<string, unknown> = { import: importMs };

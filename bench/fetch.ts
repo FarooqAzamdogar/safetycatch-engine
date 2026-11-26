@@ -1,4 +1,4 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
 // `node bench/fetch.ts [--pin]`: download the public benchmark data listed in
@@ -34,7 +34,7 @@ for (const ds of manifest.datasets) {
       }
     }
     const t0 = performance.now();
-    const res = await fetch(f.url, { headers: { 'user-agent': 'actionguard-engine-benchmark' }, redirect: 'follow' });
+    const res = await fetch(f.url, { headers: { 'user-agent': 'safetycatch-engine-benchmark' }, redirect: 'follow' });
     if (!res.ok) {
       console.log(`FAILED   ${f.name}: HTTP ${res.status}`);
       failed++;

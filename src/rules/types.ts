@@ -1,6 +1,6 @@
-// Copyright 2026 The ActionGuard Authors
+// Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: CC-BY-4.0
-// Rule format for ActionGuard detection content. See docs/RULES.md.
+// Rule format for SafetyCatch detection content. See docs/RULES.md.
 
 import { type Clauses, requiredClauses } from '../core/prefilter.ts';
 import { rx } from '../core/text.ts';

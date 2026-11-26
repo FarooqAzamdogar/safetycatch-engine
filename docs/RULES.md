@@ -53,7 +53,7 @@ Three kinds, derived from the fields (`ruleKind()`):
 
 ```bash
 node -e "import('./src/index.ts').then(m => console.log(m.analyzeCommand(process.argv[1])))" "your sample"
-npx actionguard cmd "your sample" --json
+npx safetycatch cmd "your sample" --json
 node --test --test-name-pattern="cmd.ps.encoded" "test/**/*.test.ts"
 ```
 

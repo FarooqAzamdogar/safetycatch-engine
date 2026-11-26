@@ -1,10 +1,10 @@
-# actionguard-engine
+# safetycatch-engine
 
-The shared, on-device detection engine of the **ActionGuard** suite. It checks the *step an attack needs you to take* — pasting a command, typing a device code, approving an OAuth consent, scanning a "link device" QR code, signing in on a look-alike or trusted-platform page, opening a disguised download, answering a scam text — and explains each warning in plain language.
+The shared, on-device detection engine of the **SafetyCatch** suite. It checks the *step an attack needs you to take* — pasting a command, typing a device code, approving an OAuth consent, scanning a "link device" QR code, signing in on a look-alike or trusted-platform page, opening a disguised download, answering a scam text — and explains each warning in plain language.
 
-It is a pure TypeScript library with one small runtime dependency. The same build runs unchanged in browser content scripts, Manifest V3 service workers, PWAs and Node.js. A small CLI (`actionguard`) is included.
+It is a pure TypeScript library with one small runtime dependency. The same build runs unchanged in browser content scripts, Manifest V3 service workers, PWAs and Node.js. A small CLI (`safetycatch`) is included.
 
-- **Who it is for:** the ActionGuard browser extension, phone PWA, desktop clipboard guard and AI-agent CLI, and anyone building protective tools for ordinary people.
+- **Who it is for:** the SafetyCatch browser extension, phone PWA, desktop clipboard guard and AI-agent CLI, and anyone building protective tools for ordinary people.
 - **Status:** 0.1.1, not yet published to npm. API is stable within 0.x (additive changes only).
 
 ## Install
@@ -12,7 +12,7 @@ It is a pure TypeScript library with one small runtime dependency. The same buil
 The suite consumes the engine from a sibling folder:
 
 ```bash
-cd actionguard-engine
+cd safetycatch-engine
 pnpm install --frozen-lockfile
 pnpm run build          # emits dist/ (ESM + .d.ts) and the browser bundles
 ```
@@ -20,27 +20,27 @@ pnpm run build          # emits dist/ (ESM + .d.ts) and the browser bundles
 Then, in a consumer project's `package.json`:
 
 ```json
-{ "dependencies": { "actionguard-engine": "link:../actionguard-engine" } }
+{ "dependencies": { "safetycatch-engine": "link:../safetycatch-engine" } }
 ```
 
 ```ts
-import { analyzeUrl, analyzeCommand, localize } from 'actionguard-engine';
+import { analyzeUrl, analyzeCommand, localize } from 'safetycatch-engine';
 ```
 
 Single-file browser bundles (no build step needed in the consumer):
 
 | Import path | File | Format |
 |---|---|---|
-| `actionguard-engine` | `dist/actionguard-engine.js` + `dist/index.d.ts` | single ES module (since 0.1.1; loads about 4x faster in Node than the per-file build, which stays in `dist/` for the type declarations) |
-| `actionguard-engine/browser` | `dist/actionguard-engine.browser.js` | single ES module |
-| `actionguard-engine/browser-iife` | `dist/actionguard-engine.browser.iife.js` | classic script, global `ActionGuardEngine` (for MV3 content scripts) |
+| `safetycatch-engine` | `dist/safetycatch-engine.js` + `dist/index.d.ts` | single ES module (since 0.1.1; loads about 4x faster in Node than the per-file build, which stays in `dist/` for the type declarations) |
+| `safetycatch-engine/browser` | `dist/safetycatch-engine.browser.js` | single ES module |
+| `safetycatch-engine/browser-iife` | `dist/safetycatch-engine.browser.iife.js` | classic script, global `SafetyCatchEngine` (for MV3 content scripts) |
 
 Requirements: Node.js ≥ 22.18 for the CLI and tests; any browser with ES2022 and RegExp look-behind / Unicode property escapes (Chrome 64+, Firefox 78+, Safari 16.4+).
 
 ## Quick start
 
 ```ts
-import { analyzeCommand, analyzeUrl, analyzeQrPayload, localize } from 'actionguard-engine';
+import { analyzeCommand, analyzeUrl, analyzeQrPayload, localize } from 'safetycatch-engine';
 
 const v = analyzeCommand(clipboardText);
 if (v.level === 'high' || v.level === 'critical') {
@@ -135,11 +135,11 @@ The corpus (`test/corpus.ts`) has ~235 labelled samples, including a false-posit
 ## CLI
 
 ```bash
-npx actionguard url "https://paypa1.com/login"
-echo "<clipboard text>" | npx actionguard cmd --json
-npx actionguard auth "https://microsoft.com/devicelogin" --referrer "https://mail.example/"
-npx actionguard download "invoice.pdf.exe" --url "https://files.example/x"
-npx actionguard message "Your parcel is on hold…" --channel sms --locale es
+npx safetycatch url "https://paypa1.com/login"
+echo "<clipboard text>" | npx safetycatch cmd --json
+npx safetycatch auth "https://microsoft.com/devicelogin" --referrer "https://mail.example/"
+npx safetycatch download "invoice.pdf.exe" --url "https://files.example/x"
+npx safetycatch message "Your parcel is on hold…" --channel sms --locale es
 ```
 
 Checks: `url | cmd | page | auth | qr | secrets | download | message`. Input is the argument or standard input. `--json` prints the verdict; `--locale` translates. Exit codes: 0 safe/low, 1 medium, 2 high/critical, 64 usage error, 70 internal error.
@@ -172,6 +172,6 @@ Dev only: `typescript` 7.0.2, `esbuild` 0.28.2, `@types/node` 24.19.4. Punycode,
 
 ## License
 
-Code: Apache-2.0 (see [LICENSE](LICENSE)). Rules and data in `src/rules/`: CC-BY-4.0. Third-party notices: [NOTICE](NOTICE). Copyright 2026 The ActionGuard Authors.
+Code: Apache-2.0 (see [LICENSE](LICENSE)). Rules and data in `src/rules/`: CC-BY-4.0. Third-party notices: [NOTICE](NOTICE). Copyright 2026 The SafetyCatch Authors.
 
 See also: [docs/RULES.md](docs/RULES.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md), [THREAT_MODEL.md](THREAT_MODEL.md), [ROADMAP.md](ROADMAP.md), [CONTRIBUTING.md](CONTRIBUTING.md), [SECURITY.md](SECURITY.md), [CHANGELOG.md](CHANGELOG.md).
