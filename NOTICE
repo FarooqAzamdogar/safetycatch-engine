@@ -1,0 +1,29 @@
+actionguard-engine
+Copyright 2026 The ActionGuard Authors
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+The detection rules and data in src/rules/ are licensed under the Creative
+Commons Attribution 4.0 International license (CC-BY-4.0),
+https://creativecommons.org/licenses/by/4.0/ — see src/rules/README.md.
+
+Third-party components
+----------------------
+
+tldts and tldts-core 7.6.0 (runtime dependency; included in the browser bundles)
+  Copyright (c) 2017 Thomas Parisot, 2018 Rémi Berson
+  License: MIT — https://github.com/remusao/tldts
+
+Public Suffix List data (embedded in tldts)
+  Source: https://publicsuffix.org/ — maintained by the Mozilla Foundation and contributors
+  License: Mozilla Public License 2.0 — https://mozilla.org/MPL/2.0/
+
+Apache License 2.0 text
+  Obtained from https://www.apache.org/licenses/LICENSE-2.0.txt
+
+Algorithms implemented from public specifications (no third-party code copied):
+  Punycode (RFC 3492), CRC-16/CCITT-FALSE (EMVCo QR), ISO 7064 mod-97 (IBAN),
+  Luhn, Verhoeff, UTS #39 script-mixing restrictions.
+
+Threat descriptions referenced in rule `refs` belong to their publishers
+(Microsoft, Push Security, ESET, FBI IC3, Palo Alto Networks Unit 42, LOLBAS
+project, mrd0x); no text or data from them is bundled.

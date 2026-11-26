@@ -1,0 +1,264 @@
+// Copyright 2026 The ActionGuard Authors
+// SPDX-License-Identifier: Apache-2.0
+
+import { base64ToBytes, utf8ToString } from '../core/encoding.ts';
+import { levelRank } from '../core/levels.ts';
+import { allMatches, capInput } from '../core/text.ts';
+import { errorVerdict, VerdictBuilder } from '../core/verdict.ts';
+import { asLangPattern } from '../rules/types.ts';
+import { PLACEHOLDER_RE, SECRET_RULES, type SecretRule } from '../rules/secrets.ts';
+import type { SecretsVerdict } from '../types.ts';
+
+interface Hit {
+  start: number;
+  end: number;
+  rule: SecretRule;
+  value: string;
+  /** Variable name for password-style assignments. */
+  name?: string | undefined;
+}
+
+/** Luhn checksum used by payment cards. */
+export function luhnValid(digits: string): boolean {
+  let sum = 0;
+  let double = false;
+  for (let i = digits.length - 1; i >= 0; i--) {
+    let d = digits.charCodeAt(i) - 48;
+    if (d < 0 || d > 9) return false;
+    if (double) {
+      d *= 2;
+      if (d > 9) d -= 9;
+    }
+    sum += d;
+    double = !double;
+  }
+  return sum % 10 === 0;
+}
+
+/** True when the number starts like a real card network (Visa, Mastercard, Amex, Discover, JCB, Diners, UnionPay, RuPay, Maestro). */
+function cardPrefixValid(d: string): boolean {
+  const n2 = Number(d.slice(0, 2));
+  const n3 = Number(d.slice(0, 3));
+  const n4 = Number(d.slice(0, 4));
+  const len = d.length;
+  if (d[0] === '4') return len === 13 || len === 16 || len === 19;
+  if ((n2 >= 51 && n2 <= 55) || (n4 >= 2221 && n4 <= 2720)) return len === 16;
+  if (n2 === 34 || n2 === 37) return len === 15;
+  if (n4 === 6011 || n2 === 65 || (n3 >= 644 && n3 <= 649)) return len >= 16 && len <= 19;
+  if (n4 >= 3528 && n4 <= 3589) return len >= 16 && len <= 19;
+  if ((n3 >= 300 && n3 <= 305) || n2 === 36 || n2 === 38 || n2 === 39) return len >= 14 && len <= 19;
+  if (n2 === 62) return len >= 16 && len <= 19;
+  if (n2 === 60 || n2 === 81 || n2 === 82 || n3 === 508) return len === 16;
+  if (n2 === 50 || (n2 >= 56 && n2 <= 69)) return len >= 12 && len <= 19;
+  return false;
+}
+
+const IBAN_LENGTHS: Readonly<Record<string, number>> = {
+  AD: 24, AE: 23, AL: 28, AT: 20, AZ: 28, BA: 20, BE: 16, BG: 22, BH: 22, BR: 29, BY: 28, CH: 21, CR: 22, CY: 28, CZ: 24,
+  DE: 22, DK: 18, DO: 28, EE: 20, EG: 29, ES: 24, FI: 18, FO: 18, FR: 27, GB: 22, GE: 22, GI: 23, GL: 18, GR: 27, GT: 28,
+  HR: 21, HU: 28, IE: 22, IL: 23, IQ: 23, IS: 26, IT: 27, JO: 30, KW: 30, KZ: 20, LB: 28, LC: 32, LI: 21, LT: 20, LU: 20,
+  LV: 21, MC: 27, MD: 24, ME: 22, MK: 19, MR: 27, MT: 31, MU: 30, NL: 18, NO: 15, PK: 24, PL: 28, PS: 29, PT: 25, QA: 29,
+  RO: 24, RS: 22, SA: 24, SC: 31, SE: 24, SI: 19, SK: 24, SM: 27, ST: 25, SV: 28, TL: 23, TN: 24, TR: 26, UA: 29, VA: 22,
+  VG: 24, XK: 20,
+};
+
+/** IBAN check: known country length and ISO 7064 mod-97 = 1. */
+export function ibanValid(value: string): boolean {
+  const iban = value.replace(/\s+/g, '').toUpperCase();
+  const len = IBAN_LENGTHS[iban.slice(0, 2)];
+  if (!len || iban.length !== len || !/^[A-Z]{2}\d{2}[A-Z0-9]+$/.test(iban)) return false;
+  const rearranged = iban.slice(4) + iban.slice(0, 4);
+  let rem = 0;
+  for (const ch of rearranged) {
+    const code = ch.charCodeAt(0);
+    const part = code >= 65 ? String(code - 55) : ch;
+    for (const digit of part) rem = (rem * 10 + (digit.charCodeAt(0) - 48)) % 97;
+  }
+  return rem === 1;
+}
+
+const VERHOEFF_D = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 2, 3, 4, 0, 6, 7, 8, 9, 5], [2, 3, 4, 0, 1, 7, 8, 9, 5, 6], [3, 4, 0, 1, 2, 8, 9, 5, 6, 7],
+  [4, 0, 1, 2, 3, 9, 5, 6, 7, 8], [5, 9, 8, 7, 6, 0, 4, 3, 2, 1], [6, 5, 9, 8, 7, 1, 0, 4, 3, 2], [7, 6, 5, 9, 8, 2, 1, 0, 4, 3],
+  [8, 7, 6, 5, 9, 3, 2, 1, 0, 4], [9, 8, 7, 6, 5, 4, 3, 2, 1, 0],
+];
+const VERHOEFF_P = [
+  [0, 1, 2, 3, 4, 5, 6, 7, 8, 9], [1, 5, 7, 6, 2, 8, 3, 0, 9, 4], [5, 8, 0, 3, 7, 9, 6, 1, 4, 2], [8, 9, 1, 6, 0, 4, 3, 5, 2, 7],
+  [9, 4, 5, 3, 1, 2, 6, 8, 7, 0], [4, 2, 8, 6, 5, 7, 3, 9, 0, 1], [2, 7, 9, 3, 8, 0, 6, 4, 1, 5], [7, 0, 4, 6, 9, 1, 3, 2, 5, 8],
+];
+
+/** Verhoeff checksum used by Aadhaar numbers. */
+export function verhoeffValid(digits: string): boolean {
+  let c = 0;
+  const rev = digits.split('').reverse();
+  for (let i = 0; i < rev.length; i++) {
+    const d = Number(rev[i]);
+    c = VERHOEFF_D[c]?.[VERHOEFF_P[i % 8]?.[d] ?? 0] ?? 0;
+  }
+  return c === 0;
+}
+
+function isRepetitive(digits: string): boolean {
+  return /^(\d)\1+$/.test(digits) || '0123456789012345678901234567890'.includes(digits) || '9876543210987654321098765432109'.includes(digits);
+}
+
+function jwtValid(token: string): boolean {
+  const header = token.split('.')[0] ?? '';
+  const bytes = base64ToBytes(header);
+  if (!bytes) return false;
+  try {
+    const parsed: unknown = JSON.parse(utf8ToString(bytes));
+    return typeof parsed === 'object' && parsed !== null && 'alg' in parsed;
+  } catch {
+    return false;
+  }
+}
+
+const SEED_WORDS_RE = /(?:^|[\s:,"'(])((?:(?:\d{1,2}[.)]\s{0,2})?[a-z]{3,8}[\s,]{1,3}){11,23}(?:\d{1,2}[.)]\s{0,2})?[a-z]{3,8})(?=$|[\s.,"')])/;
+
+function findSeedPhrase(text: string, keywordIndex: number): { start: number; end: number } | undefined {
+  const from = Math.max(0, keywordIndex - 200);
+  const window = text.slice(from, Math.min(text.length, keywordIndex + 600));
+  const m = SEED_WORDS_RE.exec(window);
+  if (!m || !m[1]) return undefined;
+  const words = m[1].split(/[\s,]+/).filter((w) => /^[a-z]{3,8}$/.test(w));
+  if (![12, 15, 18, 21, 24].includes(words.length)) return undefined;
+  const start = from + m.index + m[0].indexOf(m[1]);
+  return { start, end: start + m[1].length };
+}
+
+function validate(rule: SecretRule, value: string, text: string, index: number): { start: number; end: number } | true | false {
+  switch (rule.validate) {
+    case 'luhn': {
+      const d = value.replace(/\D/g, '');
+      return d.length >= 12 && d.length <= 19 && !isRepetitive(d) && cardPrefixValid(d) && luhnValid(d);
+    }
+    case 'iban':
+      return ibanValid(value);
+    case 'jwt':
+      return jwtValid(value);
+    case 'aadhaar': {
+      const d = value.replace(/\D/g, '');
+      return d.length === 12 && !isRepetitive(d) && verhoeffValid(d);
+    }
+    case 'ssn': {
+      const [area = '', group = '', serial = ''] = value.split('-');
+      return area !== '000' && area !== '666' && !area.startsWith('9') && group !== '00' && serial !== '0000';
+    }
+    case 'placeholder': {
+      const v = value.replace(/^["']|["']$/g, '');
+      return v.length >= 4 && !PLACEHOLDER_RE.test(v) && !/^(.)\1+$/.test(v) && !/^[a-z_][a-z0-9_]*\(\)?$/i.test(v) && !/^\$|^\{\{|^%|^<|^\[/.test(v);
+    }
+    case 'phone': {
+      const d = value.replace(/\D/g, '');
+      return d.length >= 8 && d.length <= 15 && !isRepetitive(d);
+    }
+    case 'seed-phrase':
+      return findSeedPhrase(text, index) ?? false;
+    default:
+      return true;
+  }
+}
+
+/** A short, non-revealing description of a secret for display. */
+function mask(rule: SecretRule, value: string): string {
+  const v = value.replace(/^["']|["']$/g, '');
+  switch (rule.kind) {
+    case 'card-number': {
+      const d = v.replace(/\D/g, '');
+      return `card ending ${d.slice(-4)}`;
+    }
+    case 'email': {
+      const [local = '', domain = ''] = v.split('@');
+      return `${local.slice(0, 1)}…@${domain}`;
+    }
+    case 'phone':
+      return `phone ending ${v.replace(/\D/g, '').slice(-2)}`;
+    case 'private-key':
+      return 'private key block';
+    case 'seed-phrase':
+      return `${v.split(/\s+/).length} words`;
+    default: {
+      const keep = Math.min(4, Math.floor(v.length / 5));
+      return `${v.slice(0, keep)}… (${v.length} characters)`;
+    }
+  }
+}
+
+/**
+ * Find passwords, API keys, private keys, tokens, payment cards, IBANs and
+ * personal numbers in text that is about to be pasted somewhere (for example an
+ * AI chat). Returns a verdict plus `redacted`: the text with each secret replaced
+ * by `[REDACTED:<type>]`. Evidence never contains the secret itself.
+ */
+export function scanSecrets(text: string): SecretsVerdict {
+  try {
+    return scanSecretsInternal(text);
+  } catch {
+    return { ...errorVerdict('secrets'), redacted: '[REDACTED:unscanned]' };
+  }
+}
+
+function scanSecretsInternal(input: unknown): SecretsVerdict {
+  const b = new VerdictBuilder('secrets');
+  const { text, truncated } = capInput(input);
+  b.truncated = truncated;
+  const hits: Hit[] = [];
+  for (const rule of SECRET_RULES) {
+    for (const p of rule.patterns ?? []) {
+      const re = asLangPattern(p).re;
+      for (const m of allMatches(re, text, 200)) {
+        const value = rule.group ? (m[rule.group] ?? '') : m[0];
+        if (!value) continue;
+        const offset = rule.group ? m[0].lastIndexOf(value) : 0;
+        let start = m.index + Math.max(0, offset);
+        let end = start + value.length;
+        const ok = validate(rule, value, text, m.index);
+        if (ok === false) continue;
+        let shown = value;
+        if (ok !== true) {
+          start = ok.start;
+          end = ok.end;
+          shown = text.slice(start, end);
+        }
+        if (rule.kind === 'private-key' && !/-----END /.test(value)) {
+          // Header without footer (truncated paste): redact to the end of the key block.
+          const blank = text.indexOf('\n\n', end);
+          end = blank > 0 ? blank : Math.min(text.length, start + 12000);
+          shown = text.slice(start, end);
+        }
+        hits.push({ start, end, rule, value: shown, name: rule.id === 'secret.password-assignment' ? m[1] : undefined });
+      }
+    }
+  }
+
+  // Keep the most severe, then the longest, non-overlapping matches.
+  hits.sort((a, c) => levelRank(c.rule.severity) - levelRank(a.rule.severity) || c.end - c.start - (a.end - a.start) || a.start - c.start);
+  const kept: Hit[] = [];
+  for (const h of hits) if (!kept.some((k) => h.start < k.end && k.start < h.end)) kept.push(h);
+  kept.sort((a, c) => a.start - c.start);
+
+  const counts: Record<string, number> = {};
+  const firstByRule = new Map<string, Hit>();
+  for (const h of kept) {
+    counts[h.rule.kind] = (counts[h.rule.kind] ?? 0) + 1;
+    if (!firstByRule.has(h.rule.id)) firstByRule.set(h.rule.id, h);
+  }
+  for (const [ruleId, h] of firstByRule) {
+    const params: Record<string, string> = { count: String(counts[h.rule.kind] ?? 1) };
+    if (ruleId === 'secret.password-assignment') params['name'] = h.name ?? 'password';
+    b.add(ruleId, { span: [h.start, h.end], evidence: mask(h.rule, h.value), params });
+  }
+
+  let redacted = '';
+  let cursor = 0;
+  for (const h of kept) {
+    redacted += text.slice(cursor, h.start) + `[REDACTED:${h.rule.kind}]`;
+    cursor = h.end;
+  }
+  redacted += text.slice(cursor);
+
+  b.meta['counts'] = counts;
+  b.meta['redactions'] = kept.length;
+  return { ...b.build(), redacted };
+}

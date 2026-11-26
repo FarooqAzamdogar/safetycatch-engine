@@ -1,0 +1,515 @@
+// Copyright 2026 The ActionGuard Authors
+// SPDX-License-Identifier: Apache-2.0
+
+import {
+  actionWordIn,
+  brandInLabel,
+  brandsInTitle,
+  isOfficialFor,
+  labelsOf,
+  officialBrandOf,
+  platformOf,
+  tokenize,
+} from '../core/brand-match.ts';
+import { isMixedScript, isWholeScriptConfusable, leetVariants, scriptsOf, skeleton } from '../core/confusables.ts';
+import { classifyTyposquat } from '../core/distance.ts';
+import { hostInfo, type HostInfo, hostMatches } from '../core/domain.ts';
+import { base64ToBytes, utf8ToString } from '../core/encoding.ts';
+import { punycodeDecode } from '../core/punycode.ts';
+import { capInput, countInvisible, safeEvidence } from '../core/text.ts';
+import { parseUrlLoose } from '../core/urls.ts';
+import { guarded, VerdictBuilder } from '../core/verdict.ts';
+import { IDP_PATH_SIGNATURES } from '../rules/auth.ts';
+import { BRANDS, type Brand } from '../rules/brands.ts';
+import { FILE_EXTENSION_TLDS, REDIRECTORS, RISKY_TLDS, SHORTENERS } from '../rules/platforms.ts';
+import type { UrlContext, Verdict } from '../types.ts';
+
+const MAX_DEPTH = 2;
+const SCRIPT_SCHEMES = new Set(['javascript', 'vbscript', 'livescript']);
+const APP_HANDLER_SCHEMES = new Set([
+  'search-ms', 'search', 'ms-search', 'ms-msdt', 'ms-appinstaller', 'ms-officecmd', 'ms-word', 'ms-excel', 'ms-powerpoint',
+  'ms-access', 'ms-visio', 'ms-project', 'ms-publisher', 'ms-spd', 'ms-infopath', 'smb', 'itms-services', 'jar', 'mk',
+  'its', 'ms-its', 'hcp', 'ms-cxh', 'ms-cxh-full', 'ldap', 'ms-settings-cloudstorage', 'microsoft-edge',
+]);
+const WEB_SCHEMES = new Set(['http', 'https', 'ftp', 'ws', 'wss']);
+const EXECUTABLE_EXT_RE = /\.(exe|msi|msix|appx|scr|bat|cmd|com|pif|ps1|vbs|vbe|jse|wsf|hta|lnk|cpl|jar|apk|xapk|dmg|pkg|iso|img|vhdx?|reg|appinstaller|application|mobileconfig)$/i;
+const CREDENTIAL_PATH_RE = /\b(?:log-?in|sign-?in|logon|verify|verification|account|secure|update|wallet|password|auth|session|recover|unlock|billing|payment)\b/i;
+const EMAIL_RE = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}/i;
+const HOST_CREDENTIAL_WORDS = ['login', 'signin', 'logon', 'verify', 'verification', 'secure', 'account', 'update', 'wallet', 'auth', 'recovery', 'unlock', 'webscr', 'banking'];
+const MAX_REDIRECT_PARAMS = 20;
+/**
+ * Brand labels that are ordinary words. Look-alike checks for them only accept
+ * look-alike characters, repeated letters and swapped letters, so "officer.com"
+ * is not reported as a fake "office.com".
+ */
+const GENERIC_LABELS: ReadonlySet<string> = new Set([
+  'office', 'live', 'windows', 'azure', 'bing', 'skype', 'outlook', 'messenger', 'android', 'chrome', 'steam', 'apple',
+  'chase', 'ledger', 'zoom', 'grab', 'meta', 'citi', 'halifax', 'santander', 'lloyds', 'adobe', 'amazon', 'yahoo',
+  'twitter', 'dropbox', 'discord', 'monzo', 'correios', 'acrobat', 'revolut', 'fortnite',
+]);
+const LOOSE_KINDS: ReadonlySet<string> = new Set(['omission', 'insertion', 'adjacent-key', 'two-edits']);
+const CLAIM_CACHE = new Map<string, RegExp>();
+
+/** "Sign in to <brand>", "<brand> account", "verify your <brand>" for one brand (compiled once). */
+function pageClaimRegex(br: Brand): RegExp {
+  let re = CLAIM_CACHE.get(br.id);
+  if (!re) {
+    const names = [br.name.toLowerCase(), ...br.keywords].map((n) => n.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
+    if (br.id === 'microsoft') names.push('outlook', 'office 365', 'microsoft 365');
+    const alt = names.join('|');
+    re = new RegExp(
+      `\\b(?:sign|log) ?in to (?:your )?(?:${alt})\\b|\\b(?:${alt}) (?:account|login|log in|sign in|sign-in|password|id)\\b|\\bverify your (?:${alt})\\b|\\bwelcome to (?:${alt})\\b`,
+      'i',
+    );
+    CLAIM_CACHE.set(br.id, re);
+  }
+  return re;
+}
+
+function safeDecode(s: string): string {
+  try {
+    return decodeURIComponent(s);
+  } catch {
+    return s;
+  }
+}
+
+function brandDomainForLabel(brand: Brand, label: string): string {
+  return brand.domains.find((d) => d.split('.')[0] === label) ?? brand.domains[0] ?? brand.name;
+}
+
+/** Decode "a1" + base64url values used by Bing click-tracking links. */
+function decodeBingTarget(v: string): string | undefined {
+  if (!v.startsWith('a1')) return undefined;
+  const bytes = base64ToBytes(v.slice(2));
+  if (!bytes) return undefined;
+  const s = utf8ToString(bytes);
+  return /^https?:\/\//i.test(s) ? s : undefined;
+}
+
+function decodeProofpointV2(v: string): string {
+  return safeDecode(v.replace(/-/g, '%').replace(/_/g, '/'));
+}
+
+/** Extract an embedded http(s) URL from a query-parameter value, if any. */
+function embeddedUrl(value: string): string | undefined {
+  const v = value.trim();
+  if (/^https?:\/\//i.test(v)) return v;
+  const dec = safeDecode(v);
+  if (/^https?:\/\//i.test(dec)) return dec;
+  if (/^aHR0c[A-Za-z0-9+/_-]{8,}={0,2}$/.test(v)) {
+    const bytes = base64ToBytes(v);
+    const s = bytes ? utf8ToString(bytes) : '';
+    if (/^https?:\/\//i.test(s)) return s;
+  }
+  return undefined;
+}
+
+function registrable(url: string): string {
+  try {
+    const u = new URL(url);
+    const info = hostInfo(u.hostname);
+    return info.domain ?? info.host;
+  } catch {
+    return '';
+  }
+}
+
+/**
+ * Check a link before it is opened or before a page is trusted with a
+ * password. Optional page context (title, visible text, password field)
+ * enables brand-impersonation checks.
+ */
+export function analyzeUrl(url: string, ctx?: UrlContext): Verdict {
+  return guarded('url', () => analyzeUrlInternal(url, ctx ?? {}, 0));
+}
+
+/** @internal `depth` limits how far embedded and redirect targets are followed. */
+export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: number): Verdict {
+  const b = new VerdictBuilder('url');
+  const { text, truncated } = capInput(input);
+  b.truncated = truncated;
+  const trimmed = text.trim();
+  if (trimmed.length === 0) {
+    b.add('url.unparseable');
+    return b.build();
+  }
+  const invisible = countInvisible(trimmed);
+  if (invisible > 0) b.add('url.hidden-chars', { evidence: trimmed });
+  if (trimmed.length > 2000) b.add('url.very-long', { params: { length: String(trimmed.length) } });
+
+  const parsed = parseUrlLoose(trimmed);
+  if (!parsed) {
+    b.add('url.unparseable', { evidence: trimmed });
+    b.meta['parsed'] = false;
+    return b.build();
+  }
+  const { url, scheme } = parsed;
+  b.meta['scheme'] = scheme;
+  b.meta['href'] = safeEvidence(url.href, 500);
+
+  if (SCRIPT_SCHEMES.has(scheme)) {
+    b.add('url.scheme.script', { params: { scheme }, evidence: trimmed });
+    return b.build();
+  }
+  if (scheme === 'data') {
+    if (/^data:\s{0,3}(?:text\/html|application\/xhtml|image\/svg\+xml|text\/javascript|application\/(?:x-)?javascript)/i.test(trimmed)) {
+      b.add('url.scheme.data-html', { evidence: trimmed.slice(0, 80) });
+    } else {
+      b.add('url.scheme.data', { evidence: trimmed.slice(0, 80) });
+    }
+    return b.build();
+  }
+  if (scheme === 'file') {
+    const fileHost = url.hostname.toLowerCase();
+    if (fileHost && fileHost !== 'localhost') b.add('url.scheme.file-remote', { params: { host: fileHost }, evidence: trimmed });
+    else b.add('url.scheme.file', { evidence: trimmed });
+    return b.build();
+  }
+  if (APP_HANDLER_SCHEMES.has(scheme)) {
+    b.add('url.scheme.app-handler', { params: { scheme }, evidence: trimmed });
+    return b.build();
+  }
+  if (scheme === 'blob') {
+    b.add('url.scheme.blob', { evidence: trimmed });
+    const inner = trimmed.slice(5);
+    if (depth < MAX_DEPTH && /^https?:\/\//i.test(inner)) b.merge(analyzeUrlInternal(inner, {}, depth + 1), { minSeverity: 'low' });
+    return b.build();
+  }
+  if (!WEB_SCHEMES.has(scheme)) {
+    b.add('url.scheme.other', { params: { scheme } });
+    return b.build();
+  }
+
+  const host = url.hostname.toLowerCase();
+  const info = hostInfo(host);
+  const path = url.pathname;
+  const pathLower = safeDecode(path).toLowerCase();
+  b.meta['host'] = host;
+  if (info.hadPunycode) b.meta['hostUnicode'] = info.unicode;
+  b.meta['domain'] = info.domain;
+  if (info.tenantDomain && info.tenantDomain !== info.domain) b.meta['tenantDomain'] = info.tenantDomain;
+
+  if (scheme === 'http' && !info.isPrivateIp) b.add('url.insecure-http');
+
+  if (url.username || url.password) {
+    const fake = safeDecode(url.username) + (url.password ? `:${safeDecode(url.password)}` : '');
+    b.add('url.userinfo', { params: { fake, host }, evidence: `${fake}@${host}` });
+  }
+  if (parsed.rawHost.includes('%')) b.add('url.encoded-host', { evidence: parsed.rawHost });
+  if (url.port) b.add('url.port', { params: { port: url.port } });
+
+  const official = officialBrandOf(info);
+  if (official) b.meta['officialBrand'] = official.name;
+  const platform = platformOf(host, path);
+  if (platform) b.meta['platform'] = platform.name;
+
+  if (info.isIp) {
+    if (info.isPrivateIp) b.add('url.ip-private', { params: { host } });
+    else b.add('url.ip-host', { params: { host } });
+    const raw = parsed.rawHost.replace(/^\[|\]$/g, '');
+    if (!host.startsWith('[') && raw !== host && /^(?:0x[0-9a-f]+|\d+)(?:\.(?:0x[0-9a-f]+|\d+)){0,3}$/i.test(raw)) {
+      b.add('url.ip-obfuscated', { params: { raw, host } });
+    }
+  } else {
+    checkIdn(b, info);
+    if (!official || platform) checkBrands(b, info, url, pathLower, platform !== undefined ? platform.name : undefined);
+    checkStructure(b, info, host);
+  }
+
+  if (platform) {
+    const params = { platform: platform.name };
+    if (platform.kind === 'ai-share') b.add('url.ai-share-page', { params });
+    else if (platform.kind === 'tunnel') b.add('url.tunnel', { params });
+    else if (platform.kind === 'ipfs') b.add('url.ipfs', { params });
+    else b.add('url.ugc-platform', { params });
+  }
+
+  if (!info.isIp) {
+    for (const sig of IDP_PATH_SIGNATURES) {
+      const brand = BRANDS.find((x) => x.id === sig.brandId);
+      if (brand && sig.re.test(path) && !isOfficialFor(brand, info)) {
+        b.add('url.idp-path-impersonation', { params: { brand: sig.brand, domain: info.domain ?? host }, evidence: path });
+        break;
+      }
+    }
+  }
+
+  if (depth < MAX_DEPTH) checkRedirects(b, url, info, depth);
+
+  const ext = EXECUTABLE_EXT_RE.exec(path);
+  if (ext && ext[1]) b.add('url.executable-path', { params: { ext: `.${ext[1].toLowerCase()}` }, evidence: path.slice(-80) });
+
+  const tail = safeDecode(url.search + url.hash);
+  if (EMAIL_RE.test(tail) || hasBase64Email(url.hash) || hasBase64Email(url.search)) b.add('url.email-in-url');
+
+  if (ctx.hasPasswordField === true) checkPasswordContext(b, info, scheme, platform?.name, platform?.kind, ctx);
+  return b.build();
+}
+
+function hasBase64Email(part: string): boolean {
+  const pieces = part.split(/[#?&=/]/).filter((s) => s.length >= 12 && s.length <= 200 && /^[A-Za-z0-9+/_-]+={0,2}$/.test(s));
+  for (const p of pieces.slice(0, 10)) {
+    const bytes = base64ToBytes(p);
+    if (bytes && EMAIL_RE.test(utf8ToString(bytes))) return true;
+  }
+  return false;
+}
+
+function checkIdn(b: VerdictBuilder, info: HostInfo): void {
+  if (!info.hadPunycode) return;
+  if (info.punycodeInvalid) {
+    b.add('url.idn', { params: { unicode: info.host } });
+    return;
+  }
+  const labels = info.unicode.split('.');
+  const uniDomainLabel = labels.length >= 2 ? (labels[labels.length - 2] ?? '') : (labels[0] ?? '');
+  // Homograph of a brand: the skeleton of the registrable label (or any label) spells a brand.
+  for (const label of labels) {
+    if (/^[\x00-\x7f]*$/.test(label)) continue;
+    const skel = skeleton(label);
+    for (const brand of BRANDS) {
+      const brandHit = labelsOf(brand).some((l) => skel === l || (l.length >= 6 && skel.includes(l))) || (brand.tokens ?? []).some((t) => t.length >= 4 && skel === t);
+      if (brandHit && !isOfficialFor(brand, info)) {
+        b.add('url.idn.homograph-brand', { params: { brand: brand.name, unicode: info.unicode }, evidence: info.unicode });
+        return;
+      }
+    }
+  }
+  for (const label of labels) {
+    if (/^[\x00-\x7f]*$/.test(label)) continue;
+    if (isMixedScript(label)) {
+      b.add('url.idn.mixed-script', { params: { unicode: info.unicode, scripts: [...scriptsOf(label)].join(' + ') }, evidence: info.unicode });
+      return;
+    }
+  }
+  if (isWholeScriptConfusable(uniDomainLabel)) {
+    b.add('url.idn.whole-script-confusable', { params: { unicode: info.unicode, skeleton: skeleton(uniDomainLabel) }, evidence: info.unicode });
+    return;
+  }
+  b.add('url.idn', { params: { unicode: info.unicode } });
+}
+
+function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: string, platformName: string | undefined): void {
+  const domain = info.domain ?? info.host;
+  let brandFound = false;
+
+  // a) A full official brand domain used as a prefix: paypal.com.example.net, paypal.com-login.example.
+  outer: for (const brand of BRANDS) {
+    if (isOfficialFor(brand, info)) continue;
+    for (const d of brand.domains) {
+      if (d.length < 6 || !d.includes('.')) continue;
+      const idx = info.host.indexOf(d);
+      if (idx < 0 || info.host === d) continue;
+      const before = idx === 0 ? '.' : info.host[idx - 1];
+      const after = info.host[idx + d.length];
+      if ((before === '.' || before === '-') && (after === '.' || after === '-')) {
+        b.add('url.brand-domain-in-subdomain', { params: { brand: brand.name, official: d, domain }, evidence: info.host });
+        brandFound = true;
+        break outer;
+      }
+    }
+  }
+
+  // b) The registrable label itself (paypal-secure.com, paypa1.com, amazon.xyz).
+  const rawLabel = info.domainLabel ?? '';
+  const decodedLabel = rawLabel.startsWith('xn--') ? punycodeDecode(rawLabel.slice(4)) : undefined;
+  const label = decodedLabel !== undefined ? skeleton(decodedLabel) : rawLabel;
+  if (!brandFound && label && !platformName && !b.has('url.idn.homograph-brand')) {
+    const variants = [label, ...leetVariants(label)];
+    const action = actionWordIn(label);
+    for (const brand of BRANDS) {
+      if (isOfficialFor(brand, info) || brand.notTyposquats?.includes(label)) continue;
+      const blabels = labelsOf(brand);
+      if (blabels.includes(label)) {
+        b.add('url.brand-tld-swap', { severity: GENERIC_LABELS.has(label) ? 'medium' : 'high', params: { brand: brand.name, domain }, evidence: domain });
+        brandFound = true;
+        break;
+      }
+      const tokens = tokenize(label);
+      const plainKeyword = brand.keywords.find((k) => label.includes(k));
+      const leetKeyword = plainKeyword ? undefined : brand.keywords.find((k) => k.length >= 5 && variants.slice(1).some((v) => v.includes(k)));
+      if (leetKeyword) {
+        b.add('url.lookalike-domain', { params: { brand: brand.name, domain, official: brand.domains[0] ?? '', kind: 'look-alike characters' }, evidence: domain });
+        brandFound = true;
+        break;
+      }
+      const tokenHit = (brand.tokens ?? []).find((t) => tokens.includes(t));
+      if (plainKeyword || (tokenHit && action)) {
+        b.add('url.brand-in-domain', { severity: action ? 'high' : 'medium', params: { brand: brand.name, domain }, evidence: domain });
+        brandFound = true;
+        break;
+      }
+    }
+    if (!brandFound && label.length >= 4) {
+      for (const brand of BRANDS) {
+        if (isOfficialFor(brand, info) || brand.notTyposquats?.includes(label)) continue;
+        for (const bl of labelsOf(brand)) {
+          const kind = classifyTyposquat(label, bl);
+          if (kind && !(GENERIC_LABELS.has(bl) && LOOSE_KINDS.has(kind))) {
+            b.add('url.lookalike-domain', { params: { brand: brand.name, domain, official: brandDomainForLabel(brand, bl), kind: kind.replace(/-/g, ' ') }, evidence: domain });
+            brandFound = true;
+            break;
+          }
+        }
+        if (brandFound) break;
+      }
+    }
+  }
+
+  // c) Sub-domain labels (paypal.secure-login.example, microsoft-verify.pages.dev).
+  if (!brandFound) {
+    const subLabels = platformName
+      ? (info.tenantDomain ?? info.host).split('.').slice(0, 1).concat(info.subdomain ? info.subdomain.split('.') : [])
+      : info.subdomain
+        ? info.subdomain.split('.')
+        : [];
+    for (const raw of subLabels) {
+      const sub = /^[\x00-\x7f]*$/.test(raw) ? raw : skeleton(raw);
+      if (!sub || sub === 'www') continue;
+      const hit = brandInLabel(sub) ?? leetVariants(sub).map((v) => brandInLabel(v)).find((h) => h?.via === 'keyword');
+      if (!hit || isOfficialFor(hit.brand, info)) continue;
+      const action = actionWordIn(sub);
+      if (platformName) {
+        if (hit.via === 'keyword' || action) {
+          b.add('url.brand-on-platform', { params: { brand: hit.brand.name, platform: platformName }, evidence: info.host });
+          brandFound = true;
+          break;
+        }
+        continue;
+      }
+      if (hit.via === 'keyword') {
+        b.add('url.brand-in-subdomain', { severity: action ? 'high' : 'medium', params: { brand: hit.brand.name, domain }, evidence: info.host });
+        brandFound = true;
+        break;
+      }
+      if (action) {
+        b.add('url.brand-in-subdomain', { params: { brand: hit.brand.name, domain }, evidence: info.host });
+        brandFound = true;
+        break;
+      }
+    }
+  }
+
+  // d) Brand in the path of an unrelated site (low on its own).
+  if (!brandFound && pathLower.length > 1) {
+    for (const brand of BRANDS) {
+      const k = brand.keywords.find((kw) => kw.length >= 6 && pathLower.includes(kw));
+      if (k && !isOfficialFor(brand, info)) {
+        b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) ? 'medium' : 'low', params: { brand: brand.name, domain }, evidence: url.pathname.slice(0, 120) });
+        brandFound = true;
+        break;
+      }
+    }
+  }
+
+  // e) Sign-in words in a host that belongs to nobody we know.
+  if (!brandFound && !platformName) {
+    const hostLabels = [rawLabel, ...(info.subdomain ? info.subdomain.split('.') : [])];
+    for (const l of hostLabels) {
+      const w = HOST_CREDENTIAL_WORDS.find((word) => l.includes(word));
+      if (w) {
+        b.add('url.credential-words', { params: { word: w } });
+        break;
+      }
+    }
+  }
+}
+
+function checkStructure(b: VerdictBuilder, info: HostInfo, host: string): void {
+  const subLabels = info.subdomain ? info.subdomain.split('.').filter((l) => l.length > 0) : [];
+  if (subLabels.length >= 4) b.add('url.many-subdomains', { severity: subLabels.length >= 6 ? 'medium' : 'low', params: { count: String(subLabels.length), domain: info.domain ?? host } });
+  // Count hyphens on the decoded host: Punycode labels ("xn--...") contain hyphens of their own.
+  const uniLabels = info.unicode.split('.');
+  const uniDomainLabel = info.domainLabel?.startsWith('xn--') ? (uniLabels[uniLabels.length - 1 - (info.publicSuffix ?? '').split('.').length] ?? '') : (info.domainLabel ?? '');
+  const labelHyphens = uniDomainLabel.split('-').length - 1;
+  const hostHyphens = info.unicode.split('-').length - 1;
+  if (labelHyphens >= 3 || hostHyphens >= 5) b.add('url.many-hyphens');
+  if (host.length > 60) b.add('url.long-host');
+  const suffix = info.publicSuffix ?? '';
+  const tld = suffix.slice(suffix.lastIndexOf('.') + 1);
+  if (FILE_EXTENSION_TLDS.includes(tld)) b.add('url.tld-file-extension', { params: { tld, domain: info.domain ?? host } });
+  else if (RISKY_TLDS.includes(suffix) || RISKY_TLDS.includes(tld)) b.add('url.risky-tld', { params: { tld: RISKY_TLDS.includes(suffix) ? suffix : tld } });
+  if (SHORTENERS.some((s) => hostMatches(host, s))) b.add('url.shortener', { params: { host } });
+  if (host.endsWith('.translate.goog')) {
+    const first = host.split('.')[0] ?? '';
+    const target = first.replace(/--/g, '\u0000').replace(/-/g, '.').replace(/\u0000/g, '-');
+    b.add('url.translate-proxy', { params: { target }, evidence: host });
+    b.meta['proxiedHost'] = target;
+  }
+}
+
+function checkRedirects(b: VerdictBuilder, url: URL, info: HostInfo, depth: number): void {
+  const host = url.hostname.toLowerCase();
+  const ownDomain = info.domain ?? host;
+  const follow = (target: string, label: string | undefined, wrapper: boolean): void => {
+    const targetDomain = registrable(target);
+    if (!targetDomain || targetDomain === ownDomain) return;
+    if (!wrapper) {
+      if (label) b.add('url.open-redirect', { params: { name: label, target: targetDomain }, evidence: target });
+      else b.add('url.embedded-url', { params: { target: targetDomain }, evidence: target });
+    } else {
+      b.meta['unwrapped'] = safeEvidence(target, 500);
+    }
+    const sub = analyzeUrlInternal(target, {}, depth + 1);
+    b.merge(sub, { minSeverity: wrapper ? 'low' : 'medium', exclude: (f) => f.ruleId === 'url.insecure-http' });
+  };
+
+  if (host.endsWith('.translate.goog')) {
+    const proxied = b.meta['proxiedHost'];
+    if (typeof proxied === 'string' && proxied.includes('.')) {
+      const sub = analyzeUrlInternal(`https://${proxied}${url.pathname}`, {}, depth + 1);
+      b.merge(sub, { minSeverity: 'medium' });
+    }
+    return;
+  }
+
+  // Proofpoint v3 puts the URL in the path: /v3/__https://example.com__;...
+  if (hostMatches(host, 'urldefense.com') && url.pathname.startsWith('/v3/__')) {
+    const inner = url.pathname.slice(6).split('__;')[0] ?? '';
+    if (/^https?:/.test(inner)) return follow(inner, undefined, true);
+  }
+
+  for (const r of REDIRECTORS) {
+    if (!(host === r.host || (r.host === 'google.com' && /^(?:www\.)?google\.[a-z.]{2,8}$/.test(host)) || hostMatches(host, r.host)) || !url.pathname.startsWith(r.path)) continue;
+    for (const p of r.params) {
+      const v = url.searchParams.get(p);
+      if (!v) continue;
+      let target = embeddedUrl(v);
+      if (!target && r.name === 'Bing') target = decodeBingTarget(v);
+      if (!target && r.name.startsWith('Proofpoint')) {
+        const d = decodeProofpointV2(v);
+        if (/^https?:\/\//i.test(d)) target = d;
+      }
+      if (target) return follow(target, r.name, r.wrapper === true);
+    }
+  }
+  let count = 0;
+  for (const [, value] of url.searchParams) {
+    if (count++ >= MAX_REDIRECT_PARAMS) break;
+    const target = embeddedUrl(value);
+    if (target) return follow(target, undefined, false);
+  }
+}
+
+function checkPasswordContext(b: VerdictBuilder, info: HostInfo, scheme: string, platformName: string | undefined, platformKind: string | undefined, ctx: UrlContext): void {
+  if (scheme === 'http' && !info.isPrivateIp) b.add('url.password-insecure');
+  if (platformName && platformKind !== 'ai-share') b.add('url.password-on-ugc', { params: { platform: platformName } });
+  const title = typeof ctx.pageTitle === 'string' ? ctx.pageTitle.slice(0, 300) : '';
+  const pageText = typeof ctx.pageText === 'string' ? ctx.pageText.slice(0, 5000) : '';
+  const mentioned = new Map<string, Brand>();
+  for (const br of brandsInTitle(title)) mentioned.set(br.id, br);
+  if (pageText) {
+    const lower = pageText.toLowerCase();
+    for (const br of BRANDS) {
+      if (mentioned.has(br.id)) continue;
+      const m = pageClaimRegex(br).exec(lower);
+      if (m && !/\b(?:with|using|via|continue with)\s*$/.test(lower.slice(Math.max(0, m.index - 20), m.index))) mentioned.set(br.id, br);
+    }
+  }
+  if (mentioned.size === 0) return;
+  const brands = [...mentioned.values()];
+  if (brands.some((br) => isOfficialFor(br, info))) return;
+  const first = brands[0] as Brand;
+  b.add('url.brand-impersonation', { params: { brand: first.name, domain: info.domain ?? info.host }, evidence: title || first.name });
+}
