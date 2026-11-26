@@ -10,6 +10,8 @@
  * see ROADMAP.md for the plan to generate a larger table.
  */
 
+import { charClass } from './text.ts';
+
 const CONFUSABLE_PAIRS: ReadonlyArray<readonly [string, string]> = [
   // Cyrillic lower case
   ['а', 'a'], ['в', 'b'], ['г', 'r'], ['е', 'e'], ['ё', 'e'], ['к', 'k'], ['м', 'm'], ['н', 'h'], ['о', 'o'],
@@ -41,7 +43,8 @@ const CONFUSABLE_MAP: ReadonlyMap<string, string> = new Map(CONFUSABLE_PAIRS);
 /** Number of entries in the confusable table (for docs and tests). */
 export const CONFUSABLE_COUNT: number = CONFUSABLE_MAP.size;
 
-const MARKS_RE = /\p{M}/gu;
+// Combining-mark blocks (explicit ranges: much cheaper to compile than \p{M}).
+const MARKS_RE = new RegExp(charClass([[0x300, 0x36f], [0x483, 0x489], [0x1ab0, 0x1aff], [0x1dc0, 0x1dff], [0x20d0, 0x20ff], [0xfe20, 0xfe2f]]), 'g');
 
 /**
  * Map a string to its ASCII "skeleton": decompose accents, drop combining
@@ -68,34 +71,32 @@ export function isConfusableChar(ch: string): boolean {
   return CONFUSABLE_MAP.has(ch);
 }
 
-const SCRIPT_TESTS: ReadonlyArray<readonly [string, RegExp]> = [
-  ['Latin', /\p{Script=Latin}/u],
-  ['Cyrillic', /\p{Script=Cyrillic}/u],
-  ['Greek', /\p{Script=Greek}/u],
-  ['Armenian', /\p{Script=Armenian}/u],
-  ['Georgian', /\p{Script=Georgian}/u],
-  ['Cherokee', /\p{Script=Cherokee}/u],
-  ['Han', /\p{Script=Han}/u],
-  ['Hiragana', /\p{Script=Hiragana}/u],
-  ['Katakana', /\p{Script=Katakana}/u],
-  ['Hangul', /\p{Script=Hangul}/u],
-  ['Bopomofo', /\p{Script=Bopomofo}/u],
-  ['Arabic', /\p{Script=Arabic}/u],
-  ['Hebrew', /\p{Script=Hebrew}/u],
-  ['Devanagari', /\p{Script=Devanagari}/u],
-  ['Bengali', /\p{Script=Bengali}/u],
-  ['Tamil', /\p{Script=Tamil}/u],
-  ['Thai', /\p{Script=Thai}/u],
+// Script blocks as code-point ranges. A table lookup replaces 17 `\p{Script=...}`
+// regular expressions that were expensive to compile at start-up.
+const SCRIPT_RANGES: ReadonlyArray<readonly [string, number, number]> = [
+  ['Latin', 0xaa, 0xaa], ['Latin', 0xba, 0xba], ['Latin', 0xc0, 0xd6], ['Latin', 0xd8, 0xf6], ['Latin', 0xf8, 0x2af],
+  ['Latin', 0x1d00, 0x1d7f], ['Latin', 0x1e00, 0x1eff], ['Latin', 0x2c60, 0x2c7f], ['Latin', 0xa720, 0xa7ff],
+  ['Latin', 0xab30, 0xab6f], ['Latin', 0xff21, 0xff3a], ['Latin', 0xff41, 0xff5a],
+  ['Greek', 0x370, 0x3ff], ['Greek', 0x1f00, 0x1fff],
+  ['Cyrillic', 0x400, 0x52f], ['Cyrillic', 0x1c80, 0x1c8f], ['Cyrillic', 0x2de0, 0x2dff], ['Cyrillic', 0xa640, 0xa69f],
+  ['Armenian', 0x531, 0x58f], ['Hebrew', 0x591, 0x5ff],
+  ['Arabic', 0x600, 0x6ff], ['Arabic', 0x750, 0x77f], ['Arabic', 0x8a0, 0x8ff], ['Arabic', 0xfb50, 0xfdff], ['Arabic', 0xfe70, 0xfeff],
+  ['Devanagari', 0x900, 0x97f], ['Bengali', 0x980, 0x9ff], ['Tamil', 0xb80, 0xbff], ['Thai', 0xe00, 0xe7f],
+  ['Georgian', 0x10a0, 0x10ff], ['Cherokee', 0x13a0, 0x13ff], ['Cherokee', 0xab70, 0xabbf],
+  ['Hangul', 0x1100, 0x11ff], ['Hangul', 0x3130, 0x318f], ['Hangul', 0xac00, 0xd7af],
+  ['Hiragana', 0x3040, 0x309f], ['Katakana', 0x30a0, 0x30ff], ['Katakana', 0x31f0, 0x31ff], ['Bopomofo', 0x3100, 0x312f],
+  ['Han', 0x3400, 0x4dbf], ['Han', 0x4e00, 0x9fff], ['Han', 0xf900, 0xfaff], ['Han', 0x20000, 0x2ffff],
 ];
-const LETTER_RE = /\p{L}/u;
+let letterRe: RegExp | undefined;
 
-/** Script name of a single character, or `undefined` for digits, punctuation and marks. */
+/** Script name of a single character, or `undefined` for digits, punctuation and combining marks. */
 export function scriptOf(ch: string): string | undefined {
   const cp = ch.codePointAt(0) ?? 0;
   if (cp < 0x80) return (cp >= 0x41 && cp <= 0x5a) || (cp >= 0x61 && cp <= 0x7a) ? 'Latin' : undefined;
-  if (!LETTER_RE.test(ch)) return undefined;
-  for (const [name, re] of SCRIPT_TESTS) if (re.test(ch)) return name;
-  return 'Other';
+  for (const [name, lo, hi] of SCRIPT_RANGES) if (cp >= lo && cp <= hi) return name;
+  // Rare scripts: fall back to a Unicode letter test, compiled only if ever needed.
+  letterRe ??= new RegExp('\\p{L}', 'u');
+  return letterRe.test(ch) ? 'Other' : undefined;
 }
 
 /** Set of scripts used by the letters of `text`. */

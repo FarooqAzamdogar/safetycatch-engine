@@ -114,6 +114,35 @@ export function parseEmv(payload: string): EmvInfo | undefined {
   return info;
 }
 
+// Finding params are clean values (amount '0.01', currency 'INR'); the `...Text`
+// params carry the spacing and punctuation that only the message templates use,
+// and are left out when there is nothing to say (no empty parentheses).
+
+/** `amount` and `currency` values plus an `amountText` fragment for templates. */
+function amountParams(amount: string | null | undefined, currency: string | null | undefined, text: (amount: string, currency: string) => string): Record<string, string> {
+  const am = (amount ?? '').trim();
+  const cu = (currency ?? '').trim();
+  const out: Record<string, string> = {};
+  if (cu) out['currency'] = cu;
+  if (am) {
+    out['amount'] = am;
+    out['amountText'] = text(am, cu);
+  }
+  return out;
+}
+
+/** `host` value (when known) and a `hostText` for templates with a fallback phrase. */
+function hostParams(host: string | null | undefined, fallback: string): Record<string, string> {
+  const h = (host ?? '').trim();
+  return h ? { host: h, hostText: h } : { hostText: fallback };
+}
+
+/** `target` value (app id or package) and a parenthesised `targetText` for templates. */
+function targetParams(target: string | null | undefined): Record<string, string> {
+  const t = (target ?? '').trim();
+  return t ? { target: t, targetText: ` (${t})` } : {};
+}
+
 function queryOf(payload: string): URLSearchParams {
   const q = payload.indexOf('?');
   return new URLSearchParams(q >= 0 ? payload.slice(q + 1) : '');
@@ -129,7 +158,8 @@ export function analyzeQrPayload(payload: string): Verdict {
   return guarded('qr', () => analyzeQrInternal(payload));
 }
 
-function analyzeQrInternal(input: unknown): Verdict {
+/** @internal Also used by analyzeMessage to classify app links found in messages. */
+export function analyzeQrInternal(input: unknown): Verdict {
   const b = new VerdictBuilder('qr');
   const { text, truncated } = capInput(input);
   b.truncated = truncated;
@@ -167,7 +197,7 @@ function analyzeQrInternal(input: unknown): Verdict {
         b.add('qr.device-link', { params: { app: 'Telegram' }, evidence: t.slice(0, 40) });
       } else if (/^\/\/(?:proxy|socks)\b/i.test(rest)) {
         type('app');
-        b.add('qr.telegram-proxy', { params: { host: queryOf(t).get('server') ?? 'an unknown server' } });
+        b.add('qr.telegram-proxy', { params: hostParams(queryOf(t).get('server'), 'an unknown server') });
       } else {
         type('app');
         b.add('qr.app-link', { params: { scheme } });
@@ -181,21 +211,21 @@ function analyzeQrInternal(input: unknown): Verdict {
       const security = (w['T'] ?? '').toUpperCase();
       b.meta['wifi'] = { ssid: safeEvidence(ssid, 64), security: security || 'none', hidden: (w['H'] ?? '').toLowerCase() === 'true' };
       if (security.includes('EAP') || w['E'] !== undefined) b.add('qr.wifi-enterprise', { params: { ssid } });
-      else if (security === '' || security === 'NOPASS') b.add('qr.wifi-open', { params: { ssid, security: 'no password' } });
-      else if (security === 'WEP') b.add('qr.wifi-open', { params: { ssid, security: 'old WEP encryption' } });
-      else b.add('qr.wifi', { params: { ssid, security: security.startsWith('WPA') || security === 'SAE' ? 'WPA encryption' : security } });
+      else if (security === '' || security === 'NOPASS') b.add('qr.wifi-open', { params: { ssid, security: 'nopass', securityText: 'no password' } });
+      else if (security === 'WEP') b.add('qr.wifi-open', { params: { ssid, security: 'WEP', securityText: 'old WEP encryption' } });
+      else b.add('qr.wifi', { params: { ssid, security, securityText: security.startsWith('WPA') || security === 'SAE' ? 'WPA encryption' : security } });
       return b.build();
     }
     case 'upi': {
       type('payment');
       const q = queryOf(t);
-      const payee = q.get('pn') || q.get('pa') || 'an unknown payee';
+      const payee = (q.get('pn') || q.get('pa') || 'unknown').trim();
       const amount = q.get('am');
       const note = q.get('tn') ?? '';
       b.meta['upi'] = { payee: safeEvidence(payee, 80), vpa: safeEvidence(q.get('pa') ?? '', 80), amount: amount ?? null, note: safeEvidence(note, 120) };
       if (/^\/\/(?:mandate|autopay)/i.test(rest)) b.add('qr.upi-mandate', { params: { payee } });
       else if (/^\/\/collect/i.test(rest)) b.add('qr.upi-mandate', { params: { payee } });
-      else b.add('qr.upi-pay', { params: { payee, amount: amount ? ` (amount ${amount}${q.get('cu') ? ` ${q.get('cu')}` : ''})` : '' } });
+      else b.add('qr.upi-pay', { params: { payee, ...amountParams(amount, q.get('cu'), (am, cu) => ` (amount ${am}${cu ? ` ${cu}` : ''})`) } });
       if (note && RECEIVE_LURE_RE.test(note)) b.add('qr.upi-receive-lure', { params: { note } });
       return b.build();
     }
@@ -206,24 +236,24 @@ function analyzeQrInternal(input: unknown): Verdict {
       const method = (m?.[3] ?? '').toLowerCase();
       const q = queryOf(t);
       if (APPROVAL_METHODS.has(method)) b.add('qr.crypto-approval', { params: { method: m?.[3] ?? method }, evidence: t.slice(0, 80) });
-      else b.add('qr.crypto-payment', { params: { coin: method === 'transfer' ? 'tokens' : 'ETH', amount: q.get('value') || q.get('uint256') ? ' (amount set in the code)' : '', address: target }, evidence: target });
+      else b.add('qr.crypto-payment', { params: { coin: method === 'transfer' ? 'tokens' : 'ETH', address: target, ...amountParams(q.get('value') ?? q.get('uint256'), null, (am) => ` (${am})`) }, evidence: target });
       b.meta['crypto'] = { chain: 'ethereum', address: safeEvidence(target, 80), method: method || null };
       return b.build();
     }
     case 'solana': {
       type('crypto');
       if (/^https?:/i.test(decodeSafe(rest))) {
-        let host = 'a website';
+        let host = '';
         try {
           host = new URL(decodeSafe(rest)).hostname;
         } catch {
           // keep default
         }
-        b.add('qr.crypto-transaction-request', { params: { host } });
+        b.add('qr.crypto-transaction-request', { params: hostParams(host, 'a website') });
       } else {
         const q = queryOf(t);
         const address = rest.split('?')[0] ?? '';
-        b.add('qr.crypto-payment', { params: { coin: q.get('spl-token') ? 'tokens' : 'SOL', amount: q.get('amount') ? ` (${q.get('amount')})` : '', address } });
+        b.add('qr.crypto-payment', { params: { coin: q.get('spl-token') ? 'tokens' : 'SOL', address, ...amountParams(q.get('amount'), null, (am) => ` (${am})`) } });
       }
       return b.build();
     }
@@ -235,7 +265,7 @@ function analyzeQrInternal(input: unknown): Verdict {
       type('otp');
       const label = decodeSafe(rest.replace(/^\/\/(?:totp|hotp)\//i, '').split('?')[0] ?? '');
       const issuer = queryOf(t).get('issuer');
-      b.add('qr.otp-enrolment', { params: { account: issuer ? `${issuer} (${label})` : label || 'an account' } });
+      b.add('qr.otp-enrolment', { params: { ...(label ? { account: label } : {}), ...(issuer ? { issuer } : {}), accountText: issuer ? `${issuer} (${label})` : label || 'an account' } });
       return b.build();
     }
     case 'otpauth-migration':
@@ -244,7 +274,7 @@ function analyzeQrInternal(input: unknown): Verdict {
       return b.build();
     case 'phonefactor':
       type('otp');
-      b.add('qr.authenticator-enrol', { params: { account: 'a Microsoft work or school account' } });
+      b.add('qr.authenticator-enrol');
       return b.build();
     case 'tel':
       type('phone');
@@ -272,7 +302,7 @@ function analyzeQrInternal(input: unknown): Verdict {
     case 'itms-apps':
     case 'itms-appss':
       type('app');
-      b.add('qr.app-store', { params: { target: queryOf(t).get('id') ?? rest.slice(0, 80) } });
+      b.add('qr.app-store', { params: targetParams(queryOf(t).get('id') ?? rest.slice(0, 80)) });
       return b.build();
     case 'itms-services':
       type('app');
@@ -280,12 +310,31 @@ function analyzeQrInternal(input: unknown): Verdict {
       return b.build();
     case 'intent': {
       type('app');
-      const pkg = /;package=([^;]{1,128})/i.exec(t)?.[1] ?? /;scheme=([^;]{1,64})/i.exec(t)?.[1] ?? 'an app';
-      b.add('qr.android-intent', { params: { target: pkg } });
+      const pkg = /;package=([^;]{1,128})/i.exec(t)?.[1] ?? /;scheme=([^;]{1,64})/i.exec(t)?.[1];
+      b.add('qr.android-intent', { params: targetParams(pkg) });
       return b.build();
     }
     case 'geo':
       type('location');
+      return b.build();
+    case 'javascript':
+    case 'vbscript':
+    case 'data':
+    case 'file':
+    case 'search-ms':
+    case 'search':
+    case 'ms-search':
+    case 'ms-msdt':
+    case 'ms-appinstaller':
+    case 'ms-officecmd':
+    case 'smb':
+    case 'jar':
+    case 'hcp':
+    case 'ms-its':
+    case 'mk':
+      type('dangerous-link');
+      b.add('qr.dangerous-link', { params: { scheme }, evidence: t.slice(0, 80) });
+      b.merge(analyzeUrlInternal(t, {}, 0));
       return b.build();
     case 'http':
     case 'https':
@@ -295,7 +344,7 @@ function analyzeQrInternal(input: unknown): Verdict {
         type('crypto');
         const q = queryOf(t);
         const address = rest.replace(/^\/\//, '').split('?')[0] ?? '';
-        b.add('qr.crypto-payment', { params: { coin: CRYPTO_SCHEMES[scheme] ?? scheme, amount: q.get('amount') ? ` (${q.get('amount')})` : '', address }, evidence: address });
+        b.add('qr.crypto-payment', { params: { coin: CRYPTO_SCHEMES[scheme] ?? scheme, address, ...amountParams(q.get('amount'), null, (am) => ` (${am})`) }, evidence: address });
         return b.build();
       }
       if (scheme && !/^\d/.test(scheme) && !/^\s/.test(rest) && !lower.startsWith('000201') && !/^[a-z0-9-]+\.[a-z]/i.test(t.split(':')[0] ?? '')) {
@@ -312,9 +361,10 @@ function analyzeQrInternal(input: unknown): Verdict {
       b.meta['emv'] = { merchant: emv.merchant ? safeEvidence(emv.merchant, 80) : null, city: emv.city ?? null, amount: emv.amount ?? null, currency: emv.currency ?? null, scheme: emv.scheme ?? 'EMVCo', crcValid: emv.crcValid };
       b.add('qr.emv-payment', {
         params: {
-          merchant: emv.merchant ?? 'an unnamed merchant',
-          city: emv.city ? ` in ${emv.city}` : '',
-          amount: emv.amount ? ` for ${emv.amount}${emv.currency ? ` ${emv.currency}` : ''}` : '',
+          ...(emv.merchant?.trim() ? { merchant: emv.merchant.trim() } : {}),
+          merchantText: emv.merchant?.trim() || 'an unnamed merchant',
+          ...(emv.city?.trim() ? { city: emv.city.trim(), cityText: ` in ${emv.city.trim()}` } : {}),
+          ...amountParams(emv.amount, emv.currency, (am, cu) => ` for ${am}${cu ? ` ${cu}` : ''}`),
         },
       });
       if (!emv.crcValid) b.add('qr.emv-bad-checksum');
@@ -361,17 +411,17 @@ function analyzeQrUrl(b: VerdictBuilder, t: string): Verdict {
     b.meta['type'] = 'crypto';
     b.add('qr.wallet-dapp', { params: { target: u.pathname.slice(6, 100) } });
   } else if ((host === 't.me' || host === 'telegram.me') && /^\/(?:proxy|socks)\b/.test(path)) {
-    b.add('qr.telegram-proxy', { params: { host: u.searchParams.get('server') ?? 'an unknown server' } });
+    b.add('qr.telegram-proxy', { params: hostParams(u.searchParams.get('server'), 'an unknown server') });
   } else if (/\.(?:apk|xapk|apks|apkm)$/.test(path)) {
     b.add('qr.apk-download', { params: { file: decodeSafe(u.pathname.split('/').pop() ?? 'app.apk').slice(0, 80) } });
   } else if (/\.mobileconfig$/.test(path)) {
     b.add('qr.ios-profile');
   } else if (hostMatches(host, 'play.google.com') && path.startsWith('/store/apps/')) {
-    b.add('qr.app-store', { params: { target: u.searchParams.get('id') ?? 'an app' } });
+    b.add('qr.app-store', { params: targetParams(u.searchParams.get('id')) });
   } else if (hostMatches(host, 'apps.apple.com')) {
-    b.add('qr.app-store', { params: { target: u.pathname.slice(0, 80) } });
+    b.add('qr.app-store', { params: targetParams(u.pathname.slice(0, 80)) });
   }
   b.merge(analyzeUrlInternal(t, {}, 0));
-  b.merge(analyzeAuthInternal(t, {}));
+  b.merge(analyzeAuthInternal(t, { via: 'qr' }));
   return b.build();
 }

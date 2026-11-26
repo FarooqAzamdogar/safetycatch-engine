@@ -7,15 +7,20 @@
 // whitespace collapsed. Every non-English pattern is machine-written and marked
 // `needsNativeReview` until a native speaker checks it.
 
-import { rx } from '../core/text.ts';
-import type { LangPattern, RuleDef } from './types.ts';
+import { type LangPattern, phrase, type RuleDef } from './types.ts';
 
-/** Language-tagged pattern. English and language-neutral patterns use ASCII-safe sources. */
-const L = (lang: string, source: string): LangPattern => ({ re: rx(source, 'i'), lang, needsNativeReview: lang !== 'en' && lang !== '*' });
+/** Language-tagged pattern, compiled on first use. Page text is lower-cased before matching, so no `i` flag. */
+const L = (lang: string, source: string): LangPattern => phrase(lang, source);
 
 const JOIN = '\\s?(?:\\+|plus|and|&|y|e|et|und|и|ve|dan|و|और)?\\s?';
 const WIN_KEY = '(?:windows|win|⊞|❖)(?:[ -]?(?:logo )?(?:key|button)|[ -]?taste|[ -]?tuşu|[ -]?tecla|[ -]?touche|[ -]?tasto|[ -]?tombol)?';
 const QUOTE = '["\'“”‘’«»]?';
+/** Protection a lure asks you to switch off. */
+const PROTECTION = '(?:antivirus|anti-virus|windows defender|microsoft defender|defender|smartscreen|real-time protection|virus (?:and threat )?protection|windows security|gatekeeper|security software)';
+/** Subject of a fake-update claim: "your browser", "Chrome", "the video player". */
+const OUTDATED_SUBJECT = '(?:your |the )?(?:web |internet )?(?:browser|google chrome|chrome|firefox|microsoft edge|safari|(?:video |media |flash |audio )?player)(?: version)?';
+/** Not after "if" / "when" ("If your browser is out of date, ..." is help text, not a claim). */
+const NOT_IF = '(?<!\\b(?:if|when|whether|unless|once) (?:your |the )?(?:web |internet )?)';
 
 const CLICKFIX_REFS = [
   'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/',
@@ -219,16 +224,31 @@ export const PAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:update|install) (?:your )?(?:browser|driver|font|root certificate)\\b'),
       L('en', '\\b(?:missing|corrupted) (?:font|plugin|codec|driver)\\b'),
       L('en', '\\bdns (?:error|resolution|failure)\\b'),
+      // Fake-update framing ("your browser is out of date", "update required"), as used by fake browser and player updates.
+      L('en', `${NOT_IF}\\b${OUTDATED_SUBJECT}\\b[^.\\n]{0,20}\\b(?:is|seems|appears to be|looks) (?:out of date|outdated|too old|not up to date|no longer supported|unsupported)\\b`),
+      L('en', `${NOT_IF}\\b${OUTDATED_SUBJECT}\\b[^.\\n]{0,20}\\b(?:needs? (?:to be updated|an update|updating)|must be updated|requires an update)\\b`),
+      L('en', '\\b(?:outdated|out-of-date) (?:web )?(?:browser|(?:video |media |flash )?player)\\b'),
+      L('en', '(?<!\\b(?:if|when|whether|unless|once|no|not) (?:an? |the |any )?)\\b(?:update|upgrade)s? (?:is |are )?(?:required|needed)\\b'),
       L('es', '\\b(?:solucionar|corregir|reparar) (?:el|este) (?:error|problema)\\b'),
+      L('es', '\\b(?:tu|su) navegador (?:está|esta) (?:desactualizado|obsoleto)\\b|\\bactualización (?:requerida|necesaria|obligatoria)\\b'),
       L('fr', "\\b(?:corriger|résoudre|réparer) (?:l'erreur|le problème|ce problème)\\b"),
+      L('fr', '\\bvotre navigateur (?:est |n.est )?(?:obsolète|périmé|pas à jour)\\b|\\bmise à jour (?:requise|nécessaire|obligatoire)\\b'),
       L('de', '\\b(?:fehler|problem) (?:beheben|reparieren)\\b'),
+      L('de', '\\b(?:ihr|dein) browser ist veraltet\\b|\\b(?:update|aktualisierung) (?:ist )?erforderlich\\b'),
       L('pt', '\\b(?:corrigir|resolver|reparar) (?:o|este) (?:erro|problema)\\b'),
+      L('pt', '\\bseu navegador (?:está|esta) desatualizado\\b|\\batualização (?:necessária|obrigatória)\\b'),
       L('it', "\\b(?:risolvere|correggere) (?:il problema|l'errore|questo problema)\\b"),
+      L('it', '\\bil tuo browser (?:è obsoleto|non è aggiornato)\\b|\\baggiornamento (?:richiesto|necessario|obbligatorio)\\b'),
       L('ru', '\\bисправ(?:ить|ьте) (?:ошибку|проблему)\\b'),
+      L('ru', '\\bваш браузер устарел\\b|\\bтребуется обновление\\b'),
       L('tr', '\\b(?:hatayı düzelt|sorunu çöz)'),
+      L('tr', '\\btarayıcınız güncel değil\\b|\\bgüncelleme gerekli\\b'),
       L('id', '\\bperbaiki (?:kesalahan|masalah|error)\\b'),
+      L('id', '\\bbrowser anda (?:sudah )?(?:usang|kedaluwarsa)\\b|\\b(?:pembaruan|update) (?:diperlukan|dibutuhkan)\\b'),
       L('ar', 'إصلاح (?:الخطأ|المشكلة)'),
+      L('ar', 'متصفحك (?:قديم|غير محدث)|التحديث مطلوب'),
       L('hi', '(?:त्रुटि|समस्या) (?:को )?ठीक'),
+      L('hi', 'ब्राउज.?र पुराना|अपडेट (?:आवश्यक|ज.?रूरी) है'),
     ],
   },
   {
@@ -284,6 +304,53 @@ export const PAGE_RULES: readonly RuleDef[] = [
     refs: ['https://pushsecurity.com/blog/'],
   },
   {
+    id: 'page.download-run',
+    analyzer: 'page',
+    severity: 'low',
+    // Ordinary on any download page: context only. It raises the level only through page.combo.download-lure.
+    weight: 10,
+    title: 'Tells you to download and run a file',
+    detail: 'The page tells you to download a file and then open, run or install it.',
+    tags: ['download-run'],
+    patterns: [
+      L('en', '\\b(?:download|save)\\b[^.\\n]{0,40}\\b(?:run|open|launch|execute|install|double-click)\\b[^.\\n]{0,30}\\b(?:it|the (?:file|installer|setup|app|update|program|tool|helper)|this (?:file|installer|app))\\b'),
+      L('en', '\\b(?:run|open|launch|execute|double-click)\\b[^.\\n]{0,20}\\b(?:the |this )?(?:downloaded|attached) (?:file|installer|setup|program|app)\\b'),
+      L('en', '\\b(?:run|open|launch|install|double-click)\\b[^\\n]{0,30}\\.(?:exe|msi|dmg|pkg|apk|bat|cmd|ps1|vbs|hta|lnk|iso|scr)\\b'),
+      L('es', '\\bdescarg(?:a|ue|ar)\\b[^.\\n]{0,40}\\b(?:ejecút|ejecut|abr|instal)'),
+      L('pt', '\\bbaix(?:e|ar)\\b[^.\\n]{0,40}\\b(?:execut|abr|instal)'),
+      L('fr', '\\btéléchargez\\b[^.\\n]{0,40}\\b(?:exécutez|ouvrez|lancez|installez)\\b'),
+      L('de', '\\b(?:laden sie|lade)\\b[^.\\n]{0,60}\\bherunter\\b[^.\\n]{0,40}\\b(?:führen sie|öffnen sie|installieren sie)\\b'),
+      L('id', '\\bunduh\\b[^.\\n]{0,40}\\b(?:jalankan|buka|instal)\\b'),
+    ],
+  },
+  {
+    id: 'page.bypass-warning',
+    analyzer: 'page',
+    severity: 'medium',
+    weight: 35,
+    title: 'Tells you to ignore a security warning',
+    detail: 'The page tells you to click past a security warning ("Run anyway", "Open anyway") or to switch off protection. Those warnings exist to stop exactly this kind of file.',
+    tags: ['bypass-warning'],
+    patterns: [
+      L('en', '\\b(?:run|open|keep|install) anyway\\b'),
+      L('en', '\\bkeep dangerous file\\b'),
+      L('en', `\\b(?:disable|turn off|deactivate|pause|switch off)\\b[^.\\n]{0,20}\\b${PROTECTION}\\b`),
+      L('en', `\\b(?:turn|switch) (?:your |the )?${PROTECTION}\\b[^.\\n]{0,15}\\boff\\b`),
+      // SmartScreen's "Windows protected your PC" box hides "Run anyway" behind "More info".
+      L('en', '\\b(?:smartscreen|windows protected your pc|unrecogni[sz]ed app|unknown publisher)\\b[^\\n]{0,80}\\bmore info\\b'),
+      L('en', '\\bmore info\\b[^\\n]{0,60}\\b(?:smartscreen|windows protected your pc|unrecogni[sz]ed app)\\b'),
+      L('en', '\\ballow apps (?:downloaded )?from anywhere\\b'),
+      L('en', '\\bignore (?:the |any |this )?(?:security )?warnings?\\b'),
+      L('es', '\\b(?:ejecutar de todas formas|desactiv(?:a|e|ar) (?:el |tu |su )?antivirus)\\b'),
+      L('pt', '\\b(?:executar assim mesmo|desativ(?:e|ar) (?:o |seu )?antivírus)\\b'),
+      L('fr', '\\b(?:exécuter quand même|désactivez (?:votre |l.)?antivirus)\\b'),
+      L('de', '\\b(?:trotzdem ausführen|(?:virenschutz|antivirenprogramm|defender|smartscreen)\\b[^.\\n]{0,20}\\b(?:deaktivieren|ausschalten))\\b'),
+      L('id', '\\b(?:tetap jalankan|(?:nonaktifkan|matikan)\\b[^.\\n]{0,20}\\b(?:antivirus|defender|smartscreen))\\b'),
+    ],
+    // "Never turn off your antivirus" and "do not click Run anyway" are advice, not a lure.
+    notAfter: /\b(?:never|do not|don['’]?t|not to|should not|shouldn['’]?t|must not|mustn['’]?t|nunca|jamais)\s+(?:\S+\s+)?$/,
+  },
+  {
     id: 'page.embedded-command',
     analyzer: 'page',
     severity: 'high',
@@ -297,7 +364,8 @@ export const PAGE_RULES: readonly RuleDef[] = [
     id: 'page.ugc-host',
     analyzer: 'page',
     severity: 'low',
-    weight: 20,
+    // Context only: a user-content platform raises the level only together with paste-and-run steps (page.combo.ugc-instructions).
+    weight: 10,
     title: 'Instructions on a page anyone can publish',
     detail: 'These steps are on {platform}, where anyone can publish pages. A trusted website name does not make the instructions safe.',
     tags: ['ugc'],
@@ -350,6 +418,24 @@ export const PAGE_RULES: readonly RuleDef[] = [
     when: [['ugc'], ['run-dialog', 'win-x', 'terminal', 'file-explorer'], ['paste-keys', 'copy-step', 'enter-key']],
     advice: ['advice.page.close', 'advice.url.ugc'],
     refs: ['https://pushsecurity.com/blog/llmshare-malvertising-campaign'],
+  },
+  {
+    id: 'page.combo.download-lure',
+    analyzer: 'page',
+    severity: 'high',
+    weight: 65,
+    title: 'Tells you to download and run a file as part of a lure',
+    detail: 'The page tells you to download and run a file and pairs it with a trick: a fake error or "update required" message, steps to click past a security warning, or key presses that paste a command. Fake fixes and updates like this install password-stealing malware.',
+    tags: ['combo'],
+    // download-run AND (warning bypass OR fake-fix framing OR (command window AND paste)), written as
+    // AND-of-OR groups. A user-content platform or a "verify you are human" line alone is not a lure here.
+    when: [
+      ['download-run'],
+      ['bypass-warning', 'fix-error', 'run-dialog', 'win-x', 'terminal', 'file-explorer'],
+      ['bypass-warning', 'fix-error', 'paste-keys', 'copy-step'],
+    ],
+    advice: ['advice.page.close', 'advice.download.official'],
+    refs: [...CLICKFIX_REFS, 'https://pushsecurity.com/blog/llmshare-malvertising-campaign'],
   },
   {
     id: 'page.combo.consentfix',

@@ -104,6 +104,33 @@ export { registrableDomain } from './core/domain.ts';
 export { decodePowerShellEncoded } from './core/encoding.ts';
 export { punycodeDecode, toUnicodeHost } from './core/punycode.ts';
 export { isMixedScript, skeleton } from './core/confusables.ts';
-export { extractUrls } from './core/urls.ts';
+export { extractUrls, type ExtractUrlsOptions, type FoundUrl } from './core/urls.ts';
 export { MAX_INPUT_CHARS } from './core/text.ts';
 export { listRules, type RuleInfo } from './rules/catalog.ts';
+export type { ScanSecretsOptions } from './analyzers/secrets.ts';
+
+// Data tables and pre-filters (0.1.1) ------------------------------------------
+
+/** Which sign-in flow a URL starts (device code, OAuth consent, admin consent), without scoring. */
+export { matchAuthEndpoint, type AuthEndpointMatch } from './analyzers/auth.ts';
+/** The user-content platform a host and path belong to, if any (shared AI chats, site builders, file hosts...). */
+export { platformOf } from './core/brand-match.ts';
+/** Frozen copies of the engine's tables, for cheap pre-filters in consumers. */
+export {
+  AD_CLICK_HOSTS,
+  BRANDS,
+  DEVICE_CODE_ENDPOINTS,
+  FIRST_PARTY_CLIENTS,
+  FREE_EMAIL_DOMAINS,
+  KNOWN_INSTALLERS,
+  MESSAGE_HOSTS,
+  OAUTH_ENDPOINTS,
+  PLATFORMS,
+  REDIRECTORS,
+  RISKY_TLDS,
+  SCOPE_RISKS,
+  SHORTENERS,
+} from './rules/tables.ts';
+export type { Brand } from './rules/brands.ts';
+export type { Platform } from './rules/platforms.ts';
+export type { DeviceCodeEndpoint, OAuthEndpoint, ScopeRisk } from './rules/auth.ts';

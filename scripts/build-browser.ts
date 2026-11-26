@@ -29,6 +29,18 @@ const common: BuildOptions = {
 
 await build({ ...common, format: 'esm', outfile: at('dist/actionguard-engine.browser.js') });
 await build({ ...common, format: 'iife', globalName: 'ActionGuardEngine', outfile: at('dist/actionguard-engine.browser.iife.js') });
+// Package entry point ("." export): one ES module file loads about 4x faster in
+// Node than the ~45 files tsc emits. Types still come from dist/index.d.ts.
+await build({ ...common, platform: 'neutral', mainFields: ['module', 'main'], format: 'esm', outfile: at('dist/actionguard-engine.js') });
+// The CLI is bundled too, so `actionguard` starts quickly.
+await build({
+  ...common,
+  entryPoints: [at('src/cli.ts')],
+  platform: 'node',
+  target: 'node22',
+  format: 'esm',
+  outfile: at('dist/cli.js'), // esbuild keeps the entry's #! line at the top
+});
 
 const cli = at('dist/cli.js');
 if (existsSync(cli)) {
@@ -36,7 +48,7 @@ if (existsSync(cli)) {
   if (!first.startsWith('#!')) throw new Error('dist/cli.js lost its shebang line');
   if (process.platform !== 'win32') chmodSync(cli, 0o755);
 }
-for (const f of ['dist/index.js', 'dist/index.d.ts', 'dist/cli.js', 'dist/actionguard-engine.browser.js', 'dist/actionguard-engine.browser.iife.js']) {
+for (const f of ['dist/index.js', 'dist/index.d.ts', 'dist/actionguard-engine.js', 'dist/cli.js', 'dist/actionguard-engine.browser.js', 'dist/actionguard-engine.browser.iife.js']) {
   const p = at(f);
   if (!existsSync(p)) throw new Error(`missing build output ${f}`);
   console.log(`${f.padEnd(44)} ${(statSync(p).size / 1024).toFixed(1)} KiB`);

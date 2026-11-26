@@ -2,6 +2,7 @@
 // SPDX-License-Identifier: CC-BY-4.0
 // Rule format for ActionGuard detection content. See docs/RULES.md.
 
+import { rx } from '../core/text.ts';
 import type { AnalyzerName, RiskLevel } from '../types.ts';
 
 /** A phrase pattern in a specific language. */
@@ -66,4 +67,22 @@ export function ruleKind(rule: RuleDef): RuleKind {
 /** Normalise a pattern entry to a {@link LangPattern}. */
 export function asLangPattern(p: RegExp | LangPattern): LangPattern {
   return p instanceof RegExp ? { re: p, lang: '*' } : p;
+}
+
+/**
+ * A phrase pattern compiled on first use (and then cached), so importing the
+ * engine does not pay for regular expressions an app may never run. `\b` in
+ * `source` becomes a script-aware word boundary (see `rx`). Non-English
+ * patterns are flagged for native review automatically.
+ */
+export function phrase(lang: string, source: string, flags = ''): LangPattern {
+  let compiled: RegExp | undefined;
+  return {
+    lang,
+    needsNativeReview: lang !== 'en' && lang !== '*',
+    get re(): RegExp {
+      compiled ??= rx(source, flags);
+      return compiled;
+    },
+  };
 }

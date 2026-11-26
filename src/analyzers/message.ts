@@ -4,18 +4,20 @@
 import { brandsClaimedInText, isKnownBrandHost, isOfficialFor } from '../core/brand-match.ts';
 import { isMixedScript, scriptsOf } from '../core/confusables.ts';
 import { hostInfo } from '../core/domain.ts';
-import { capInput, normalizeForMatch, safeEvidence } from '../core/text.ts';
+import { capInput, charClass, normalizeForMatch, safeEvidence, WORD_CLASS } from '../core/text.ts';
 import { extractUrls } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
 import { FREE_EMAIL_DOMAINS } from '../rules/platforms.ts';
 import { MESSAGE_RULES } from '../rules/message.ts';
 import type { MessageContext, Verdict } from '../types.ts';
+import { analyzeAuthInternal } from './auth.ts';
+import { analyzeQrInternal } from './qr.ts';
 import { analyzeUrlInternal } from './url.ts';
 
 const MAX_LINKS = 5;
 /** Invisible characters hidden inside words (zero-width joiner is excluded because emoji use it). */
-const HIDDEN_IN_WORD_RE = /[\p{L}\p{N}][\u00ad\u200b\u200c\u2060\ufeff\u180e]+[\p{L}\p{N}]/gu;
-const WORD_RE = /[\p{L}\p{M}]{3,40}/gu;
+const HIDDEN_IN_WORD_RE = new RegExp(`${WORD_CLASS}${charClass([[0xad, 0xad], [0x180e, 0x180e], [0x200b, 0x200c], [0x2060, 0x2060], [0xfeff, 0xfeff]])}{1,40}${WORD_CLASS}`, 'g');
+const WORD_RE = new RegExp(`${WORD_CLASS}{3,40}`, 'g');
 const LOOKALIKE_SCRIPTS = new Set(['Cyrillic', 'Greek', 'Armenian', 'Cherokee']);
 
 /**
@@ -51,20 +53,28 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
   for (const m of raw.matchAll(WORD_RE)) {
     if (checkedWords++ > 2000) break;
     const w = m[0];
-    if (/^[\p{Script=Latin}\p{M}]+$/u.test(w)) continue;
-    if (!isMixedScript(w)) continue;
+    if (/^[A-Za-z0-9_]+$/.test(w)) continue;
     const scripts = scriptsOf(w);
+    if (scripts.size < 2 || !isMixedScript(w)) continue;
     if (scripts.has('Latin') && [...scripts].some((s) => LOOKALIKE_SCRIPTS.has(s))) {
       b.add('msg.mixed-script', { params: { word: w }, span: [m.index ?? 0, (m.index ?? 0) + w.length] });
       break;
     }
   }
 
-  // Links: every one is checked; an unknown destination enables the "story + link" combos.
-  const links = extractUrls(raw, 10);
+  // Links: every one is checked with the URL and sign-in analyzers; app links
+  // (tg://login, sgnl://linkdevice, upi://...) are classified like QR payloads.
+  // An unknown destination enables the "story + link" combos.
+  const found = extractUrls(raw, 10, { appLinks: true });
+  const links = found.filter((l) => l.kind !== 'app');
+  const appLinks = found.filter((l) => l.kind === 'app');
   if (links.length > 0) {
     b.add('msg.link');
     b.meta['links'] = links.map((l) => safeEvidence(l.url, 300));
+  }
+  if (appLinks.length > 0) {
+    b.add('msg.link');
+    b.meta['appLinks'] = appLinks.map((l) => safeEvidence(l.url, 300));
   }
   if (depth < 2) {
     for (const link of links.slice(0, MAX_LINKS)) {
@@ -77,6 +87,12 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
       if (!official) b.add('msg.link-unofficial');
       const v = analyzeUrlInternal(link.url, {}, depth + 1);
       b.merge(v, { minSeverity: 'low', exclude: (f) => f.ruleId === 'url.insecure-http' });
+      // A sign-in link that arrives in a message was sent by someone: device-code and consent links are judged accordingly.
+      b.merge(analyzeAuthInternal(link.url, { via: 'message' }), { minSeverity: 'low' });
+    }
+    for (const link of appLinks.slice(0, MAX_LINKS)) {
+      b.add('msg.link-unofficial');
+      b.merge(analyzeQrInternal(link.url), { minSeverity: 'low' });
     }
   }
 
@@ -94,10 +110,11 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
       b.meta['claimedBrands'] = claimed.map((c) => c.name);
       if (!claimed.some((c) => isOfficialFor(c, info))) {
         const brand = claimed[0]?.name ?? '';
+        const official = claimed[0]?.domains[0] ?? '';
         if (FREE_EMAIL_DOMAINS.includes(info.domain) || FREE_EMAIL_DOMAINS.includes(senderHost)) {
-          b.add('msg.sender-freemail', { params: { brand, domain: info.domain }, evidence: sender });
+          b.add('msg.sender-freemail', { params: { brand, domain: info.domain, official }, evidence: sender });
         } else {
-          b.add('msg.sender-mismatch', { params: { brand, domain: info.domain }, evidence: sender });
+          b.add('msg.sender-mismatch', { params: { brand, domain: info.domain, official }, evidence: sender });
         }
       }
     }

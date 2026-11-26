@@ -138,6 +138,8 @@ export function normalizeForMatch(input: string): Normalized {
     } catch {
       folded = ch;
     }
+    // Turkish capital dotted I lower-cases to "i" plus a combining dot; match it as plain "i".
+    if (folded.length === 2 && folded.charCodeAt(1) === 0x307) folded = folded[0] as string;
     for (let k = 0; k < folded.length; k++) {
       out.push(folded[k] as string);
       map.push(i);
@@ -168,7 +170,7 @@ export function mapSpan(norm: Normalized, original: string, start: number, end: 
  * characters become visible `<U+XXXX>` markers, long whitespace runs are
  * summarised, control characters are dropped, and the result is shortened.
  */
-export function safeEvidence(value: string, max = 120): string {
+export function safeEvidence(value: string, max = 120, trim = true): string {
   let s = value.replace(INVISIBLE_RE, (m) => {
     const cp = m.codePointAt(0) ?? 0;
     return `<U+${cp.toString(16).toUpperCase().padStart(4, '0')}>`;
@@ -183,21 +185,52 @@ export function safeEvidence(value: string, max = 120): string {
     if (code >= 0xd800 && code <= 0xdbff) end -= 1;
     s = s.slice(0, end) + '…';
   }
-  return s.trim();
+  return trim ? s.trim() : s;
 }
 
-const WORD_CHAR = '[\\p{L}\\p{M}\\p{N}_]';
-const UNICODE_BOUNDARY = `(?:(?<!${WORD_CHAR})(?=${WORD_CHAR})|(?<=${WORD_CHAR})(?!${WORD_CHAR}))`;
+/**
+ * Code-point ranges treated as "word characters": digits, underscore and the
+ * letters and combining marks of the scripts our phrase patterns use (Latin,
+ * Greek, Cyrillic, Armenian, Hebrew, Arabic, Devanagari, Bengali, Tamil, Thai,
+ * Latin/Greek extended, kana, CJK, Hangul). Explicit ranges compile 20-40 times
+ * faster than `\p{L}\p{M}\p{N}` classes, which cost about 7 ms per regex in V8
+ * and made the first call of some analyzers take seconds.
+ */
+export const WORD_RANGES: ReadonlyArray<readonly [number, number]> = [
+  [0x30, 0x39], [0x41, 0x5a], [0x5f, 0x5f], [0x61, 0x7a], [0xaa, 0xaa], [0xb5, 0xb5], [0xba, 0xba], [0xc0, 0xd6],
+  [0xd8, 0xf6], [0xf8, 0x2ff], [0x300, 0x36f], [0x370, 0x3ff], [0x400, 0x52f], [0x531, 0x587], [0x591, 0x5f4],
+  [0x600, 0x6ff], [0x750, 0x77f], [0x8a0, 0x8ff], [0x900, 0x97f], [0x980, 0x9ff], [0xb80, 0xbff], [0xe00, 0xe7f],
+  [0x1e00, 0x1fff], [0x3040, 0x30ff], [0x3400, 0x4dbf], [0x4e00, 0x9fff], [0xac00, 0xd7af],
+];
+
+const esc = (cp: number): string => `${'\\'}u${cp.toString(16).padStart(4, '0')}`;
+
+/** Regex character-class source for BMP code-point ranges (escapes built from numbers). */
+export function charClass(ranges: ReadonlyArray<readonly [number, number]>, negate = false): string {
+  return `[${negate ? '^' : ''}${ranges.map(([a, b]) => (a === b ? esc(a) : `${esc(a)}-${esc(b)}`)).join('')}]`;
+}
+
+/** Regex character class (source text) for {@link WORD_RANGES}. */
+export const WORD_CLASS: string = charClass(WORD_RANGES);
+
+// "Not preceded by a word character, or not followed by one." This equals `\b`
+// wherever one side of the boundary is a word character, which is how every rule
+// uses `\b` (at the start or end of a word), and needs half the character classes
+// of the general form, so it compiles (and tiers up to native code) faster.
+const SCRIPT_BOUNDARY = `(?:(?<!${WORD_CLASS})|(?!${WORD_CLASS}))`;
 
 /**
- * Compile a phrase pattern with a Unicode-aware `\b`. JavaScript's `\b` only
+ * Compile a phrase pattern with a script-aware `\b`. JavaScript's `\b` only
  * knows ASCII letters, which breaks for Cyrillic, Arabic or Devanagari text.
- * Every `\b` in `source` is replaced by a boundary that treats any letter, mark
- * or digit as a word character. The `u` flag is always added.
+ * Every `\b` in `source` is replaced by a boundary that treats the letters,
+ * marks and digits in {@link WORD_RANGES} as word characters. The `u` flag is
+ * added only when the source needs it (`\p{...}` or `\u{...}`), because Unicode
+ * property classes are slow to compile.
  */
 export function rx(source: string, flags = ''): RegExp {
-  const replaced = source.replace(/\\b/g, UNICODE_BOUNDARY);
-  const f = flags.includes('u') ? flags : flags + 'u';
+  const replaced = source.replace(/\\b/g, SCRIPT_BOUNDARY);
+  const needsUnicode = /\\[pPu]\{/.test(source);
+  const f = needsUnicode && !flags.includes('u') ? `${flags}u` : flags;
   return new RegExp(replaced, f);
 }
 

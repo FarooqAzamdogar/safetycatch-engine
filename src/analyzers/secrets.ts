@@ -2,12 +2,12 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { base64ToBytes, utf8ToString } from '../core/encoding.ts';
-import { levelRank } from '../core/levels.ts';
+import { isRiskLevel, levelRank } from '../core/levels.ts';
 import { allMatches, capInput } from '../core/text.ts';
 import { errorVerdict, VerdictBuilder } from '../core/verdict.ts';
 import { asLangPattern } from '../rules/types.ts';
 import { PLACEHOLDER_RE, SECRET_RULES, type SecretRule } from '../rules/secrets.ts';
-import type { SecretsVerdict } from '../types.ts';
+import type { RiskLevel, SecretsVerdict } from '../types.ts';
 
 interface Hit {
   start: number;
@@ -153,6 +153,9 @@ function validate(rule: SecretRule, value: string, text: string, index: number):
       const d = value.replace(/\D/g, '');
       return d.length >= 8 && d.length <= 15 && !isRepetitive(d);
     }
+    case 'opaque':
+      // An opaque token: long, not a placeholder, and not one repeated character.
+      return value.length >= 12 && !PLACEHOLDER_RE.test(value) && !/^(.)\1+$/.test(value) && /[0-9]/.test(value) && /[A-Za-z]/.test(value);
     case 'seed-phrase':
       return findSeedPhrase(text, index) ?? false;
     default:
@@ -185,21 +188,33 @@ function mask(rule: SecretRule, value: string): string {
   }
 }
 
+/** Options for {@link scanSecrets}. */
+export interface ScanSecretsOptions {
+  /**
+   * Only findings at or above this severity are replaced in `redacted`.
+   * Default `'low'` (everything found is redacted, as in 0.1.0). Use `'medium'`
+   * to leave email addresses and phone numbers visible. Findings are reported either way.
+   */
+  redactMinSeverity?: RiskLevel | undefined;
+}
+
 /**
  * Find passwords, API keys, private keys, tokens, payment cards, IBANs and
  * personal numbers in text that is about to be pasted somewhere (for example an
  * AI chat). Returns a verdict plus `redacted`: the text with each secret replaced
- * by `[REDACTED:<type>]`. Evidence never contains the secret itself.
+ * by `[REDACTED:<type>]` (quotes around a value are kept). Evidence never
+ * contains the secret itself.
  */
-export function scanSecrets(text: string): SecretsVerdict {
+export function scanSecrets(text: string, options?: ScanSecretsOptions): SecretsVerdict {
   try {
-    return scanSecretsInternal(text);
+    return scanSecretsInternal(text, options ?? {});
   } catch {
     return { ...errorVerdict('secrets'), redacted: '[REDACTED:unscanned]' };
   }
 }
 
-function scanSecretsInternal(input: unknown): SecretsVerdict {
+function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): SecretsVerdict {
+  const threshold: RiskLevel = isRiskLevel(options.redactMinSeverity) ? options.redactMinSeverity : 'low';
   const b = new VerdictBuilder('secrets');
   const { text, truncated } = capInput(input);
   b.truncated = truncated;
@@ -208,9 +223,10 @@ function scanSecretsInternal(input: unknown): SecretsVerdict {
     for (const p of rule.patterns ?? []) {
       const re = asLangPattern(p).re;
       for (const m of allMatches(re, text, 200)) {
-        const value = rule.group ? (m[rule.group] ?? '') : m[0];
+        const groupIndex = rule.groups ? rule.groups.find((g) => m[g] !== undefined) : rule.group;
+        const value = groupIndex !== undefined ? (m[groupIndex] ?? '') : m[0];
         if (!value) continue;
-        const offset = rule.group ? m[0].lastIndexOf(value) : 0;
+        const offset = groupIndex !== undefined ? m[0].lastIndexOf(value) : 0;
         let start = m.index + Math.max(0, offset);
         let end = start + value.length;
         const ok = validate(rule, value, text, m.index);
@@ -252,13 +268,16 @@ function scanSecretsInternal(input: unknown): SecretsVerdict {
 
   let redacted = '';
   let cursor = 0;
+  let redactions = 0;
   for (const h of kept) {
+    if (levelRank(h.rule.severity) < levelRank(threshold)) continue;
     redacted += text.slice(cursor, h.start) + `[REDACTED:${h.rule.kind}]`;
     cursor = h.end;
+    redactions++;
   }
   redacted += text.slice(cursor);
 
   b.meta['counts'] = counts;
-  b.meta['redactions'] = kept.length;
+  b.meta['redactions'] = redactions;
   return { ...b.build(), redacted };
 }

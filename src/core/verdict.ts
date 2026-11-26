@@ -6,7 +6,7 @@ import { getRule } from '../rules/index.ts';
 import { asLangPattern, type RuleDef } from '../rules/types.ts';
 import type { AnalyzerName, Finding, RiskLevel, Verdict } from '../types.ts';
 import { combineWeights, DEFAULT_WEIGHTS, levelFromScore, levelRank, maxLevel } from './levels.ts';
-import { firstMatch, mapSpan, type Normalized, safeEvidence } from './text.ts';
+import { firstMatch, globalize, mapSpan, type Normalized, safeEvidence } from './text.ts';
 
 /** Maximum findings returned in one verdict (most severe first). */
 export const MAX_FINDINGS = 50;
@@ -214,15 +214,21 @@ export class VerdictBuilder {
 
   private findMatch(re: RegExp, text: string, notAfter: RegExp | undefined): { index: number; text: string } | undefined {
     if (!notAfter) return firstMatch(re, text);
-    const g = new RegExp(re.source, re.flags.includes('g') ? re.flags : re.flags + 'g');
+    const g = globalize(re); // cached: rebuilding regexes on every call was a major slowdown
+    g.lastIndex = 0;
     let m: RegExpExecArray | null;
     let guard = 0;
+    let found: { index: number; text: string } | undefined;
     while ((m = g.exec(text)) !== null && guard++ < 50) {
       const before = text.slice(Math.max(0, m.index - 40), m.index);
-      if (!notAfter.test(before)) return { index: m.index, text: m[0] };
+      if (!notAfter.test(before)) {
+        found = { index: m.index, text: m[0] };
+        break;
+      }
       if (m[0].length === 0) g.lastIndex++;
     }
-    return undefined;
+    g.lastIndex = 0;
+    return found;
   }
 
   /** Evaluate combo rules (highest weight first). See RuleDef.when. */
@@ -300,7 +306,9 @@ function sanitizeParams(params: Record<string, string>): Record<string, string> 
   const out: Record<string, string> = {};
   for (const [k, v] of Object.entries(params)) {
     if (typeof v !== 'string') continue;
-    out[k] = safeEvidence(v, 160);
+    // Params are clean values (trimmed). Only template fragments, whose names end in
+    // "Text" (amountText = ' (amount 20 INR)'), keep their spacing and punctuation.
+    out[k] = safeEvidence(v, 160, !k.endsWith('Text'));
   }
   return out;
 }

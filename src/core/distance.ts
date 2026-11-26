@@ -90,10 +90,11 @@ function deleteOneGives(longer: string, shorter: string): number {
  * Conservative by design: short brand names only match look-alike characters,
  * and substitutions must be visually similar or neighbouring keys.
  */
-export function classifyTyposquat(candidate: string, brand: string): TypoKind | undefined {
+export function classifyTyposquat(candidate: string, brand: string, leet?: readonly string[]): TypoKind | undefined {
   if (candidate === brand || brand.length < 4 || candidate.length < 3) return undefined;
   if (candidate.includes('-') && candidate.replace(/-/g, '') === brand) return 'hyphenated';
-  if (leetVariants(candidate).includes(brand)) return 'lookalike-chars';
+  // Callers comparing one label against many brands pass `leet` (computed once) to avoid rework.
+  if ((leet ?? leetVariants(candidate)).includes(brand)) return 'lookalike-chars';
   if (brand.length < 5) return undefined;
 
   if (candidate.length === brand.length - 1 && brand.length >= 6 && deleteOneGives(brand, candidate) >= 0) return 'omission';

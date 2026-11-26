@@ -30,6 +30,8 @@ export const ADVICE_EN: Readonly<Record<string, string>> = {
   'advice.qr.wallet-connect': 'Do not connect or approve anything in your wallet unless you opened the site yourself and trust it.',
   'advice.qr.app': 'Install apps only from the official app store.',
   'advice.qr.otp': 'Only scan 2-step verification codes on a site where you are turning it on yourself, and never share them.',
+  'advice.qr.dont-open': 'Do not open or act on this code.',
+  'advice.qr.caution': 'Be careful with this code. If you did not expect it, check with whoever gave it to you another way.',
   'advice.secrets.none': 'No passwords, keys or personal numbers found.',
   'advice.secrets.remove': 'Remove these details before you send or paste this text.',
   'advice.secrets.rotate': 'If a key or password was already shared, revoke it and create a new one.',
@@ -83,9 +85,9 @@ export const DEFAULT_ADVICE: Readonly<Record<AnalyzerName, Partial<Readonly<Reco
   },
   qr: {
     safe: ['advice.safe'],
-    medium: ['advice.url.caution'],
-    high: ['advice.url.dont-open'],
-    critical: ['advice.url.dont-open'],
+    medium: ['advice.qr.caution'],
+    high: ['advice.qr.dont-open'],
+    critical: ['advice.qr.dont-open'],
   },
   secrets: {
     safe: ['advice.secrets.none'],

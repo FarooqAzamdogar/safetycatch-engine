@@ -10,7 +10,7 @@ import { COMMAND_LINE_HINT, EDUCATIONAL_PATTERNS, PAGE_RULES } from '../rules/pa
 import type { PageContext, RiskLevel, Verdict } from '../types.ts';
 import { analyzeCommandInternal } from './command.ts';
 
-const INSTRUCTION_TAGS = ['run-dialog', 'win-x', 'terminal', 'file-explorer'];
+const INSTRUCTION_TAGS = ['run-dialog', 'win-x', 'terminal', 'file-explorer', 'download-run', 'bypass-warning'];
 const MAX_COMMAND_LINES = 40;
 
 /**

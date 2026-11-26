@@ -84,6 +84,32 @@ export function analyzeAuthFlow(url: string, ctx?: AuthContext): Verdict {
   return guarded('auth', () => analyzeAuthInternal(url, ctx ?? {}));
 }
 
+/** Result of {@link matchAuthEndpoint}. */
+export interface AuthEndpointMatch {
+  flow: 'device-code' | 'oauth-consent' | 'admin-consent';
+  provider: string;
+}
+
+/**
+ * Cheap pre-filter: which sign-in flow a URL starts, if any, using the same
+ * endpoint tables as {@link analyzeAuthFlow} (no scoring). Never throws.
+ */
+export function matchAuthEndpoint(url: string): AuthEndpointMatch | undefined {
+  try {
+    const p = parseUrlLoose(typeof url === 'string' ? url : '');
+    if (!p || (p.scheme !== 'https' && p.scheme !== 'http')) return undefined;
+    const host = p.url.hostname.toLowerCase();
+    const path = p.url.pathname.toLowerCase();
+    const device = matchDevice(host, path, p.url.hash);
+    if (device) return { flow: 'device-code', provider: device.provider };
+    const oauth = matchOAuth(host, path);
+    if (oauth) return { flow: oauth.adminConsent ? 'admin-consent' : 'oauth-consent', provider: oauth.provider };
+  } catch {
+    // fall through
+  }
+  return undefined;
+}
+
 /** @internal */
 export function analyzeAuthInternal(input: unknown, ctx: AuthContext): Verdict {
   const b = new VerdictBuilder('auth');
@@ -114,7 +140,9 @@ export function analyzeAuthInternal(input: unknown, ctx: AuthContext): Verdict {
       refInfo = hostInfo(refHost);
     }
   }
-  const refIsMessage = refHost !== '' && isMessageHost(refHost);
+  const fromMessage = ctx.via === 'message';
+  const refIsMessage = fromMessage || (refHost !== '' && isMessageHost(refHost));
+  const refLabel = fromMessage ? 'a message' : refHost;
   b.meta['flow'] = 'none';
 
   // Device authorization ("enter the code shown on your device").
@@ -126,9 +154,10 @@ export function analyzeAuthInternal(input: unknown, ctx: AuthContext): Verdict {
     const hashParams = parseHashParams(url.hash);
     const prefilled = DEVICE_CODE_PARAMS.find((p) => (sp.get(p) ?? hashParams.get(p) ?? '').trim().length >= 4);
     if (prefilled) b.add('auth.device-code.prefilled', { evidence: `${prefilled}=…` });
-    if (refInfo) {
-      if (refIsMessage) b.add('auth.device-code.from-message', { params: { referrer: refHost, provider: device.provider } });
-      else if (!providerOwns(device.provider, refInfo)) b.add('auth.device-code.unrelated-referrer', { params: { referrer: refInfo.domain ?? refHost, provider: device.provider } });
+    if (ctx.via === 'qr') b.add('auth.device-code.from-qr', { params: { provider: device.provider } });
+    else if (refIsMessage) b.add('auth.device-code.from-message', { params: { ...(fromMessage ? {} : { referrer: refHost }), referrerText: refLabel, provider: device.provider } });
+    else if (refInfo && !providerOwns(device.provider, refInfo)) {
+      b.add('auth.device-code.unrelated-referrer', { params: { referrer: refInfo.domain ?? refHost, provider: device.provider } });
     }
   }
 
@@ -206,17 +235,18 @@ export function analyzeAuthInternal(input: unknown, ctx: AuthContext): Verdict {
         b.meta['redirectUri'] = safeEvidence(r.url.origin + r.url.pathname, 200);
         if (!loopback && r.scheme === 'http') b.add('auth.oauth.redirect-insecure', { params: { host: rHost } });
         let reason: string | undefined;
+        let reasonCode = '';
         const rPlatform = platformOf(rHost, r.url.pathname);
-        if (rInfo.isIp && !loopback) reason = 'a raw IP address';
-        else if (rPlatform?.kind === 'tunnel') reason = 'a temporary tunnel';
-        else if (rPlatform && !providerOwns(provider, rInfo)) reason = `${rPlatform.name}, where anyone can host a site`;
-        if (reason) b.add('auth.oauth.redirect-risky-host', { params: { host: rHost, reason } });
+        if (rInfo.isIp && !loopback) [reason, reasonCode] = ['a raw IP address', 'ip-address'];
+        else if (rPlatform?.kind === 'tunnel') [reason, reasonCode] = ['a temporary tunnel', 'tunnel'];
+        else if (rPlatform && !providerOwns(provider, rInfo)) [reason, reasonCode] = [`${rPlatform.name}, where anyone can host a site`, 'free-hosting'];
+        if (reason) b.add('auth.oauth.redirect-risky-host', { params: { host: rHost, reasonCode, reasonText: reason } });
         if (refInfo && !refIsMessage && refInfo.domain && rInfo.domain && refInfo.domain !== rInfo.domain && !providerOwns(provider, refInfo)) {
           b.add('auth.oauth.redirect-unrelated', { params: { referrer: refInfo.domain, host: rInfo.domain } });
         }
       }
     }
-    if (refIsMessage) b.add('auth.oauth.from-message', { params: { referrer: refHost } });
+    if (refIsMessage) b.add('auth.oauth.from-message', { params: { ...(fromMessage ? {} : { referrer: refHost }), referrerText: refLabel } });
   }
 
   // Look-alike sign-in pages copying identity-provider paths (AiTM relays).
@@ -225,7 +255,7 @@ export function analyzeAuthInternal(input: unknown, ctx: AuthContext): Verdict {
       const brand = BRANDS.find((x) => x.id === sig.brandId);
       if (brand && sig.re.test(url.pathname) && !isOfficialFor(brand, info) && !hostMatches(host, 'localhost')) {
         b.meta['flow'] = 'impersonation';
-        b.add('auth.idp-path-impersonation', { params: { brand: sig.brand, domain: info.domain ?? host }, evidence: url.pathname });
+        b.add('auth.idp-path-impersonation', { params: { brand: sig.brand, domain: info.domain ?? host, official: brand.domains[0] ?? '' }, evidence: url.pathname });
         break;
       }
     }

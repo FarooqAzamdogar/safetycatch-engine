@@ -135,7 +135,7 @@ function analyzeDownloadInternal(input: unknown, ctxIn: unknown): Verdict {
       if (!sw.re.test(name)) continue;
       const official = sources.some((d) => d !== undefined && sw.domains.includes(d));
       if (!official) {
-        b.add('download.brand-mismatch', { params: { software: sw.name, domain: sources[0] ?? 'an unknown site' } });
+        b.add('download.brand-mismatch', { params: { software: sw.name, ...(sources[0] ? { domain: sources[0] } : {}), domainText: sources[0] ?? 'an unknown site' } });
       } else if (category === 'executable' && !bidi && !b.has('download.double-extension')) {
         // Well-known software from its maker's own site: still a program, but expected.
         b.remove((f) => f.ruleId === 'download.ext.executable');

@@ -6,10 +6,10 @@
 // matching. English is the source language; other languages are machine-written
 // and flagged `needsNativeReview`.
 
-import { rx } from '../core/text.ts';
-import type { LangPattern, RuleDef } from './types.ts';
+import { type LangPattern, phrase, type RuleDef } from './types.ts';
 
-const L = (lang: string, source: string): LangPattern => ({ re: rx(source, 'i'), lang, needsNativeReview: lang !== 'en' });
+/** Language-tagged pattern, compiled on first use. Messages are lower-cased before matching, so no `i` flag. */
+const L = (lang: string, source: string): LangPattern => phrase(lang, source);
 const m = (r: Omit<RuleDef, 'analyzer'>): RuleDef => ({ analyzer: 'message', ...r });
 
 const SMISHING_REFS = ['https://unit42.paloaltonetworks.com/global-smishing-campaign/'];

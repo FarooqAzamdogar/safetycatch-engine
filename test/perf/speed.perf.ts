@@ -1,12 +1,14 @@
 // Copyright 2026 The ActionGuard Authors
 // SPDX-License-Identifier: Apache-2.0
 //
+// Timing checks live outside `npm test` (run them with `npm run perf`): wall-clock budgets are
+// unreliable while other test files run in parallel on a busy machine.
 // Typical inputs must be analysed in well under 5 ms (mean per run, best of several batches, after warm-up).
 
 import assert from 'node:assert/strict';
 import { describe, test } from 'node:test';
-import * as ag from '../src/index.ts';
-import { arm } from './helpers.ts';
+import * as ag from '../../src/index.ts';
+import { arm } from '../helpers.ts';
 
 const PAGE = `Welcome to Example Store. ${'Browse our catalogue of shoes, bags and accessories. '.repeat(60)} Sign in to see your orders.`;
 const CASES: Record<string, () => unknown> = {

@@ -94,6 +94,12 @@ export interface PageContext {
 export interface AuthContext {
   /** The page that sent the person to this sign-in URL, if known. */
   referrer?: string | undefined;
+  /**
+   * Where the URL was found, when it did not come from a web page (0.1.1):
+   * `'message'` (SMS, chat or email) or `'qr'` (a scanned QR code). A device-code
+   * link from either source was made by someone else and is rated high.
+   */
+  via?: 'message' | 'qr' | undefined;
 }
 
 /** Context for {@link analyzeDownload}. */

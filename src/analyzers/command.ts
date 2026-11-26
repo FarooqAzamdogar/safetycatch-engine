@@ -17,7 +17,7 @@ const MAX_DEPTH = 2;
 const MAX_PAYLOADS = 5;
 
 const ENCODED_FLAG_RE =
-  /(?:^|[\s"'])[-/\u2013\u2014\u2015](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s{1,5}["']?([A-Za-z0-9+/]{16,}={0,2})/gi;
+  /(?:^|[\s"'])[-/\u2013\u2014\u2015](?:e|ec|en|enc|enco|encod|encode|encoded|encodedc|encodedco|encodedcom|encodedcomm|encodedcomma|encodedcomman|encodedcommand)\s{1,5}["']?([A-Za-z0-9+/]{4,}={0,2})/gi;
 const FROM_B64_LITERAL_RE = /frombase64string\s*\(\s*["']([A-Za-z0-9+/]{16,}={0,2})["']/gi;
 const SHELL_B64_RE =
   /\b(?:echo|printf)\s{1,5}(?:-[a-z]{1,3}\s{1,5})?["']?([A-Za-z0-9+/]{24,}={0,2})["']?\s*\|\s*base64\s{1,5}(?:-d|-D|--decode)|\bbase64\s{1,5}(?:-d|-D|--decode)\s{0,5}<<<\s{0,5}["']?([A-Za-z0-9+/]{24,}={0,2})/g;
@@ -243,5 +243,15 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
 
   if (decoded.length > 0) b.meta['decodedPayloads'] = decoded.length;
   b.applyCombos(COMMAND_RULES);
+
+  // A link is not a command: if only the URL checks found something serious (for
+  // example a copied look-alike link), report at most medium. analyzeUrl is the
+  // right place to judge links.
+  const trimmed = text.trim();
+  if (urls.length === 1 && /^(?:https?:\/\/|www\.)\S+$/i.test(trimmed)) b.meta['bareLink'] = true;
+  const findings = b.findings;
+  const seriousUrl = findings.some((f) => f.ruleId.startsWith('url.') && levelRank(f.severity) >= levelRank('high'));
+  const seriousCmd = findings.some((f) => !f.ruleId.startsWith('url.') && levelRank(f.severity) >= levelRank('high'));
+  if (seriousUrl && !seriousCmd) b.capLevel('medium');
   return b.build();
 }

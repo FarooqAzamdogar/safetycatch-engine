@@ -8,11 +8,11 @@
 // character classes (for example `ams[i]`) so this file does not itself look
 // like malware to antivirus scanners.
 
-import { rx } from '../core/text.ts';
-import type { LangPattern, RuleDef } from './types.ts';
+import { type LangPattern, phrase, type RuleDef } from './types.ts';
 
 const PS_CONTEXT = /\b(?:powershell|pwsh)\b|\[scriptblock\]|\binvoke-[a-z]+\b|\$env:/i;
-const L = (lang: string, source: string): LangPattern => ({ re: rx(source, 'i'), lang, needsNativeReview: lang !== 'en' });
+/** Language-tagged pattern, compiled on first use. Commands are matched as written, so `i` is needed. */
+const L = (lang: string, source: string): LangPattern => phrase(lang, source, 'i');
 
 const CLICKFIX_REFS = [
   'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/',
@@ -43,6 +43,41 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     detail: 'The text uses curl or wget to fetch something from the internet.',
     tags: ['download'],
     patterns: [/\b(?:curl|wget)(?:\.exe)?\b[^\n|]{0,300}?(?:https?:\/\/|\s-o\b|\s-O\b|--output\b)/i],
+  },
+  {
+    id: 'cmd.sig.shell',
+    analyzer: 'command',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Starts a shell or interpreter',
+    detail: 'The text starts a command shell, script host or interpreter.',
+    tags: ['shell'],
+    patterns: [
+      /\b(?:cmd(?:\.exe)?\s{1,5}\/[ck]|(?:ba|z|da)?sh\s{1,5}-c|msiexec|wscript|cscript|rundll32|regsvr32|explorer(?:\.exe)?\s{1,5}\S)/i,
+      /(?:^|[;&|]\s{0,3})(?:curl|wget|iwr|irm|python[0-9.]{0,4}|node|perl|ruby|osascript|start)\s/im,
+    ],
+  },
+  {
+    id: 'cmd.sig.upload',
+    analyzer: 'command',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Sends data to the internet',
+    detail: 'The text uploads or posts data to another computer.',
+    tags: ['upload'],
+    patterns: [
+      /\bcurl(?:\.exe)?\b[^\n|]{0,300}?\s(?:-d|--data(?:-binary|-raw|-urlencode)?|-F|--form|-T|--upload-file)\b/i,
+      /\bcurl(?:\.exe)?\b[^\n|]{0,300}?\s-X\s{0,3}(?:POST|PUT)\b/i,
+      /\bwget\b[^\n|]{0,300}?--post-(?:file|data)\b/i,
+      /\|\s{0,3}(?:nc|ncat|netcat|socat)\b/i,
+      /\b(?:nc|ncat|netcat)\s{1,5}[^\n|<]{1,200}<\s{0,3}\S/i,
+      /\b(?:invoke-webrequest|invoke-restmethod|iwr|irm)\b[^\n|]{0,300}?-(?:method\s{1,5}["']?(?:post|put)|infile|body)\b/i,
+      /\bscp\b[^\n]{0,200}?\s[^\s@]{1,64}@[^\s:]{1,253}:/i,
+      /\bsend-mailmessage\b[^\n]{0,200}?-attachments?\b/i,
+      /\bapi\.telegram\.org\/bot|\bdiscord(?:app)?\.com\/api\/webhooks\//i,
+    ],
   },
   {
     id: 'cmd.temp-path',
@@ -670,6 +705,41 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     patterns: [/\bsecurity\s{1,5}(?:find-generic-password|find-internet-password|dump-keychain)\b/i, /\blogin\.keychain(?:-db)?\b/i],
   },
   {
+    id: 'cmd.sensitive-file',
+    analyzer: 'command',
+    severity: 'low',
+    weight: 25,
+    title: 'Touches saved passwords, keys or browser data',
+    detail: 'The command reads files where saved logins, cloud keys, SSH keys, crypto wallets or browser cookies are kept.',
+    tags: ['sensitive-read'],
+    patterns: [
+      /[/\\]\.(?:ssh[/\\](?:id_[a-z0-9]{2,10}(?!\.pub)\b|[a-z0-9_-]{1,40}\.pem\b)|aws[/\\]credentials\b|azure[/\\]|config[/\\]gcloud[/\\]|kube[/\\]config\b|docker[/\\]config\.json\b|npmrc\b|pypirc\b|netrc\b|git-credentials\b|bash_history\b|zsh_history\b)/i,
+      /(?:google[/\\]chrome|chromium|brave[a-z-]{0,20}|microsoft[/\\]edge|opera[a-z ]{0,10})[/\\][^\n]{0,80}?(?:user[\\ ]{1,2}data|default|profile[\\ ]{1,2}\d{1,2})[^\n]{0,80}?(?:login[\\ ]{1,2}data|cookies|web[\\ ]{1,2}data|local[\\ ]{1,2}state)\b/i,
+      /(?:mozilla[/\\]firefox|\.mozilla[/\\]firefox)[/\\][^\n]{0,120}?(?:logins\.json|key[34]\.db|cookies\.sqlite)\b/i,
+      /\/library\/keychains\b/i,
+      /\b(?:wallet\.dat|exodus\.wallet|electrum[/\\]wallets|telegram desktop[/\\]tdata)\b/i,
+      /\/etc\/(?:shadow|sudoers)\b/i,
+      /\bnkbihfbeogaeaoehlefnkodbefgpgknn\b/i,
+      /\b(?:tar|zip|7z|rar|cp|scp|rsync)\b[^\n|;&]{0,120}?[/\\]\.(?:ssh|aws|gnupg|kube)(?=[\s/\\'"]|$)/i,
+    ],
+  },
+  {
+    id: 'cmd.credential-dump',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 70,
+    title: 'Dumps Windows passwords from memory or the registry',
+    detail: 'The command copies the Windows password database or the memory of the sign-in process, which is how attackers collect password hashes.',
+    tags: ['credential-theft'],
+    patterns: [
+      /\breg(?:\.exe)?\s{1,5}save\s{1,5}hklm\\(?:sam|security|system)\b/i,
+      /\b(?:procdump(?:64)?(?:\.exe)?|rundll32(?:\.exe)?)\b[^\n]{0,160}?\blsass\b/i,
+      /\bcomsvcs(?:\.dll)?\b[^\n]{0,80}?\bminidump\b/i,
+      /\bntdsutil\b[^\n]{0,80}?\bifm\b/i,
+      /\bmimi[k]atz\b|\bsekurlsa::/i,
+    ],
+  },
+  {
     id: 'cmd.unix.dev-tcp',
     analyzer: 'command',
     severity: 'high',
@@ -764,10 +834,10 @@ export const COMMAND_RULES: readonly RuleDef[] = [
   {
     id: 'cmd.fake-verification-text',
     analyzer: 'command',
-    severity: 'high',
-    weight: 65,
+    severity: 'low',
+    weight: 25,
     title: 'Fake "I am not a robot" text inside a command',
-    detail: 'Real commands never contain CAPTCHA or "verification" wording. ClickFix pages add it so the Run box shows something reassuring while the real command stays out of view.',
+    detail: 'Real commands never contain CAPTCHA or "verification" wording. ClickFix pages add it so the Run box shows something reassuring while the real command stays out of view. On its own (no command) this is only a note.',
     tags: ['lure'],
     patterns: [
       /\b(?:i\s{0,2}a?m|i'm|i’m)\s{1,3}not\s{1,3}a\s{1,3}(?:robot|bot)\b/i,
@@ -890,9 +960,31 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'ClickFix-style attack: disguised command',
     detail: 'A command that downloads or runs code is dressed up as a human-verification or file step. This is how ClickFix and FileFix attacks install password-stealing malware.',
     tags: ['combo'],
-    when: [['lure'], ['download', 'execute', 'lolbin', 'encoded', 'pipe-to-shell', 'powershell', 'remote-payload', 'obfuscation']],
+    when: [['lure'], ['download', 'execute', 'lolbin', 'encoded', 'pipe-to-shell', 'powershell', 'remote-payload', 'obfuscation', 'shell']],
     advice: ['advice.cmd.dont-run', 'advice.cmd.no-human-check', 'advice.cmd.if-ran'],
     refs: CLICKFIX_REFS,
+  },
+  {
+    id: 'cmd.combo.credential-exfil',
+    analyzer: 'command',
+    severity: 'critical',
+    weight: 90,
+    title: 'Sends your saved passwords or keys to the internet',
+    detail: 'The command reads files that hold saved logins, keys, wallets or browser data and sends them to another computer. This is exactly what password-stealing malware does.',
+    tags: ['combo'],
+    when: [['sensitive-read', 'credential-theft'], ['upload', 'remote-payload']],
+    advice: ['advice.cmd.dont-run', 'advice.cmd.if-ran'],
+  },
+  {
+    id: 'cmd.combo.hidden-encoded',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Hidden window running a disguised command',
+    detail: 'PowerShell is told to hide its window and to run encoded text. Even when the decoded part looks harmless, legitimate tools have no reason to combine the two.',
+    tags: ['combo'],
+    when: [['stealth'], ['encoded']],
+    advice: ['advice.cmd.dont-run'],
   },
   {
     id: 'cmd.combo.stealthy-download-execute',

@@ -18,6 +18,7 @@ Scripts:
 | `npm run typecheck` | `tsc --noEmit`, plus a purity check that `src/` uses no Node or DOM APIs |
 | `npm test` | Node's test runner on the TypeScript sources (`node --test "test/**/*.test.ts"`) |
 | `npm run build` | `dist/` (ESM + `.d.ts` via tsc) and the single-file browser bundles (esbuild) |
+| `npm run perf` | timing budgets (per-check speed, cold start); run on an idle machine |
 | `npm run bench` | precision / recall per analyzer on the labelled corpus |
 
 ## Adding or changing a rule

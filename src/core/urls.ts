@@ -2,7 +2,7 @@
 // SPDX-License-Identifier: Apache-2.0
 
 import { parse } from 'tldts';
-import { stripInvisible } from './text.ts';
+import { charClass, stripInvisible } from './text.ts';
 
 /** Result of {@link parseUrlLoose}. */
 export interface LooseUrl {
@@ -17,7 +17,12 @@ export interface LooseUrl {
 
 const SCHEME_RE = /^([a-z][a-z0-9+.-]{0,31}):/i;
 const RAW_HOST_RE = /^[a-z][a-z0-9+.-]{0,31}:\/\/(?:[^@/?#\\]{0,512}@)?(\[[^\]/?#]{0,64}\]|[^/?#:\\]{0,512})/i;
-const BARE_DOMAIN_RE = /^(?:[\p{L}\p{N}](?:[\p{L}\p{N}-]{0,62})\.)+[\p{L}]{2,63}(?::\d{1,5})?(?:[/?#]|$)/u;
+// Host characters: ASCII letters/digits or any non-ASCII character (IDN). Built from
+// explicit ranges because Unicode property classes are slow to compile.
+const HOST_CHAR = charClass([[0x30, 0x39], [0x41, 0x5a], [0x61, 0x7a], [0xa1, 0xffff]]);
+const HOST_CHAR_OR_DASH = charClass([[0x2d, 0x2d], [0x30, 0x39], [0x41, 0x5a], [0x61, 0x7a], [0xa1, 0xffff]]);
+const HOST_LETTER = charClass([[0x41, 0x5a], [0x61, 0x7a], [0xa1, 0xffff]]);
+const BARE_DOMAIN_RE = new RegExp(`^(?:${HOST_CHAR}${HOST_CHAR_OR_DASH}{0,62}\\.)+${HOST_LETTER}{2,63}(?::\\d{1,5})?(?:[/?#]|$)`);
 
 /** The host part of a URL string as the author wrote it (lower case, not normalised). */
 export function rawHostOf(input: string): string {
@@ -65,8 +70,25 @@ export interface FoundUrl {
   url: string;
   /** As written in the text. */
   raw: string;
+  /** UTF-16 offset of `raw` in the text. */
   index: number;
+  /** `web` for http(s) and bare-domain links, `app` for app links such as `tg://login?...` (only with `appLinks: true`). */
+  kind?: 'web' | 'app';
 }
+
+/** Options for {@link extractUrls}. */
+export interface ExtractUrlsOptions {
+  /**
+   * Also return app links that matter for account takeover and payments:
+   * tg:, sgnl:, tsdevice:, whatsapp:, wc:, upi:, otpauth:, otpauth-migration:,
+   * phonefactor:, intent:, itms-services:, market:, ethereum:, bitcoin:, solana:,
+   * search-ms:, ms-msdt:, ms-appinstaller:. Default false (web links only).
+   */
+  appLinks?: boolean | undefined;
+}
+
+const APP_LINK_RE =
+  /\b(?:tg|sgnl|tsdevice|whatsapp|wc|upi|otpauth-migration|otpauth|phonefactor|intent|itms-services|market|ethereum|bitcoin|solana|search-ms|ms-msdt|ms-appinstaller):[^\s<>"'`{}|\\^]{2,2048}/gi;
 
 // Explicit scheme URLs, www. URLs, and bare domains followed by an optional path.
 const URL_IN_TEXT_RE =
@@ -85,16 +107,36 @@ function trimTrailing(url: string): string {
 }
 
 /**
- * Find URLs in free text (messages, page text, commands). Bare domains are only
- * accepted when their suffix is in the ICANN Public Suffix List and is not a
- * common file extension. At most `limit` results.
+ * Find URLs in free text (messages, page text, commands). Returns objects
+ * `{ url, raw, index, kind }` in order of appearance: `url` is normalised (a
+ * scheme is added to `www.` and bare-domain links), `raw` is the text as
+ * written, `index` its offset. Bare domains are only accepted when their suffix
+ * is in the ICANN Public Suffix List and is not a common file extension. With
+ * `{ appLinks: true }` app links such as `tg://login?token=…` are included
+ * (`kind: 'app'`). At most `limit` results.
  */
-export function extractUrls(text: string, limit = 10): FoundUrl[] {
+export function extractUrls(text: string, limit = 10, options: ExtractUrlsOptions = {}): FoundUrl[] {
+  if (typeof text !== 'string') return [];
   const out: FoundUrl[] = [];
   const seen = new Set<string>();
+  if (options?.appLinks === true) {
+    APP_LINK_RE.lastIndex = 0;
+    let a: RegExpExecArray | null;
+    while ((a = APP_LINK_RE.exec(text)) !== null && out.length < limit) {
+      const raw = trimTrailing(a[0]);
+      const before = a.index > 0 ? text[a.index - 1] : '';
+      if (before === '.' || before === '/' || before === '-') continue;
+      const key = raw.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      out.push({ url: raw, raw, index: a.index, kind: 'app' });
+    }
+    APP_LINK_RE.lastIndex = 0;
+  }
+  const appCount = out.length;
   URL_IN_TEXT_RE.lastIndex = 0;
   let m: RegExpExecArray | null;
-  while ((m = URL_IN_TEXT_RE.exec(text)) !== null && out.length < limit) {
+  while ((m = URL_IN_TEXT_RE.exec(text)) !== null && out.length - appCount < limit) {
     const raw = trimTrailing(m[0]);
     if (raw.length < 4) continue;
     const before = m.index > 0 ? text[m.index - 1] : '';
@@ -114,8 +156,10 @@ export function extractUrls(text: string, limit = 10): FoundUrl[] {
     const key = url.toLowerCase();
     if (seen.has(key)) continue;
     seen.add(key);
-    out.push({ url, raw, index: m.index });
+    if (out.some((o) => o.kind === 'app' && m !== null && o.index <= m.index && m.index < o.index + o.raw.length)) continue;
+    // `kind` is only added when the caller opted into app links, so default results keep their 0.1.0 shape.
+    out.push(appCount > 0 || options?.appLinks === true ? { url, raw, index: m.index, kind: 'web' } : { url, raw, index: m.index });
   }
   URL_IN_TEXT_RE.lastIndex = 0;
-  return out;
+  return out.sort((x, y) => x.index - y.index).slice(0, limit);
 }

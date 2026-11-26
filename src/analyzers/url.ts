@@ -16,6 +16,7 @@ import { classifyTyposquat } from '../core/distance.ts';
 import { hostInfo, type HostInfo, hostMatches } from '../core/domain.ts';
 import { base64ToBytes, utf8ToString } from '../core/encoding.ts';
 import { punycodeDecode } from '../core/punycode.ts';
+import { levelRank } from '../core/levels.ts';
 import { capInput, countInvisible, safeEvidence } from '../core/text.ts';
 import { parseUrlLoose } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
@@ -72,6 +73,16 @@ function safeDecode(s: string): string {
   } catch {
     return s;
   }
+}
+
+/**
+ * Parameters for a brand finding: the brand name plus its main official domain
+ * (`official`), so a warning can show the real address. Also records the brand
+ * and up to eight official domains in `meta.brand` (first brand only).
+ */
+function bp(b: VerdictBuilder, brand: Brand, extra: Record<string, string> = {}): Record<string, string> {
+  if (b.meta['brand'] === undefined) b.meta['brand'] = { id: brand.id, name: brand.name, officialDomains: brand.domains.slice(0, 8) };
+  return { brand: brand.name, official: brand.domains[0] ?? '', ...extra };
 }
 
 function brandDomainForLabel(brand: Brand, label: string): string {
@@ -218,7 +229,7 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
   }
 
   if (platform) {
-    const params = { platform: platform.name };
+    const params = { platform: platform.name, platformId: platform.id };
     if (platform.kind === 'ai-share') b.add('url.ai-share-page', { params });
     else if (platform.kind === 'tunnel') b.add('url.tunnel', { params });
     else if (platform.kind === 'ipfs') b.add('url.ipfs', { params });
@@ -229,7 +240,7 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
     for (const sig of IDP_PATH_SIGNATURES) {
       const brand = BRANDS.find((x) => x.id === sig.brandId);
       if (brand && sig.re.test(path) && !isOfficialFor(brand, info)) {
-        b.add('url.idp-path-impersonation', { params: { brand: sig.brand, domain: info.domain ?? host }, evidence: path });
+        b.add('url.idp-path-impersonation', { params: bp(b, brand, { brand: sig.brand, domain: info.domain ?? host }), evidence: path });
         break;
       }
     }
@@ -238,12 +249,15 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
   if (depth < MAX_DEPTH) checkRedirects(b, url, info, depth);
 
   const ext = EXECUTABLE_EXT_RE.exec(path);
-  if (ext && ext[1]) b.add('url.executable-path', { params: { ext: `.${ext[1].toLowerCase()}` }, evidence: path.slice(-80) });
+  if (ext && ext[1]) b.add('url.executable-path', { params: { ext: ext[1].toLowerCase() }, evidence: path.slice(-80) });
 
   const tail = safeDecode(url.search + url.hash);
   if (EMAIL_RE.test(tail) || hasBase64Email(url.hash) || hasBase64Email(url.search)) b.add('url.email-in-url');
 
   if (ctx.hasPasswordField === true) checkPasswordContext(b, info, scheme, platform?.name, platform?.kind, ctx);
+  // Several weak structural signals (plain http, an unusual port, hyphens...) may add up,
+  // but without at least one high finding a link is reported as medium at most.
+  if (!b.findings.some((f) => levelRank(f.severity) >= levelRank('high'))) b.capLevel('medium');
   return b.build();
 }
 
@@ -271,7 +285,7 @@ function checkIdn(b: VerdictBuilder, info: HostInfo): void {
     for (const brand of BRANDS) {
       const brandHit = labelsOf(brand).some((l) => skel === l || (l.length >= 6 && skel.includes(l))) || (brand.tokens ?? []).some((t) => t.length >= 4 && skel === t);
       if (brandHit && !isOfficialFor(brand, info)) {
-        b.add('url.idn.homograph-brand', { params: { brand: brand.name, unicode: info.unicode }, evidence: info.unicode });
+        b.add('url.idn.homograph-brand', { params: bp(b, brand, { unicode: info.unicode }), evidence: info.unicode });
         return;
       }
     }
@@ -304,7 +318,7 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
       const before = idx === 0 ? '.' : info.host[idx - 1];
       const after = info.host[idx + d.length];
       if ((before === '.' || before === '-') && (after === '.' || after === '-')) {
-        b.add('url.brand-domain-in-subdomain', { params: { brand: brand.name, official: d, domain }, evidence: info.host });
+        b.add('url.brand-domain-in-subdomain', { params: bp(b, brand, { official: d, domain }), evidence: info.host });
         brandFound = true;
         break outer;
       }
@@ -322,7 +336,7 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
       if (isOfficialFor(brand, info) || brand.notTyposquats?.includes(label)) continue;
       const blabels = labelsOf(brand);
       if (blabels.includes(label)) {
-        b.add('url.brand-tld-swap', { severity: GENERIC_LABELS.has(label) ? 'medium' : 'high', params: { brand: brand.name, domain }, evidence: domain });
+        b.add('url.brand-tld-swap', { severity: GENERIC_LABELS.has(label) ? 'medium' : 'high', params: bp(b, brand, { domain }), evidence: domain });
         brandFound = true;
         break;
       }
@@ -330,24 +344,27 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
       const plainKeyword = brand.keywords.find((k) => label.includes(k));
       const leetKeyword = plainKeyword ? undefined : brand.keywords.find((k) => k.length >= 5 && variants.slice(1).some((v) => v.includes(k)));
       if (leetKeyword) {
-        b.add('url.lookalike-domain', { params: { brand: brand.name, domain, official: brand.domains[0] ?? '', kind: 'look-alike characters' }, evidence: domain });
+        b.add('url.lookalike-domain', { params: bp(b, brand, { domain, kind: 'lookalike-chars', kindText: 'look-alike characters' }), evidence: domain });
         brandFound = true;
         break;
       }
       const tokenHit = (brand.tokens ?? []).find((t) => tokens.includes(t));
       if (plainKeyword || (tokenHit && action)) {
-        b.add('url.brand-in-domain', { severity: action ? 'high' : 'medium', params: { brand: brand.name, domain }, evidence: domain });
+        b.add('url.brand-in-domain', { severity: action ? 'high' : 'medium', params: bp(b, brand, { domain }), evidence: domain });
         brandFound = true;
         break;
       }
     }
     if (!brandFound && label.length >= 4) {
+      const leet = variants.slice(1);
       for (const brand of BRANDS) {
-        if (isOfficialFor(brand, info) || brand.notTyposquats?.includes(label)) continue;
+        if (brand.notTyposquats?.includes(label)) continue;
         for (const bl of labelsOf(brand)) {
-          const kind = classifyTyposquat(label, bl);
+          if (Math.abs(bl.length - label.length) > 2 && !leet.some((v) => v.length === bl.length)) continue;
+          const kind = classifyTyposquat(label, bl, leet);
+          if (kind && isOfficialFor(brand, info)) break;
           if (kind && !(GENERIC_LABELS.has(bl) && LOOSE_KINDS.has(kind))) {
-            b.add('url.lookalike-domain', { params: { brand: brand.name, domain, official: brandDomainForLabel(brand, bl), kind: kind.replace(/-/g, ' ') }, evidence: domain });
+            b.add('url.lookalike-domain', { params: bp(b, brand, { domain, official: brandDomainForLabel(brand, bl), kind, kindText: kind.replace(/-/g, ' ') }), evidence: domain });
             brandFound = true;
             break;
           }
@@ -372,19 +389,19 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
       const action = actionWordIn(sub);
       if (platformName) {
         if (hit.via === 'keyword' || action) {
-          b.add('url.brand-on-platform', { params: { brand: hit.brand.name, platform: platformName }, evidence: info.host });
+          b.add('url.brand-on-platform', { params: bp(b, hit.brand, { platform: platformName }), evidence: info.host });
           brandFound = true;
           break;
         }
         continue;
       }
       if (hit.via === 'keyword') {
-        b.add('url.brand-in-subdomain', { severity: action ? 'high' : 'medium', params: { brand: hit.brand.name, domain }, evidence: info.host });
+        b.add('url.brand-in-subdomain', { severity: action ? 'high' : 'medium', params: bp(b, hit.brand, { domain }), evidence: info.host });
         brandFound = true;
         break;
       }
       if (action) {
-        b.add('url.brand-in-subdomain', { params: { brand: hit.brand.name, domain }, evidence: info.host });
+        b.add('url.brand-in-subdomain', { params: bp(b, hit.brand, { domain }), evidence: info.host });
         brandFound = true;
         break;
       }
@@ -396,7 +413,7 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
     for (const brand of BRANDS) {
       const k = brand.keywords.find((kw) => kw.length >= 6 && pathLower.includes(kw));
       if (k && !isOfficialFor(brand, info)) {
-        b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) ? 'medium' : 'low', params: { brand: brand.name, domain }, evidence: url.pathname.slice(0, 120) });
+        b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) ? 'medium' : 'low', params: bp(b, brand, { domain }), evidence: url.pathname.slice(0, 120) });
         brandFound = true;
         break;
       }
@@ -493,7 +510,11 @@ function checkRedirects(b: VerdictBuilder, url: URL, info: HostInfo, depth: numb
 }
 
 function checkPasswordContext(b: VerdictBuilder, info: HostInfo, scheme: string, platformName: string | undefined, platformKind: string | undefined, ctx: UrlContext): void {
-  if (scheme === 'http' && !info.isPrivateIp) b.add('url.password-insecure');
+  if (scheme === 'http' && !info.isPrivateIp) {
+    // The password finding already says "no encryption"; do not count plain http twice.
+    b.remove((f) => f.ruleId === 'url.insecure-http');
+    b.add('url.password-insecure');
+  }
   if (platformName && platformKind !== 'ai-share') b.add('url.password-on-ugc', { params: { platform: platformName } });
   const title = typeof ctx.pageTitle === 'string' ? ctx.pageTitle.slice(0, 300) : '';
   const pageText = typeof ctx.pageText === 'string' ? ctx.pageText.slice(0, 5000) : '';
@@ -511,5 +532,5 @@ function checkPasswordContext(b: VerdictBuilder, info: HostInfo, scheme: string,
   const brands = [...mentioned.values()];
   if (brands.some((br) => isOfficialFor(br, info))) return;
   const first = brands[0] as Brand;
-  b.add('url.brand-impersonation', { params: { brand: first.name, domain: info.domain ?? info.host }, evidence: title || first.name });
+  b.add('url.brand-impersonation', { params: bp(b, first, { domain: info.domain ?? info.host }), evidence: title || first.name });
 }
