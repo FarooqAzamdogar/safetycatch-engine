@@ -17,6 +17,17 @@ Public Suffix List data (embedded in tldts)
   Source: https://publicsuffix.org/ — maintained by the Mozilla Foundation and contributors
   License: Mozilla Public License 2.0 — https://mozilla.org/MPL/2.0/
 
+Benchmark data (bench/datasets.json; downloaded by script for evaluation,
+never committed or bundled)
+  PhiUSIIL Phishing URL Dataset - Prasad & Chandra (2024), UCI, CC BY 4.0
+  SMS Spam Collection - Almeida & Gomez Hidalgo (2011), UCI, CC BY 4.0
+  SMS Phishing Dataset - Mishra & Soni (2022), Mendeley Data, CC BY 4.0
+  NL2Bash data/bash - Lin et al. (2018), MIT
+  tldr-pages v2.3 - tldr-pages contributors, CC BY 4.0
+  Atomic Red Team - Red Canary, MIT
+  ClickGrab nightly reports - Michael Haag (code Apache-2.0); lure data from abuse.ch URLhaus
+  Tranco list 947P2 - Le Pochat et al. (no licence stated for the list)
+
 Apache License 2.0 text
   Obtained from https://www.apache.org/licenses/LICENSE-2.0.txt
 

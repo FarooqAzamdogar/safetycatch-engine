@@ -35,3 +35,11 @@ Sources: github.com/uday-kasturi/clickfixed, github.com/CertainlyP/ClipGuard, gi
 ## Known gaps
 
 See README "Limitations" and the `known` entries in `test/corpus.ts`.
+
+## From the 0.1.2 benchmark (see BENCHMARKS.md)
+
+- Run PhreshPhish (needs a Parquet reader for the `url` column) and CredData (secrets) by script.
+- Add verified official infrastructure domains (with a source each) for the Tranco false alarms: `azure.net`, `onmicrosoft.com`, `office365.us`, `images-amazon.com`, `google.org` and Google country domains on `.tw`, `.co`, `.ai`, `.ly`.
+- Collect a held-out ClickFix slice after 2026-02 (ClickGrab, URLhaus) and a labelled set of legitimate paste-to-install one-liners; six held-out payloads are too few.
+- Perturbation suite for SMS (homoglyphs, invisible characters) and multilingual scam sets for per-language results.
+- Translate the 0.1.2 message rules (`msg.callback-number`, `msg.combo.threat-callback`).

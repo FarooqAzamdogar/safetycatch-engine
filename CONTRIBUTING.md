@@ -19,7 +19,12 @@ Scripts:
 | `pnpm test` | Node's test runner on the TypeScript sources (`node --test "test/**/*.test.ts"`) |
 | `pnpm run build` | `dist/` (ESM + `.d.ts` via tsc) and the single-file browser bundles (esbuild) |
 | `pnpm run perf` | timing budgets (per-check speed, cold start); run on an idle machine |
-| `pnpm run bench` | precision / recall per analyzer on the labelled corpus |
+| `pnpm run bench` | self-written corpus (regression set) |
+| `pnpm run golden:update` | record deliberate behaviour changes in `test/golden/verdicts.json` |
+| `pnpm run prefilters:update` | regenerate the literal pre-filter table after changing a rule pattern |
+| `pnpm run knip` | unused files, exports and dependencies |
+| `pnpm run bench:perf` | cost report (see docs/PERFORMANCE.md) |
+| `pnpm run bench:fetch` / `bench:public` | public-data benchmark (see BENCHMARKS.md; tune on dev only) |
 
 ## Adding or changing a rule
 

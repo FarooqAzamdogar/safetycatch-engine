@@ -2,9 +2,41 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
-## [Unreleased]
+## [0.1.2] - 2026-11-26
 
-### Changed
+Low-resource and honest-benchmark release. The public API is unchanged (additive only); verdicts are unchanged except for the three SMS rule changes below, which are recorded in the golden outputs.
+
+### Fixed (performance and robustness)
+
+- **Super-linear regular expressions.** End-anchored runs (`/x+$/`) that V8 retries from every position were quadratic on long hostile input: `hostInfo`'s `/\.+$/` took 13-46 s on a 90,000-character host name (every analyzer that parses a link was affected), `base64ToBytes`' `/=+$/` 3.5-7.6 s on a Bing tracking link padded with `=`, plus `/[\s.]+$/` and `/\s{5,}\.ext$/` in `analyzeDownload`, the trailing-punctuation trim of `extractUrls` and the installer-URL trim of `analyzeCommand`. All are now linear loops (`trimEndWhile`); the Base64-blob pattern got a run-start look-behind. Worst regex-bait case on the test laptop: 18 s (37 s under load) to 7 ms; see docs/PERFORMANCE.md.
+- Long inputs no longer re-scan the text once per keyword: host and path brand checks, `brandInLabel`, the URL finder (skipped when no `://`, `www.` or `.xx` exists), the page analyzer's command-line scan and the private-key pattern (header-only branch when there is no PEM footer).
+
+### Changed (performance; same verdicts)
+
+- **Literal pre-filters** (`src/core/prefilter.ts`): every rule pattern's required literals are derived from its source; a pattern whose literals are absent is skipped without being compiled or run. Long texts use a trigram bitmap. The best clause per pattern is precomputed into `src/rules/prefilters.generated.ts` (`pnpm run prefilters:update`; a test fails when it is stale). A property test checks that no pattern ever matches a text its pre-filter rejected.
+- First calls in a fresh process: all eight analyzers together 94 → 51 ms; highest typical p95 934 → 653 µs.
+- `normalizeForMatch` rewritten with typed arrays and whole-string fast paths (identical output, checked against the 0.1.1 code): 90 KB of text 12 ms → 1.9 ms (ASCII), 48 ms → 3.4 ms (Hindi).
+- URL checks: official-brand lookups cached per host, `platformOf` indexed by host suffix, bag-distance lower bound before edit distance, loop invariants hoisted.
+- Browser bundles are minified; licence texts of bundled third-party code are in `dist/safetycatch-engine.LICENSES.txt`. `tsc` emits only `.d.ts` files (the per-file `.js` modules were unreachable through `exports`). `dist/cli.js` is now a small launcher that enables Node's compile cache (`module.enableCompileCache()`, silently skipped where unavailable) and loads `dist/cli-main.js`, which imports the engine bundle instead of embedding a second copy. `dist/` shrank from 3.1 MB to 1.8 MB.
+
+### Changed (detection, tuned on the public dev split only)
+
+- `msg.prize`: "awarded / won / selected to receive … prize, cash, bonus … call, claim, txt" lures, including text-speak.
+- `msg.account-threat`: "card has been de-activated", "account will block / will be blocked / will be closed".
+- New silent signal `msg.callback-number` (asks you to call or message a phone number) and combo `msg.combo.threat-callback` (high): an account or card scare plus a number to call. English title only for now (other languages fall back to English).
+- Effect on the dev split: smishing recall 11.8% → 28.0%, UCI spam recall 5.1% → 11.7%, no new false alarms.
+
+### Added
+
+- `BENCHMARKS.md`: results on public data (PhiUSIIL, Tranco, UCI SMS, Mishra & Soni, NL2Bash, tldr-pages, Atomic Red Team, ClickGrab) with a frozen-rules protocol, Wilson intervals, detection rate at 1% / 0.1% FPR, precision at realistic prevalence and published comparators. It replaces the self-corpus headline. Harness: `bench/` (`bench:fetch`, `bench:public`, `bench:perf`).
+- Golden outputs (`test/golden/`, `pnpm run golden:update`): level, score and rule ids of every analyzer on about 1,500 inputs; stores only input hashes.
+- `docs/PERFORMANCE.md`; Knip (`pnpm run knip`, CI job on ubuntu); `noUnusedLocals` and `noUnusedParameters`.
+
+### Removed
+
+- Dead code found by Knip (`brandById`, `CONFUSABLE_COUNT`, `isConfusableChar`, `rulesFor`, the unused `HostInfo.labels` field) and the `export` of 20 module-internal helpers. None of them was part of the package's public API.
+
+### Changed (tooling)
 
 - Switched from npm to pnpm 11 (`packageManager: pnpm@11.29.0`, `pnpm-lock.yaml`). pnpm keeps one shared copy of each package on disk and hard-links it into every project, which cut the suite's dependency footprint on a development PC. pnpm 11 is used because it is plain JavaScript; pnpm 12 ships an unsigned native executable. Dependency install scripts are not allowed to run (`pnpm-workspace.yaml`). Package scripts chain with `node --run`.
 - CI uses `pnpm/action-setup` and current pinned versions of `actions/checkout` and `actions/setup-node`.

@@ -5,7 +5,8 @@ The shared, on-device detection engine of the **SafetyCatch** suite. It checks t
 It is a pure TypeScript library with one small runtime dependency. The same build runs unchanged in browser content scripts, Manifest V3 service workers, PWAs and Node.js. A small CLI (`safetycatch`) is included.
 
 - **Who it is for:** the SafetyCatch browser extension, phone PWA, desktop clipboard guard and AI-agent CLI, and anyone building protective tools for ordinary people.
-- **Status:** 0.1.1, not yet published to npm. API is stable within 0.x (additive changes only).
+- **Status:** 0.1.2, not yet published to npm. API is stable within 0.x (additive changes only).
+- **Measured accuracy:** on public data, held out and run once after the rules were frozen, warnings are rarely wrong (false-positive rates 0.1-0.5%) but most attacks are not warned about (for example 24% of smishing texts, 8% of phishing links from the link alone). Full results, method and limits: [BENCHMARKS.md](BENCHMARKS.md). Speed and size on a low-end-class laptop: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Install
 
@@ -31,9 +32,9 @@ Single-file browser bundles (no build step needed in the consumer):
 
 | Import path | File | Format |
 |---|---|---|
-| `safetycatch-engine` | `dist/safetycatch-engine.js` + `dist/index.d.ts` | single ES module (since 0.1.1; loads about 4x faster in Node than the per-file build, which stays in `dist/` for the type declarations) |
-| `safetycatch-engine/browser` | `dist/safetycatch-engine.browser.js` | single ES module |
-| `safetycatch-engine/browser-iife` | `dist/safetycatch-engine.browser.iife.js` | classic script, global `SafetyCatchEngine` (for MV3 content scripts) |
+| `safetycatch-engine` | `dist/safetycatch-engine.js` + `dist/index.d.ts` | single readable ES module (since 0.1.1; since 0.1.2 `dist/` holds only the bundles and the `.d.ts` type declarations) |
+| `safetycatch-engine/browser` | `dist/safetycatch-engine.browser.js` | single ES module, minified (0.1.2) |
+| `safetycatch-engine/browser-iife` | `dist/safetycatch-engine.browser.iife.js` | classic script, global `SafetyCatchEngine` (for MV3 content scripts), minified (0.1.2) |
 
 Requirements: Node.js ≥ 22.18 for the CLI and tests; any browser with ES2022 and RegExp look-behind / Unicode property escapes (Chrome 64+, Firefox 78+, Safari 16.4+).
 
@@ -54,7 +55,7 @@ localize(v, 'es').advice[0];                          // 'No pegues ni ejecutes 
 
 Every analyzer is **synchronous, never throws, never makes network calls**, caps its input at 100,000 characters (`verdict.truncated` is set when it cut) and returns a `Verdict`.
 
-**Start-up cost (0.1.1).** Importing the package takes about 40–60 ms in Node and the first call of any analyzer about 2–65 ms (later calls well under 5 ms). Phrase patterns are compiled lazily, once, the first time their analyzer runs; no Unicode-property regular expressions are built at import. (0.1.0 needed about 0.4 s to import and up to 0.7 s for the first `analyzeMessage`/`analyzePageText` call.)
+**Start-up cost (0.1.2).** Importing the package takes about 35–45 ms in Node and the first call of any analyzer about 3–22 ms (later calls under 1 ms at the 95th percentile on typical input; see [docs/PERFORMANCE.md](docs/PERFORMANCE.md)). Phrase patterns are compiled lazily, once, the first time their analyzer runs; no Unicode-property regular expressions are built at import. (0.1.0 needed about 0.4 s to import and up to 0.7 s for the first `analyzeMessage`/`analyzePageText` call.)
 
 ## API reference
 
@@ -122,15 +123,23 @@ Rules are declarative data in `src/rules/` (CC-BY-4.0): an id, analyzer, severit
 ## Tests and benchmark
 
 ```bash
-pnpm run check     # typecheck (incl. a no-Node/no-DOM purity check of src/) + tests + build
-pnpm test          # ~1,170 tests: per-rule cases, corpus, analyzers, i18n, CLI, fuzzing, ReDoS bait, one regression test pair per 0.1.1 fix
-pnpm run perf      # timing budgets: per-check speed and cold start in a fresh process (run on an idle machine)
-pnpm run bench     # precision / recall per analyzer on the labelled corpus
+pnpm run check            # typecheck (incl. a no-Node/no-DOM purity check of src/) + tests + build
+pnpm test                 # ~1,200 tests: per-rule cases, corpus, golden outputs, analyzers, i18n, CLI, fuzzing, ReDoS bait
+pnpm run golden:update    # record deliberate behaviour changes in test/golden/verdicts.json (review the diff)
+pnpm run prefilters:update # regenerate src/rules/prefilters.generated.ts after changing a rule pattern
+pnpm run knip             # unused files, exports and dependencies
+pnpm run perf             # timing budgets: per-check speed and cold start in a fresh process (idle machine)
+pnpm run bench:perf       # cost report for docs/PERFORMANCE.md (cold start, p95, regex bait, bundle sizes, memory)
+pnpm run bench:fetch      # download the public benchmark data (bench/datasets.json) into bench/.data/
+pnpm run bench:public     # detection on public data, dev split (add -- --split test only for a release)
+pnpm run bench            # self-written corpus (regression set only, not an accuracy claim)
 ```
 
-Timing tests are kept out of `pnpm test` on purpose: wall-clock budgets are unreliable while other test files run in parallel on a busy machine, so they run one at a time under `pnpm run perf`.
+**Golden outputs.** Every analyzer runs on about 1,500 inputs (corpus, every rule case, extra realistic inputs, scaled regex bait, fuzz strings) and its level, score and rule ids must match `test/golden/verdicts.json`; the file stores input hashes, never attack strings. Performance work must keep it unchanged.
 
-The corpus (`test/corpus.ts`) has ~235 labelled samples, including a false-positive corpus of developer commands, real brand sign-in pages, IT tutorials and ordinary texts. Known gaps are kept in the corpus and counted by the benchmark. Attack samples are assembled at runtime from split fragments so the repository does not trip antivirus scanners.
+**Accuracy.** Public-data results are in [BENCHMARKS.md](BENCHMARKS.md). The self-written corpus (`test/corpus.ts`, ~235 samples including a false-positive corpus) is kept as a regression set; its numbers measure agreement with the rule author and are not an accuracy claim. Attack samples are assembled at runtime from split fragments, and downloaded benchmark data is stored encoded, so the repository does not trip antivirus scanners.
+
+Timing tests are kept out of `pnpm test` on purpose: wall-clock budgets are unreliable while other test files run in parallel on a busy machine.
 
 ## CLI
 
@@ -160,7 +169,7 @@ Checks: `url | cmd | page | auth | qr | secrets | download | message`. Input is 
 - **Languages:** page and message phrases outside English are machine-written and flagged "needs native review"; translations of UI strings are machine translations and partial (English fallback).
 - **Secrets:** pattern-based. Generic high-entropy secrets without a known prefix or `key=` assignment are not detected; seed-phrase detection is a heuristic without the BIP-39 word list.
 - **OAuth:** the permissions an app was pre-configured with (`.default`, Microsoft v1 `resource=`) are not visible in the link.
-- **Benchmark numbers come from our own corpus**, written alongside the rules; expect lower accuracy in the wild. Independent evaluation is on the roadmap.
+- **Low recall from a single string.** On public data most phishing links (92% of PhiUSIIL phishing URLs) and most scam texts (76% of smishing) are not warned about, because the engine sees one string without reputation, page content or sender history; see [BENCHMARKS.md](BENCHMARKS.md). Pair it with blocklists and page signals.
 
 ## Dependencies
 
