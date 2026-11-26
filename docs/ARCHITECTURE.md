@@ -27,4 +27,4 @@ Analyzers call each other only downwards (`message`, `download`, `command` → `
 
 Every public analyzer is wrapped in `guarded()`: an internal exception becomes an "incomplete" verdict (`level: 'low'`, `meta.incomplete: true`), never a throw and never "safe".
 
-`tsconfig.lib.json` type-checks `src/` with only the ES2023 and WebWorker libraries and no Node types, so any accidental use of `process`, `Buffer`, `fs` or `document` fails `npm run typecheck`.
+`tsconfig.lib.json` type-checks `src/` with only the ES2023 and WebWorker libraries and no Node types, so any accidental use of `process`, `Buffer`, `fs` or `document` fails `pnpm run typecheck`.

@@ -45,9 +45,9 @@ Three kinds, derived from the fields (`ruleKind()`):
 1. Add the `RuleDef` to the right file in `src/rules/`.
 2. If it is a check rule, emit it from the analyzer with `b.add('<id>', { params, evidence, span })`.
 3. Add at least one positive and one negative example to `test/rule-cases.ts`. The test `every rule has positive and negative cases` fails until you do.
-4. If the rule changes how real samples score, add them to `test/corpus.ts` (attack or benign) and run `npm run bench`.
+4. If the rule changes how real samples score, add them to `test/corpus.ts` (attack or benign) and run `pnpm run bench`.
 5. Optionally add translations of the title/detail to `src/i18n/locales/*.ts` (keys `<id>.title`, `<id>.detail`).
-6. Run `npm run check`.
+6. Run `pnpm run check`.
 
 ## Testing a rule quickly
 

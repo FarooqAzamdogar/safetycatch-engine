@@ -13,14 +13,14 @@ The suite consumes the engine from a sibling folder:
 
 ```bash
 cd actionguard-engine
-npm ci
-npm run build          # emits dist/ (ESM + .d.ts) and the browser bundles
+pnpm install --frozen-lockfile
+pnpm run build          # emits dist/ (ESM + .d.ts) and the browser bundles
 ```
 
 Then, in a consumer project's `package.json`:
 
 ```json
-{ "dependencies": { "actionguard-engine": "file:../actionguard-engine" } }
+{ "dependencies": { "actionguard-engine": "link:../actionguard-engine" } }
 ```
 
 ```ts
@@ -122,13 +122,13 @@ Rules are declarative data in `src/rules/` (CC-BY-4.0): an id, analyzer, severit
 ## Tests and benchmark
 
 ```bash
-npm run check     # typecheck (incl. a no-Node/no-DOM purity check of src/) + tests + build
-npm test          # ~1,170 tests: per-rule cases, corpus, analyzers, i18n, CLI, fuzzing, ReDoS bait, one regression test pair per 0.1.1 fix
-npm run perf      # timing budgets: per-check speed and cold start in a fresh process (run on an idle machine)
-npm run bench     # precision / recall per analyzer on the labelled corpus
+pnpm run check     # typecheck (incl. a no-Node/no-DOM purity check of src/) + tests + build
+pnpm test          # ~1,170 tests: per-rule cases, corpus, analyzers, i18n, CLI, fuzzing, ReDoS bait, one regression test pair per 0.1.1 fix
+pnpm run perf      # timing budgets: per-check speed and cold start in a fresh process (run on an idle machine)
+pnpm run bench     # precision / recall per analyzer on the labelled corpus
 ```
 
-Timing tests are kept out of `npm test` on purpose: wall-clock budgets are unreliable while other test files run in parallel on a busy machine, so they run one at a time under `npm run perf`.
+Timing tests are kept out of `pnpm test` on purpose: wall-clock budgets are unreliable while other test files run in parallel on a busy machine, so they run one at a time under `pnpm run perf`.
 
 The corpus (`test/corpus.ts`) has ~235 labelled samples, including a false-positive corpus of developer commands, real brand sign-in pages, IT tutorials and ordinary texts. Known gaps are kept in the corpus and counted by the benchmark. Attack samples are assembled at runtime from split fragments so the repository does not trip antivirus scanners.
 
@@ -168,7 +168,7 @@ Checks: `url | cmd | page | auth | qr | secrets | download | message`. Input is 
 |---|---|---|---|
 | [tldts](https://github.com/remusao/tldts) (+ tldts-core) | 7.6.0 (exact) | MIT; bundles Public Suffix List data (MPL-2.0) | Registrable-domain lookup with the PSL, including private suffixes (github.io, pages.dev) to identify platform tenants. Pure JS, no network, actively maintained (release 2026-11-25). |
 
-Dev only: `typescript` 7.0.2, `esbuild` 0.28.2, `@types/node` 24.19.4. Punycode, Base64, UTF-8/16 decoding, edit distance, CRC-16 and IBAN/Luhn/Verhoeff checks are implemented in the engine to avoid further dependencies. `npm audit --omit=dev`: 0 vulnerabilities (2026-11-26).
+Dev only: `typescript` 7.0.2, `esbuild` 0.28.2, `@types/node` 24.19.4. Punycode, Base64, UTF-8/16 decoding, edit distance, CRC-16 and IBAN/Luhn/Verhoeff checks are implemented in the engine to avoid further dependencies. `pnpm audit --prod`: 0 vulnerabilities (2026-11-26).
 
 ## License
 

@@ -7,19 +7,19 @@ Thank you for helping protect people from scams and malware.
 Requirements: Node.js ≥ 22.18 (24 recommended) and npm. No native modules or compilers are needed (the project avoids them so it builds on machines with Windows Smart App Control enabled).
 
 ```bash
-npm ci
-npm run check        # typecheck + tests + build — must pass before you open a pull request
+pnpm install --frozen-lockfile
+pnpm run check        # typecheck + tests + build — must pass before you open a pull request
 ```
 
 Scripts:
 
 | Script | What it does |
 |---|---|
-| `npm run typecheck` | `tsc --noEmit`, plus a purity check that `src/` uses no Node or DOM APIs |
-| `npm test` | Node's test runner on the TypeScript sources (`node --test "test/**/*.test.ts"`) |
-| `npm run build` | `dist/` (ESM + `.d.ts` via tsc) and the single-file browser bundles (esbuild) |
-| `npm run perf` | timing budgets (per-check speed, cold start); run on an idle machine |
-| `npm run bench` | precision / recall per analyzer on the labelled corpus |
+| `pnpm run typecheck` | `tsc --noEmit`, plus a purity check that `src/` uses no Node or DOM APIs |
+| `pnpm test` | Node's test runner on the TypeScript sources (`node --test "test/**/*.test.ts"`) |
+| `pnpm run build` | `dist/` (ESM + `.d.ts` via tsc) and the single-file browser bundles (esbuild) |
+| `pnpm run perf` | timing budgets (per-check speed, cold start); run on an idle machine |
+| `pnpm run bench` | precision / recall per analyzer on the labelled corpus |
 
 ## Adding or changing a rule
 
@@ -39,7 +39,7 @@ Read [docs/RULES.md](docs/RULES.md). In short: rules are data in `src/rules/`; e
 
 ## Review rules
 
-- Every change keeps `npm run check` green and adds tests.
+- Every change keeps `pnpm run check` green and adds tests.
 - New runtime dependencies need a strong reason, a permissive license, recent maintenance and a README "Dependencies" entry; pin exact versions.
 - No network access, telemetry or dynamic code in the engine.
 - Warnings must stay plain-language and honest; update README "Limitations" when you find a gap.
