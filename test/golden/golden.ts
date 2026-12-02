@@ -2,8 +2,8 @@
 // SPDX-License-Identifier: Apache-2.0
 //
 // Golden outputs: every analyzer runs over every input below (the labelled
-// corpus, every rule case, the extra realistic inputs, scaled-down regex bait
-// and deterministic fuzz strings), and the verdict's level, score and sorted
+// corpus, every rule case, the extra realistic inputs and scaled-down regex
+// bait), and the verdict's level, score and sorted
 // rule ids are compared with test/golden/verdicts.json. Any difference fails
 // test/golden.test.ts; deliberate changes are recorded with
 // `pnpm run golden:update` and reviewed in the diff.
@@ -17,7 +17,6 @@ import { getRule } from '../../src/rules/index.ts';
 import type { AnalyzerName, RiskLevel } from '../../src/types.ts';
 import { CORPUS } from '../corpus.ts';
 import { regexBait } from '../fixtures/bait.ts';
-import { ch } from '../helpers.ts';
 import { RULE_CASES } from '../rule-cases.ts';
 import { type CaseInput, runAnalyzer } from '../run.ts';
 import { EXTRA_INPUTS } from './extra.ts';
@@ -61,23 +60,9 @@ function hash53(s: string): string {
 const textOf = (c: CaseInput): string => (typeof c === 'string' ? c : c.input);
 const ctxOf = (c: CaseInput): Record<string, unknown> | undefined => (typeof c === 'string' ? undefined : c.ctx);
 
-/** Deterministic fuzz strings (same generator family as the robustness test). */
-function fuzzInputs(count: number): string[] {
-  let seed = 0x60_1d_e4;
-  const rand = (): number => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 2 ** 32;
-  };
-  const alphabet = ['a', 'Z', '0', ' ', '.', '/', ':', '@', '%', '\\', '|', '-', '+', '"', "'", '\n', 'é', 'я', 'ا', 'ह', ch(0x200b), ch(0x202e), ch(0x1f600), 'http://', 'xn--', 'win+r', '://', '=', '?', '#', '&', 'ctrl+v', 'paypal', 'login', '.com', 'verify', 'otp', '$', 'base64'];
-  const out: string[] = [];
-  for (let k = 0; k < count; k++) {
-    const n = Math.floor(rand() * 160);
-    let s = '';
-    for (let i = 0; i < n; i++) s += alphabet[Math.floor(rand() * alphabet.length)];
-    out.push(s);
-  }
-  return out;
-}
+// Random fuzz strings are deliberately NOT golden inputs: whether garbage parses as a URL depends on
+// the runtime's URL parser (Node 24.22 and 24.14 disagree on some), so their verdicts are not stable
+// across runtimes. test/robustness.test.ts covers them (no crash, valid verdict, fast).
 
 /** Every golden input, de-duplicated by id. */
 export function goldenInputs(): GoldenInput[] {
@@ -97,7 +82,6 @@ export function goldenInputs(): GoldenInput[] {
   }
   for (const e of EXTRA_INPUTS) push('extra', `extra ${e.analyzer}: ${e.label}`, e.analyzer, e.input);
   regexBait(0.05).forEach((bait) => push('bait', `regex bait ${JSON.stringify(bait.name)} (5% size)`, 'command', bait.text));
-  fuzzInputs(120).forEach((s, i) => push('fuzz', `fuzz #${i}`, 'message', s));
   return list;
 }
 
