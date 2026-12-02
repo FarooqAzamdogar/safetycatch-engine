@@ -114,6 +114,46 @@
       ]
     },
     {
+      "name": "imc25-smishing",
+      "domain": "message",
+      "title": "Smishing Dataset I: phishing SMS reported by users (Agarwal et al., IMC 2025)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the normalised text, as for uci-sms",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Smishing Dataset I, artifact of the ACM Internet Measurement Conference 2025, https://github.com/reportsmishing/Smishing-Dataset-IMC25 (commit a617556)",
+      "page": "https://github.com/reportsmishing/Smishing-Dataset-IMC25",
+      "notes": "Scam reports only: there is no honest class, so only the detection rate can be read from it. 33,869 SMS in more than 30 languages, mostly 2017-2024. Links, names, dates and phone numbers are replaced by placeholders such as <URL>, so the link rules have nothing to look at. A share of the rows is marketing or even genuine (the authors label 1,710 as spam). The original text column is used, not the English translation. Sliced by language.",
+      "files": [
+        {
+          "name": "imc25-smishing.csv",
+          "url": "https://raw.githubusercontent.com/reportsmishing/Smishing-Dataset-IMC25/a6175560b57387199871e51fbef6bc523d2516b4/dataset/final_dataset_output.csv",
+          "sha256": "1bbd1e9e82c3ea023112207b80da268a5c4a07d2353c2b0898360ab037fa9a64",
+          "bytes": 9462365
+        }
+      ]
+    },
+    {
+      "name": "rahmi-id-sms",
+      "domain": "message",
+      "title": "Indonesian SMS spam data v1 (Rahmi & Wibisono, 2016)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the normalised text, as for uci-sms",
+      "licence": "CC BY-SA 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+      "attribution": "Rahmi, F. and Wibisono, Y. (2016). Aplikasi SMS Spam Filtering pada Android menggunakan Naive Bayes, unpublished manuscript. Data v1.0 (2018), copy in https://github.com/agustinustheo/indonesian-sms-spam-filtering (commit 3237bb3)",
+      "page": "https://github.com/agustinustheo/indonesian-sms-spam-filtering/tree/master/training_script/corpus/external/rahmi2016",
+      "notes": "1,143 Indonesian SMS from 2013-2016: 0 = normal, 1 = fraud, 2 = promotion. Fraud is the positive class, normal the negative; promotions are reported separately as not fraud. Names are replaced by placeholders. Some rows labelled fraud read like operator promotions.",
+      "files": [
+        {
+          "name": "rahmi-id-sms.csv",
+          "url": "https://raw.githubusercontent.com/agustinustheo/indonesian-sms-spam-filtering/3237bb34e0ee7d163eb777a387a44f0da81b100f/training_script/corpus/external/rahmi2016/dataset_sms_spam_v1.csv",
+          "sha256": "206e8cb15de401b499df4323c58527e9e6eb9e70608bafabeec3516a6d0d717c",
+          "bytes": 130038
+        }
+      ]
+    },
+    {
       "name": "nl2bash",
       "domain": "command",
       "title": "NL2Bash command corpus (Lin et al., LREC 2018), data/bash",

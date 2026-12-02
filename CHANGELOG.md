@@ -4,6 +4,45 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.8] - 2026-12-03
+
+First measurement of the message rules on real reported scam messages outside English, and a tuning round on what it showed. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Added (benchmark)
+
+- Two public datasets in `bench/datasets.json`: **IMC25 smishing** (CC BY 4.0; 33,869 SMS that people reported as scams, in more than 30 languages, no honest class) and **Rahmi & Wibisono Indonesian SMS** (CC BY-SA 4.0; 1,143 messages: normal, fraud, promotion). Both are split in two by hash; rules were tuned on the dev half only.
+- The IMC25 authors replaced every link and phone number with a placeholder. The loader puts a neutral link or number back, so "is there a link?" works as on the real message; rules that judge the link itself still see nothing.
+
+### Added (messages)
+
+- `msg.combo.prize-callback` (high): a prize or an approved grant **and** a number to call. Covers the Pakistani "Jeeto Pakistan" and "BISP / Ehsaas 8171 aid approved, call this number" texts in Urdu script and Roman Urdu, and Indonesian "resmi terpilih mendapatkan hadiah ... hub. 08..." texts.
+- `msg.callback-number` now also reads Spanish, French, Portuguese, Indonesian, Arabic, Urdu and Roman Urdu (where the number comes before the verb).
+- `msg.account-threat`: fake security alerts ("if this was NOT you, visit ...", "a login attempt", "paired a new device", "payee request"), service-cut threats ("will be blocked / disconnected"), "KYC / documents pending", and the same families in Spanish and French (also "carte vitale", "mettre à jour vos informations"), Roman Urdu "BVS tasdeeq".
+- `msg.delivery-fee`: "waiting for delivery", "at your local depot since nobody answered", "cannot find your address", duty and taxes; Spanish "pago de aduanas"; French.
+- `msg.toll`: French fine and late-payment texts (ANTAI, Crit'Air). `msg.tax-refund`: "unclaimed refund", French "remboursement ... en attente".
+- `msg.prize`: reward points that "expire", "claim your 100 dollars", "registration charge"; Indonesian text-speak.
+- `msg.new-number` and `msg.money-request`: Indonesian "nomor baru", "belikan pulsa", "transfer ke rekening".
+
+### Measured
+
+Share of real reported scam messages that get a warning (level medium or above). Dev half before and after; test half run once after the rules were frozen.
+
+| Data | 0.1.7, dev half | 0.1.8, dev half | 0.1.8, test half (95% interval) |
+|---|---:|---:|---:|
+| IMC25, English | 19.3% | 25.4% | 25.4% of 7,739 (24.5–26.4) |
+| IMC25, Spanish | 3.9% | 22.4% | 20.5% of 1,650 (18.7–22.6) |
+| IMC25, French | 4.1% | 18.8% | 18.5% of 448 (15.2–22.4) |
+| IMC25, Urdu and Roman Urdu | 0 of 34 | 11 of 34 | 13 of 37 (35.1%, 21.8–51.2) |
+| IMC25, Hindi | 10.4% | 11.7% | 10.7% of 84 |
+| IMC25, Indonesian | 0.6% | 4.9% | 8.1% of 172 |
+| IMC25, Arabic | 3 of 29 | 3 of 29 | 0 of 26 |
+| IMC25, all languages | | | 19.8% of 12,307 (19.1–20.5) |
+| Rahmi & Wibisono, fraud | 10.5% | 30.3% | 30.1% of 183 (23.9–37.1) |
+
+False alarms on honest messages, test half: UCI SMS 3 of 2,249 (0.13%), Mishra & Soni 3 of 2,399 (0.13%), Indonesian normal SMS 1 of 283 (0.35%), Indonesian promotions 1 of 129. On the dev half they did not change (2 of 2,268, 2 of 2,434, 0 of 285).
+
+What this means, plainly: **the message rules alone still miss about four of five real scam texts.** Reasons seen in the data: many rows have no link left at all (the placeholder tool removed it or mislabelled it), some reported rows are marketing or genuine alerts, German, Dutch, Italian, Portuguese and Arabic have almost no rules, and a rule engine cannot know that a plain "your parcel is on its way: link" is fake without judging the link, which this dataset hides. The test halves of UCI and Mishra & Soni have now been run several times and are no longer untouched.
+
 ## [0.1.7] - 2026-12-03
 
 Fake support alerts and the long investment con. The public API is unchanged; verdict changes are listed below and recorded in the golden outputs.

@@ -4,6 +4,33 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.8 (2026-12-03): real reported scam messages in many languages
+
+Until 0.1.8 the message rules had only been measured on two English SMS sets. Two more public sets were added: **IMC25 smishing** (33,869 SMS that people reported as scams, more than 30 languages, no honest class) and **Rahmi & Wibisono** (1,143 Indonesian SMS with honest, fraud and promotion labels). Each is split in two by hash. The 0.1.7 rules were measured on the dev half, new patterns were written from the dev half only, and the test half was run once afterwards (`bench/results/test-0.1.8.json`).
+
+| Data (scam messages) | 0.1.7, dev half | 0.1.8, dev half | 0.1.8, test half (95% interval) |
+|---|---:|---:|---:|
+| IMC25, English | 19.3% | 25.4% | 25.4% of 7,739 (24.5–26.4) |
+| IMC25, Spanish | 3.9% | 22.4% | 20.5% of 1,650 (18.7–22.6) |
+| IMC25, French | 4.1% | 18.8% | 18.5% of 448 (15.2–22.4) |
+| IMC25, Urdu and Roman Urdu | 0 of 34 | 11 of 34 | 13 of 37 (35.1%, 21.8–51.2) |
+| IMC25, Hindi | 10.4% | 11.7% | 10.7% of 84 |
+| IMC25, Indonesian | 0.6% | 4.9% | 8.1% of 172 |
+| IMC25, Arabic | 3 of 29 | 3 of 29 | 0 of 26 |
+| IMC25, Dutch, German, Italian, Portuguese | under 3% | under 3% | under 3% |
+| IMC25, all languages | | | 19.8% of 12,307 (19.1–20.5) |
+| Rahmi & Wibisono, fraud | 10.5% | 30.3% | 30.1% of 183 (23.9–37.1) |
+
+False alarms on honest messages (test half): UCI SMS 0.13% (3 of 2,249), Mishra & Soni 0.13% (3 of 2,399), Indonesian normal SMS 0.35% (1 of 283), Indonesian promotions 1 of 129.
+
+How to read it:
+
+- **The message rules alone miss about four of five real scam texts.** They stay precise (about one false alarm in 500 to 800 honest messages), but they are not a filter that can be trusted to catch a scam.
+- **IMC25 hides the links.** Every link and phone number was replaced by a placeholder; the loader puts a neutral one back. In a real message the link itself is judged too (look-alike names, odd endings, shorteners), and in many rows the placeholder tool removed the link altogether. The real-world rate with links is therefore probably higher; it was not measured.
+- **Not every row is a scam.** The set holds what people reported: marketing, genuine bank alerts and a notice from a regulator are in it. The authors label 1,710 rows as spam.
+- **Small samples:** Urdu (37), Arabic (26), Hindi (84). The Urdu interval runs from 22% to 51%.
+- The dev-half gains held on the test half, so the new patterns are not fitted to single messages.
+
 ## 0.1.5 (2026-12-03): installers and missed ClickFix templates
 
 ### Legitimate install commands: the list does not generalise
@@ -248,6 +275,8 @@ Caveats: the original file contents were scanned, not CredData's obfuscated copi
 
 | Dataset | Licence | Size used | Caveat |
 |---|---|---|---|
+| [IMC25 smishing](https://github.com/reportsmishing/Smishing-Dataset-IMC25) (ACM IMC 2025 artifact) | CC BY 4.0 | 33,869 reported SMS, original text column | Scam reports only; links, numbers and names replaced by placeholders; some rows are marketing or genuine; mostly 2017 to 2024 |
+| [Rahmi & Wibisono Indonesian SMS](https://github.com/agustinustheo/indonesian-sms-spam-filtering/tree/master/training_script/corpus/external/rahmi2016) v1.0 | CC BY-SA 4.0 | 1,143 SMS | 2013 to 2016; some "fraud" rows read like promotions |
 | [PhiUSIIL](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset) (Prasad & Chandra, 2024) | CC BY 4.0 | 235,795 URLs (URL column only) | Labels inverted (1 = legitimate); legitimate URLs are mostly `https` home pages, phishing often `http` with paths, so scheme and path rules look better than they are |
 | [PhreshPhish](https://huggingface.co/datasets/phreshphish/phreshphish) v1.0.1 (Dalton et al., 2025), official test split | CC BY 4.0; anti-phishing research only | 168,060 URLs (URL column only) | Page HTML ignored, so models that read the page are not comparable; language is the page language, not the URL |
 | [CredData](https://github.com/Samsung/CredData) at commit `79d882f1` | labels Apache-2.0; each file under its repository's licence; fetched, not redistributed | 11,030 files, 16,974,491 lines, 15,284 true locations | Labels come from reviewing what earlier scanners reported, so secrets no scanner found are unlabelled; credentials in test folders count as true |

@@ -165,6 +165,55 @@ function mishraSoni(ds: Dataset): Sample[] {
   return dedupe(out);
 }
 
+/** Languages SafetyCatch has rules or an interface for; every other language is reported together. */
+const IMC25_LANGUAGES = new Set(['english', 'spanish', 'french', 'portuguese', 'indonesian', 'hindi', 'urdu', 'arabic', 'german', 'italian', 'dutch']);
+
+/**
+ * The IMC25 authors replaced every link and phone number by a placeholder. A real
+ * message had a link or a number there, so a neutral one is put back: rules that ask
+ * "is there a link?" or "is there a number to call?" work as on the real message, and
+ * rules that judge the link itself (look-alike names, odd endings) still see nothing.
+ */
+const unmask = (text: string): string => text.replace(/<URL>/g, 'https://link.example/a').replace(/<PHONE_NUMBER>/g, '0000 000 0000');
+
+function imc25(ds: Dataset): Sample[] {
+  const csv = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8');
+  const out: Sample[] = [];
+  let textCol = -1;
+  let langCol = -1;
+  for (const row of csvRows(csv)) {
+    if (textCol < 0) {
+      textCol = row.findIndex((h) => h.trim() === 'text');
+      langCol = row.findIndex((h) => h.trim() === 'language');
+      if (textCol < 0 || langCol < 0) throw new Error(`IMC25: columns missing (${row.join('|')})`);
+      continue;
+    }
+    const text = unmask(row[textCol] ?? '');
+    if (!text.trim()) continue;
+    const lang = (row[langCol] ?? '').trim().toLowerCase();
+    out.push({ dataset: ds.name, domain: 'message', label: 1, text, split: splitOf(normal(text)), slice: IMC25_LANGUAGES.has(lang) ? lang : 'other languages' });
+  }
+  return dedupe(out);
+}
+
+function rahmiId(ds: Dataset): Sample[] {
+  const csv = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8');
+  const out: Sample[] = [];
+  let header = true;
+  for (const row of csvRows(csv)) {
+    if (header) {
+      header = false;
+      if (row[0]?.trim().replace(/^﻿/, '').toLowerCase() !== 'teks' || row[1]?.trim().toLowerCase() !== 'label') throw new Error(`Rahmi & Wibisono: columns missing (${row.join('|')})`);
+      continue;
+    }
+    const text = row[0] ?? '';
+    const lab = (row[1] ?? '').trim();
+    if (!text.trim() || !['0', '1', '2'].includes(lab)) continue;
+    out.push({ dataset: ds.name, domain: 'message', label: lab === '1' ? 1 : 0, text, split: splitOf(normal(text)), slice: lab === '0' ? 'normal' : lab === '1' ? 'fraud' : 'promo' });
+  }
+  return dedupe(out);
+}
+
 function nl2bash(ds: Dataset): Sample[] {
   const text = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8');
   return dedupe(
@@ -389,6 +438,8 @@ const LOADERS: Record<string, (ds: Dataset) => Sample[]> = {
   tranco,
   'uci-sms': uciSms,
   'mishra-soni': mishraSoni,
+  'imc25-smishing': imc25,
+  'rahmi-id-sms': rahmiId,
   nl2bash,
   tldr,
   'atomic-red-team': atomicRedTeam,
