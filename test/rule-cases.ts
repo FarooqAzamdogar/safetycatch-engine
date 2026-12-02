@@ -388,7 +388,54 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.authority-threat': { pos: ['There is an arrest warrant in your name'], neg: ['The police station is closed on Sunday'] },
   'msg.remote-access': { pos: ['Please install AnyDesk so I can help you'], neg: ['Please install the update'] },
   'msg.credential-request': { pos: ['Reply with your password to confirm'], neg: ['Never share your password'] },
-  'msg.move-to-chat': { pos: ['Contact us on WhatsApp for details'], neg: ['We use WhatsApp at home'] },
+  'msg.move-to-chat': { pos: ['Contact us on WhatsApp for details', 'Join our free Telegram group for daily picks'], neg: ['We use WhatsApp at home'] },
+  'msg.withdrawal-fee': {
+    pos: [
+      'Your profit is 48,200 USDT. You must pay a 15% tax to withdraw your funds.',
+      'Withdrawal requires a security deposit of $500 first',
+      'Debes pagar el impuesto para poder retirar tus ganancias',
+      'Anda harus bayar pajak dulu untuk bisa menarik saldo',
+      'Para liberar o seu saque você precisa pagar a taxa',
+      'رقم نکالنے کے لیے پہلے ٹیکس جمع کروائیں',
+    ],
+    neg: ['There is no withdrawal fee at our ATMs', 'Pay your bill online to avoid a late charge', 'You can withdraw cash at any branch'],
+  },
+  'msg.task-scam': {
+    pos: ['Complete 30 orders to receive your commission', 'This is a prepaid task, the merchant refunds you with 30% profit'],
+    neg: ['Please complete the task list before Friday', 'Your order has been completed'],
+  },
+  'msg.safe-account': {
+    pos: [
+      'Your account is compromised. Transfer your money to a safe account immediately.',
+      'Para proteger su dinero debe transferirlo a una cuenta segura',
+      'Segera pindahkan dana Anda ke rekening aman',
+    ],
+    neg: ['Your bank will never ask you to move money to a safe account', 'Keep your account safe with a strong password'],
+  },
+  'msg.secrecy': {
+    pos: ['Do not tell anyone about this investigation', 'Stay on the video call until the verification is finished', 'کسی کو مت بتانا'],
+    neg: ['Tell everyone the party starts at 8', 'Call me when you are on the way', 'آپ کا کوڈ 482913 ہے۔ یہ کوڈ کسی کو نہ بتائیں'],
+  },
+  'msg.bank-coaching': {
+    pos: ['If the bank asks, tell them it is for home renovation', 'Do not trust your bank, their staff are involved'],
+    neg: ['The bank asks for two forms of ID', 'Tell the bank about your new address'],
+  },
+  'msg.apk-install': {
+    pos: ['Wedding Invitation.apk', 'Please allow installation from unknown sources to open it'],
+    neg: ['The app is in the Play Store', 'I learned about the Apache Kafka api'],
+  },
+  'msg.lure-document': {
+    pos: ['you are invited, open the wedding invitation', 'undangan pernikahan kami'],
+    neg: ['see you at the wedding'],
+  },
+  'msg.combo.apk-lure': {
+    pos: ['Undangan pernikahan kami, silakan buka: Undangan Digital.apk', 'Your parcel could not be delivered, install tracking.apk'],
+    neg: ['Undangan pernikahan kami pada hari Sabtu'],
+  },
+  'msg.combo.secrecy-payment': {
+    pos: ['There is an arrest warrant in your name. Do not tell anyone and stay on the call.'],
+    neg: ['Do not tell anyone, it is a surprise party'],
+  },
   'msg.hidden-chars': { pos: [`free gi${ZWSP}ft card`], neg: ['free gift card'] },
   'msg.mixed-script': { pos: [`Your ${ch(0x410)}mazon order`], neg: ['Your Amazon order'] },
   'msg.sender-mismatch': { pos: [{ input: 'PayPal: Your account is limited', ctx: { sender: 'service@paypa1-help.example' } }], neg: [{ input: 'PayPal: Your account is limited', ctx: { sender: 'service@paypal.com' } }] },

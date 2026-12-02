@@ -4,6 +4,27 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.6] - 2026-12-03
+
+Message rules for the scams with the largest reported losses. The public API is unchanged; verdict changes are listed below and recorded in the golden outputs.
+
+### Added (messages)
+
+- `msg.withdrawal-fee` (high): "pay a tax / fee / deposit to withdraw or unlock your money" (fake trading platforms, task scams, prize fees).
+- `msg.safe-account` (high): "move your money to a safe account" (bank and police impersonation). A warning that says banks *never* ask this is not flagged.
+- `msg.bank-coaching` (high): "if the bank asks, say it is for …", "do not trust your bank".
+- `msg.task-scam` (medium): prepaid tasks, orders for commission, "recharge to continue".
+- `msg.apk-install` (medium): an Android app file (`.apk`) in a message, or "allow unknown sources". With an invitation, fine, parcel, prize or warning it becomes `msg.combo.apk-lure` (high): the "wedding invitation.apk" and "e-challan.apk" campaigns.
+- `msg.secrecy` (low): "do not tell anyone", "stay on the call". With a payment, code or police story it becomes `msg.combo.secrecy-payment` (high). The standard "never tell this code to anyone" line of a real one-time-code message is skipped.
+- **Urdu** patterns for the first time (account blocked, code request, prize, parcel, police case, new number, job offers, guaranteed profit) and **Arabic** patterns for the same rules; more Indonesian (code request, arrest letter, daily profit) and Roman Hindi/Urdu.
+- `msg.remote-access` in Spanish, Portuguese, French, Indonesian, Hindi/Urdu and Arabic; `msg.authority-threat` sees "a parcel in your name contains drugs" and "money laundering case"; `msg.move-to-chat` sees "join our Telegram group".
+- Translations of the new high-level findings in all seven languages (machine translations, as before).
+
+### Measured
+
+- No new false alarms: 2 of 2,268 and 2 of 2,434 honest text messages flagged in the dev split, the same as 0.1.5.
+- **Not measured:** how many real scam messages of these kinds the rules catch. The public SMS sets are English spam from 2012 and contain none of these scripts; detections there are unchanged (37 of 316, 59 of 211). No open, labelled set of Urdu, Arabic or Indonesian scam messages was found. The patterns were written from published descriptions of the scams and are unreviewed by native speakers.
+
 ## [0.1.5] - 2026-12-03
 
 Roadmap release. The public API is unchanged. Verdict changes are listed below, have rule test cases and are recorded in the golden outputs.

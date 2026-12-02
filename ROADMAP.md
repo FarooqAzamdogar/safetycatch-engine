@@ -46,5 +46,7 @@ Open:
 - **ClickFix templates never flagged:** 11 of 44 in the unread half. Take a new slice (ClickFix Observer after 2026-12-02) as the next held-out set before reading these.
 - `secret.generic-key` on the CredData test half adds 7 points of recall, not the 45 of the dev half: look at Token (48%), API (36%), Password (37%) and UUID (9%) there, tuning on the dev half only.
 - Domains still without a source: `adobedtm.com`, `behance.net` (see `UNVERIFIED_BRAND_DOMAINS`).
+- **Message rules of 0.1.6 are unmeasured on real scams** (withdrawal fee, safe account, bank coaching, task scams, app files, Urdu and Arabic). Find or build a labelled set: national fraud-reporting portals, bank awareness pages and consumer-agency examples are candidate sources; collect honest messages in the same languages for the false-alarm side.
+- Whole-conversation check: investment and romance scams run for weeks, and no single message shows it. Accept a pasted chat export and judge the pattern (stranger, move to another app, profit screenshots, first small withdrawal, then fees).
 - Perturbation suite for SMS (homoglyphs, invisible characters) and multilingual scam sets for per-language results.
 - The legitimate e-mail links are from 2002–2003; a current source of newsletter and sign-in links is still missing.
