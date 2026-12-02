@@ -66,5 +66,5 @@ export const URL_RULES: readonly RuleDef[] = [
 
   // path and query
   url({ id: 'url.executable-path', severity: 'medium', weight: 30, title: 'Link downloads a program', detail: 'The link points straight at a .{ext} file, which can run on your device.', tags: ['download'] }),
-  url({ id: 'url.email-in-url', severity: 'low', weight: 15, title: 'Your email address is in the link', detail: 'The link carries an email address. Phishing pages use this to pre-fill your address so the fake sign-in feels familiar.', tags: [] }),
+  url({ id: 'url.email-in-url', severity: 'low', weight: 15, title: 'Your email address is in the link', detail: 'The link carries an email address. Phishing pages use this to pre-fill your address so the fake sign-in feels familiar.', tags: [] }), // medium when the fragment is only the address
 ];

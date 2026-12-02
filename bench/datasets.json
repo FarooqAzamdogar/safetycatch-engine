@@ -42,6 +42,38 @@
       ]
     },
     {
+      "name": "spamassassin-ham",
+      "domain": "url",
+      "title": "SpamAssassin public corpus, ham folders of 2003-02-28: links inside legitimate e-mail",
+      "role": "dev+test",
+      "split": "by SHA-256 of the registrable domain: even = dev, odd = test",
+      "licence": "Public corpus for filter testing; copyright of each message stays with its sender; fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://spamassassin.apache.org/old/publiccorpus/readme.html",
+      "attribution": "Apache SpamAssassin public corpus, https://spamassassin.apache.org/old/publiccorpus/",
+      "page": "https://spamassassin.apache.org/old/publiccorpus/",
+      "notes": "Only the http(s) links of the ham messages are used (newsletter, unsubscribe, shop and sign-in links, 2002-2003), as benign links that arrive by e-mail; all other datasets hold browsed pages. Needs a `tar` that reads bzip2 (GNU tar, bsdtar, Windows 10+).",
+      "files": [
+        {
+          "name": "spamassassin-20030228_easy_ham.tar.bz2",
+          "url": "https://spamassassin.apache.org/old/publiccorpus/20030228_easy_ham.tar.bz2",
+          "sha256": "2b7b65904bcfcc31d2b5f51946f2d261370b257402cbbd62930b46ab83367438",
+          "bytes": 1612216
+        },
+        {
+          "name": "spamassassin-20030228_easy_ham_2.tar.bz2",
+          "url": "https://spamassassin.apache.org/old/publiccorpus/20030228_easy_ham_2.tar.bz2",
+          "sha256": "b4bd3dc5ae5b40f38e99a0e41ad7d16b428b56e818e3a6ffa07330d62004dd38",
+          "bytes": 1077892
+        },
+        {
+          "name": "spamassassin-20030228_hard_ham.tar.bz2",
+          "url": "https://spamassassin.apache.org/old/publiccorpus/20030228_hard_ham.tar.bz2",
+          "sha256": "ce2ce67880643dbde65ea7f85bffbfe4417349c4bd80b6b0de56262ae6b0a9c9",
+          "bytes": 1029898
+        }
+      ]
+    },
+    {
       "name": "uci-sms",
       "domain": "message",
       "title": "UCI SMS Spam Collection (Almeida, Gomez Hidalgo, Yamakami, 2011)",
@@ -508,6 +540,475 @@
           "url": "https://raw.githubusercontent.com/Sergio-Albea-Git/Threat-Hunting-KQL-Queries/66554d3168dbe41025b699e78d1f36211db33cc0/ClickFix-Commands/clickfix-commands.json",
           "sha256": "4630032571126c5838d8c586c2715eece9fdbbe9a40c221e6cf01c20de6bef1c",
           "bytes": 40230
+        }
+      ]
+    },
+    {
+      "name": "openphish",
+      "domain": "url",
+      "title": "OpenPhish Community Phishing Feed, one snapshot every five days of 2026",
+      "role": "holdout",
+      "split": "all holdout (links reported in 2026, after the PhreshPhish collection ended; first fetched after the 0.1.4 link rules were written)",
+      "licence": "No licence stated; community feed, fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://openphish.com/terms.html",
+      "attribution": "OpenPhish, https://openphish.com/, feed history at https://github.com/openphish/public_feed",
+      "page": "https://github.com/openphish/public_feed",
+      "notes": "Phishing links only (label 1). Each file is feed.txt at one commit. Live phishing addresses: stored encoded, analysed as strings, never opened.",
+      "files": [
+        {
+          "name": "openphish-2026-01-03.txt",
+          "date": "2026-01-03",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/7fad176609ee56ce720a11e38cb1f0ed288447e7/feed.txt",
+          "sha256": "bc27ddf782accae61656ff00fc2e9e0452c789f6d94a9cd27503fd52eb225828",
+          "bytes": 15786
+        },
+        {
+          "name": "openphish-2026-01-08.txt",
+          "date": "2026-01-08",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/669eab2de21c62f822222e660dae1ff6cc8b4f75/feed.txt",
+          "sha256": "469e63aef24ca07d32dfe8b5da70986d5c3ad4e10903c4aa015afae078c7eca2",
+          "bytes": 17139
+        },
+        {
+          "name": "openphish-2026-01-13.txt",
+          "date": "2026-01-13",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/ecb87db064cc322e80673fd92dcdb60a5ab161e7/feed.txt",
+          "sha256": "4620e37f70f429c5c7a940d5c1abd1e4f3ef2891aec41847a65a96f9b6f582d3",
+          "bytes": 17663
+        },
+        {
+          "name": "openphish-2026-01-18.txt",
+          "date": "2026-01-18",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/070098c415fcf24f0bc271b5fe42c248592cc81d/feed.txt",
+          "sha256": "634cf248479cdec703d91fd6123c2ecc8954a4bddf3fc160da336b22f9d3dc7c",
+          "bytes": 16448
+        },
+        {
+          "name": "openphish-2026-01-24.txt",
+          "date": "2026-01-24",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/5d619654d04e8cf7cef197465d456ff35b982d8c/feed.txt",
+          "sha256": "88f1f520d9df93f40ecc5617959067af709d64e587345b238bc195d476628475",
+          "bytes": 11729
+        },
+        {
+          "name": "openphish-2026-01-29.txt",
+          "date": "2026-01-29",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/d0e626c86cd4fb54bb6d96291350aefc8eba4212/feed.txt",
+          "sha256": "42b839be779455639d229be6efe076b0fee6fc6202add66b9015ca4a35377caa",
+          "bytes": 13690
+        },
+        {
+          "name": "openphish-2026-02-03.txt",
+          "date": "2026-02-03",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/08184845625bc58e1dbb3dcce1df861e63e34680/feed.txt",
+          "sha256": "b3e7c7234d471fa55fcad35448e3142c70b5b3e53c91382cdea9ed69aa7cc371",
+          "bytes": 13108
+        },
+        {
+          "name": "openphish-2026-02-08.txt",
+          "date": "2026-02-08",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/b04e5f1a3a6f091a75b8f3f6c7f32825e4fb9313/feed.txt",
+          "sha256": "ac4b5deca0b405409ce10fa305f68d34eda346f88640d53d7f817356aa0ee395",
+          "bytes": 14045
+        },
+        {
+          "name": "openphish-2026-02-13.txt",
+          "date": "2026-02-13",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/09e756708f2da897d7066ec6160581004e748ba5/feed.txt",
+          "sha256": "3e3a4ea4e3eb23d3380cba6e0a19bd27db7049278a1ea31855442b057494154a",
+          "bytes": 15292
+        },
+        {
+          "name": "openphish-2026-02-18.txt",
+          "date": "2026-02-18",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/42caae7e87f76b82e788775cc688f0c98c3db3ab/feed.txt",
+          "sha256": "056b869706cd45cdf594187a96b86622dcb153e9bcaae539100a292eb6ba1b44",
+          "bytes": 14134
+        },
+        {
+          "name": "openphish-2026-02-23.txt",
+          "date": "2026-02-23",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/34ee5f0e90bea6e512b0e5ae864606980153f741/feed.txt",
+          "sha256": "1a8c04bf257c73bdcaf132f44f3aa504b0e7610c0541588cd1aa24a10a9cb41d",
+          "bytes": 14860
+        },
+        {
+          "name": "openphish-2026-03-01.txt",
+          "date": "2026-03-01",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/ccc424baf6bfbd1f94bac88c7387e2865693801b/feed.txt",
+          "sha256": "c276d9ae83d61f3014db8f737844958cc173abb5a68ccbd2fe100fdbf6968ae9",
+          "bytes": 18041
+        },
+        {
+          "name": "openphish-2026-03-06.txt",
+          "date": "2026-03-06",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/4ccc488ad261ba901e1b329b17d23399cd6c98c0/feed.txt",
+          "sha256": "3547a61501fc26d2965e113c3507bb0eb2449313f772ad739f81cbb57cbe2196",
+          "bytes": 13409
+        },
+        {
+          "name": "openphish-2026-03-11.txt",
+          "date": "2026-03-11",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/9b4bdb8937372cef9c92c484abfba77843da95b5/feed.txt",
+          "sha256": "73f4877f9166d823a418ca13d4f142db471a4284e328e4e9b9fd78fecb3645f1",
+          "bytes": 19571
+        },
+        {
+          "name": "openphish-2026-03-16.txt",
+          "date": "2026-03-16",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/04792cc5cd93a02a463a483de24a2e67c2e34a5f/feed.txt",
+          "sha256": "bd8e81db3b09d37e072747ca47d2c14f92cf8b2786d83ed8a653b0136d4d9394",
+          "bytes": 15786
+        },
+        {
+          "name": "openphish-2026-03-22.txt",
+          "date": "2026-03-22",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/9aead6ca7c84ca998bd775cac5569c2cdd83b410/feed.txt",
+          "sha256": "6104642b0e627c6dbacf0e94f6043ad39c1ef0fefce1b6d5545f722da8505be2",
+          "bytes": 16884
+        },
+        {
+          "name": "openphish-2026-03-27.txt",
+          "date": "2026-03-27",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/de4d72559c1b8e1c833047d6c4cb99ede9240bab/feed.txt",
+          "sha256": "7dec4db0cca9b5805548ce9bbbcad87ba257b4e073e554eb37bba2fdb02952a3",
+          "bytes": 17269
+        },
+        {
+          "name": "openphish-2026-04-01.txt",
+          "date": "2026-04-01",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/11d853f0cedfaeb94cb5eea8226b30dc924e9e7e/feed.txt",
+          "sha256": "d39ba52d73a05dbedcab905ab410ed607517ad37cce3ca3ac6ec38bc1a37d320",
+          "bytes": 16028
+        },
+        {
+          "name": "openphish-2026-04-06.txt",
+          "date": "2026-04-06",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/e957082414b646146003ea6093acc12a21da49b8/feed.txt",
+          "sha256": "906da441768c4b32c6675d0b1e037eafec55cf92b02476ca4762205c1f60da7b",
+          "bytes": 16886
+        },
+        {
+          "name": "openphish-2026-04-11.txt",
+          "date": "2026-04-11",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/28a1ea99860b7f6262ec84e8a2401e5c23153c7d/feed.txt",
+          "sha256": "9815a13e856db821b6798702390da1e26931fd2f6f029833d584c6254ae2a0e9",
+          "bytes": 15628
+        },
+        {
+          "name": "openphish-2026-04-16.txt",
+          "date": "2026-04-16",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/bf5f800931ef5d6899088f7a073a805e93cf083f/feed.txt",
+          "sha256": "a2d1e60194d4ddc81b72f521c66cd9a8ed9d227f42dbe5fda2e2f84479320d88",
+          "bytes": 16300
+        },
+        {
+          "name": "openphish-2026-04-22.txt",
+          "date": "2026-04-22",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/891a4c2a63ede2f2023e95204b94b50162e8ae32/feed.txt",
+          "sha256": "e53b374a7c9869f315e1cc3c9b73334163d0bc771a7f01d488539439728ad674",
+          "bytes": 18318
+        },
+        {
+          "name": "openphish-2026-04-27.txt",
+          "date": "2026-04-27",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/5f7fa305cac072decaa17f6ef836c1486574d2e8/feed.txt",
+          "sha256": "9dc505bb4830edf3861b419c55d127f208dabee3b76013acd2aab3247e0333d4",
+          "bytes": 16807
+        },
+        {
+          "name": "openphish-2026-05-02.txt",
+          "date": "2026-05-02",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/61320d603806cb48e8a2c44e083252270e1d3a46/feed.txt",
+          "sha256": "4b05aef3d10de6c86883c83314039bc077f9fbabd3a98cf8a5c8c1bccafb4044",
+          "bytes": 16478
+        },
+        {
+          "name": "openphish-2026-05-07.txt",
+          "date": "2026-05-07",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/bc8cdfc08fc9d51901d051e627ec95b50fd905f0/feed.txt",
+          "sha256": "ad1443ee5f73379b6369de1a079907d35889c83d9a5207d4b8f08b941b0906f0",
+          "bytes": 17537
+        },
+        {
+          "name": "openphish-2026-05-12.txt",
+          "date": "2026-05-12",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/484a86280fe4a98962ae6d36f587465df34adbed/feed.txt",
+          "sha256": "a039ad1d6eef4dc7fa4a3471c692b3a0269e32a1465abfa9a772073e89f7309c",
+          "bytes": 17288
+        },
+        {
+          "name": "openphish-2026-05-17.txt",
+          "date": "2026-05-17",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/0d5ad2ae902242d45ccfb02dbfe7bc715e087818/feed.txt",
+          "sha256": "f5fc9d2a7b07fed38777a124d224408c368eec1c4ff057a95c7dc211ffe836e4",
+          "bytes": 19859
+        },
+        {
+          "name": "openphish-2026-05-22.txt",
+          "date": "2026-05-22",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/b446fc387cfd2e0a9b3f66595baa463e45dba0ad/feed.txt",
+          "sha256": "ddbacff24bec8bbad5552117cc0d6c581b47a81e7ceaa97e396d4cac587f9c86",
+          "bytes": 12498
+        },
+        {
+          "name": "openphish-2026-05-27.txt",
+          "date": "2026-05-27",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/a368bf54748d277d92cd08a333668d066abe86c9/feed.txt",
+          "sha256": "9a9961717d77a9b6f2134d4b9e40e1f1619af62aaa8d17400040f946ea7212c1",
+          "bytes": 13840
+        },
+        {
+          "name": "openphish-2026-06-01.txt",
+          "date": "2026-06-01",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/50feef15ffb2370f56fb9d30a8f01dfcb5fa981d/feed.txt",
+          "sha256": "46e10726e9e842fcf633d7c92a95bf35600032ec71d19efd23767c42cb08cb8a",
+          "bytes": 14851
+        },
+        {
+          "name": "openphish-2026-06-06.txt",
+          "date": "2026-06-06",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/ad7457adcc2a8f0c5967f915d2e27a6e552b00e3/feed.txt",
+          "sha256": "a5f2e98613689a7489ad8007e8aad63d1c889a9455cd30179f156332e81b4bcd",
+          "bytes": 17362
+        },
+        {
+          "name": "openphish-2026-06-11.txt",
+          "date": "2026-06-11",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/4b13cf32cd720979e387984e783e1de07307aace/feed.txt",
+          "sha256": "e7b25fd01956f5e360ba981f0cd9ba2acd74d63239e52be3d41864a244a34f5d",
+          "bytes": 14472
+        },
+        {
+          "name": "openphish-2026-06-17.txt",
+          "date": "2026-06-17",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/f76ee3cd35f1cf529173f2612c137b962e1688e3/feed.txt",
+          "sha256": "abe284fabd1d6adc9ae1b0004e0ee37d66ac6059be747c93bb67ab5c086901a4",
+          "bytes": 20138
+        },
+        {
+          "name": "openphish-2026-06-22.txt",
+          "date": "2026-06-22",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/89a54279f43284fc1612fb0f3d84c209894ca570/feed.txt",
+          "sha256": "082699ab5808da9286773e0bc6420e4e13a4eb5d2bb032bb4e68cd30c3961a10",
+          "bytes": 14869
+        },
+        {
+          "name": "openphish-2026-06-27.txt",
+          "date": "2026-06-27",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/b9539f959b85b962f0cebb6794914ad2c2216e45/feed.txt",
+          "sha256": "95074d9a9aca38e7d342f1a0bbc9e2e7a2d1241177ee8993c4bf032e7a916211",
+          "bytes": 20285
+        },
+        {
+          "name": "openphish-2026-07-02.txt",
+          "date": "2026-07-02",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/58e380ddc453b0aea1bf6b71b1a06ef7bb861bcb/feed.txt",
+          "sha256": "f622b128422f1dc235189632208dff6480ebe3aa46222fec56044d32c028d74e",
+          "bytes": 14811
+        },
+        {
+          "name": "openphish-2026-07-07.txt",
+          "date": "2026-07-07",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/6dcfc45d81c73386c7942d2455649623994eafa0/feed.txt",
+          "sha256": "7b173a2865fd67e550a84d18469a5da4519557bbb43366718154feb164d20711",
+          "bytes": 16295
+        },
+        {
+          "name": "openphish-2026-07-13.txt",
+          "date": "2026-07-13",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/d78668814f204ca95e561747c636e36ac2ab87e9/feed.txt",
+          "sha256": "a0bba07ff30331e3e725943c3af1b7d3e8481b8c50e72b50368cc6b833e319bb",
+          "bytes": 15689
+        },
+        {
+          "name": "openphish-2026-07-18.txt",
+          "date": "2026-07-18",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/145efe8bb34142d18f4679c37d0630cf5f199fd0/feed.txt",
+          "sha256": "6b01ab7fe22a01316c1dada382d7d57072369f6f9f805da2022960f172eebb19",
+          "bytes": 16013
+        },
+        {
+          "name": "openphish-2026-07-23.txt",
+          "date": "2026-07-23",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/bef8df13bbaa23745b82c2407e5630526978b3bc/feed.txt",
+          "sha256": "d1432bce9f54708bde14c7dc6ae2f3efe0ddf8259eba009c70c0e2a3df9a941d",
+          "bytes": 13793
+        },
+        {
+          "name": "openphish-2026-07-28.txt",
+          "date": "2026-07-28",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/9913aeadf9c418e4d5598fd8749f66e0bb7236a0/feed.txt",
+          "sha256": "c0cf9d58cf0fc39812bf7b140c8bdc5ffff4e6993ca18df1585d7c27ae840ca9",
+          "bytes": 14696
+        },
+        {
+          "name": "openphish-2026-08-02.txt",
+          "date": "2026-08-02",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/ec485c9578ae8f45769e10491fb2cae71c8f9f31/feed.txt",
+          "sha256": "d177d0f4f152edb145a8ea55daf7cd63d6cee91ac77d31f9e994faacb7db022e",
+          "bytes": 13431
+        },
+        {
+          "name": "openphish-2026-08-07.txt",
+          "date": "2026-08-07",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/7cda5936feefc0b0f8146ec46e6661ba46c1409e/feed.txt",
+          "sha256": "42b53b76d7ab7b636941230af574cbc3b1347d2d805dde7de8bc4a45e99bd08c",
+          "bytes": 14518
+        },
+        {
+          "name": "openphish-2026-08-13.txt",
+          "date": "2026-08-13",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/ce436fcae9d6fdf778db1534797242b90e356a71/feed.txt",
+          "sha256": "9c79aa79496fbaca2d1b6ce0bf0fd30c520367f6affe91580e504fa1a77a5fa3",
+          "bytes": 15255
+        },
+        {
+          "name": "openphish-2026-08-18.txt",
+          "date": "2026-08-18",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/049de7a39c09fa3f9f31f2d93a74259b98d4ac11/feed.txt",
+          "sha256": "a04b191008e14930d713c17082350c12ed6f0e65ed320f7c2d07044d1a7a1c43",
+          "bytes": 16233
+        },
+        {
+          "name": "openphish-2026-08-23.txt",
+          "date": "2026-08-23",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/2ea4e4adf05cb988e9101e21e8f88c58cbc0e657/feed.txt",
+          "sha256": "4cda47ef446455adc4e4d693a489a92828a03eeff47077220241a9bb497529e8",
+          "bytes": 17143
+        },
+        {
+          "name": "openphish-2026-08-28.txt",
+          "date": "2026-08-28",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/775d9ae2d8cfeec7d65855f2c32c58459d70f9d2/feed.txt",
+          "sha256": "2e2f9547954abcdbbe433199e30527e1e15fc8c52ad23bb33148e77593822fd3",
+          "bytes": 12584
+        },
+        {
+          "name": "openphish-2026-09-02.txt",
+          "date": "2026-09-02",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/d24fd47b4e5231c9daac4703c10dd6381fd9f4d4/feed.txt",
+          "sha256": "0b9228dfd3fd9c31ed191e9908249d91abe83dfa55528160227f3c930522ff02",
+          "bytes": 14149
+        },
+        {
+          "name": "openphish-2026-09-08.txt",
+          "date": "2026-09-08",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/0ba365f53beea528c5df21aaf54f5d520b17c12e/feed.txt",
+          "sha256": "0cc5469eb159538f0f1e83d65d981333fe665fe200e09d72d6e6b71f8bde093e",
+          "bytes": 14964
+        },
+        {
+          "name": "openphish-2026-09-13.txt",
+          "date": "2026-09-13",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/fff153379fe03ed321c8e572b789bac79529e7e9/feed.txt",
+          "sha256": "91837f08cfba39bc484197448ceff2b3d06e4ab19f32a3902ed27863a397e70d",
+          "bytes": 16078
+        },
+        {
+          "name": "openphish-2026-09-18.txt",
+          "date": "2026-09-18",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/581b95a0056f6197b25fc64aedadbf7cd7daba62/feed.txt",
+          "sha256": "5752a5b7a8ecdedb438738fe7f9d71d27f00fde7f706ea518cac7a7eda3a12d8",
+          "bytes": 15365
+        },
+        {
+          "name": "openphish-2026-09-23.txt",
+          "date": "2026-09-23",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/acfa0c96e33ea72053ebe4a60d72ea77d73fadbe/feed.txt",
+          "sha256": "bb74dd4214354cb8b70a38f7a0cf3c08f10d6c058b28274a076347113569b9b2",
+          "bytes": 15654
+        },
+        {
+          "name": "openphish-2026-09-28.txt",
+          "date": "2026-09-28",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/5d6a0ac1d404ede71408e1e647cd07eced35956a/feed.txt",
+          "sha256": "d7e1dd75945137844b6717e13826640e95437872f907848c17235189f55bf9f3",
+          "bytes": 13615
+        },
+        {
+          "name": "openphish-2026-10-04.txt",
+          "date": "2026-10-04",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/6d3976365da8068bab24077c00e8760cbf49ece8/feed.txt",
+          "sha256": "15ce676d5e2b2ad96cc040b0ea00b6cfb47ffd90f80571f5b23ff9601b511a41",
+          "bytes": 14079
+        },
+        {
+          "name": "openphish-2026-10-09.txt",
+          "date": "2026-10-09",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/25670b1e95b3c8bf512278204c7a42f17c159f1b/feed.txt",
+          "sha256": "5cb18fcfb1609e9ba4c20fde623792ceeb6969d41bec65045ffae3df423dafe3",
+          "bytes": 15252
+        },
+        {
+          "name": "openphish-2026-10-14.txt",
+          "date": "2026-10-14",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/4d7aa3cc8b667ec770bbf3daae412c9e6662efb2/feed.txt",
+          "sha256": "8a9b364423b9e3ba09955cfcba02a79b9d3bf5c98a76f7568414b2e7d57cbfb1",
+          "bytes": 14610
+        },
+        {
+          "name": "openphish-2026-10-20.txt",
+          "date": "2026-10-20",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/b3c7177d42d65d3d36a7ec20bc69c742a8b21b97/feed.txt",
+          "sha256": "ed5d9bfbadfb27f4b135c58aae535b4fffdbee68cad4c2dafba9a36aa6b66d60",
+          "bytes": 15389
+        },
+        {
+          "name": "openphish-2026-10-25.txt",
+          "date": "2026-10-25",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/f2acca12fc7d0785f137013d90d316fbe78b742f/feed.txt",
+          "sha256": "292d9656f035aba6ce922f6f8638ca2f12905810dc2ed20697c548841331b52f",
+          "bytes": 17093
+        },
+        {
+          "name": "openphish-2026-10-30.txt",
+          "date": "2026-10-30",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/e4f2464e8b9412b333063c9fb1d9d55af48f626b/feed.txt",
+          "sha256": "63d56ab11cbe8eb8d7c7f2c01ac3066a28e7257dfa07cf5706272af78dea14bd",
+          "bytes": 15100
+        },
+        {
+          "name": "openphish-2026-11-04.txt",
+          "date": "2026-11-04",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/a8ec5c9c98a8281531325efb598610cebeacecd2/feed.txt",
+          "sha256": "8735613aaae43f62c9f962fbe76cb08868f06a556d59f58adb1b5b95c77fbdce",
+          "bytes": 16758
+        },
+        {
+          "name": "openphish-2026-11-10.txt",
+          "date": "2026-11-10",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/6130f28bcdb061e7204b30eadfcf784ba986a018/feed.txt",
+          "sha256": "034f95331181a803009a83a6729be32d9a7da7ea2208e6eefb7d47b021084e83",
+          "bytes": 17597
+        },
+        {
+          "name": "openphish-2026-11-15.txt",
+          "date": "2026-11-15",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/41e2287e95e4fe0bf817b0f30714869f6682fc4c/feed.txt",
+          "sha256": "65b586eb738f220c118406c3ec09823c5f6d07c937ab3aeee6de4ba88baf20d7",
+          "bytes": 16297
+        },
+        {
+          "name": "openphish-2026-11-20.txt",
+          "date": "2026-11-20",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/51308df6a1d7bf4f62af7615613a4b886cdddb57/feed.txt",
+          "sha256": "0c18fc3abf608de1853aeafa98400040633d94a2e912653e4e14921550ecb68e",
+          "bytes": 17809
+        },
+        {
+          "name": "openphish-2026-11-25.txt",
+          "date": "2026-11-25",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/9b424bbaa12034b601183942d95b1192cc93758b/feed.txt",
+          "sha256": "7b9f2c1b537b690fdf3ad4a6151650b118a7ed2798b6462fc608504ea662958d",
+          "bytes": 15885
+        },
+        {
+          "name": "openphish-2026-11-30.txt",
+          "date": "2026-11-30",
+          "url": "https://raw.githubusercontent.com/openphish/public_feed/b886b445a1b90ed789ef6521bb9d9a6d43aa3c33/feed.txt",
+          "sha256": "495cd03a3a70e50d3728079634eac24dc2d3e26340db5b2d96d61d046de5ab89",
+          "bytes": 16164
         }
       ]
     }

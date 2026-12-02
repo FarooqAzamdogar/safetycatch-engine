@@ -77,9 +77,11 @@ if (split === 'holdout') {
   add('ClickFix Command Catalog (vendor reports) vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-catalog'), ...benign]);
   add('ClickGrab ClickFix clipboard payloads after 2026-02 vs NL2Bash + tldr (test split)', 'command', [...take('clickgrab'), ...benign]);
   add('Legitimate paste-to-install commands (benign, hand-collected)', 'command', legitInstallers());
+  add('OpenPhish feed 2026 (phishing) vs SpamAssassin ham links + Tranco (test split)', 'url', [...take('openphish'), ...take('spamassassin-ham', undefined, 'test'), ...take('tranco', undefined, 'test')]);
 } else {
 add('PhiUSIIL (phishing vs legitimate URLs)', 'url', take('phiusiil'));
 add('Tranco top 100k home pages (benign)', 'url', take('tranco'));
+add('SpamAssassin ham e-mail links (benign)', 'url', take('spamassassin-ham'));
 add('UCI SMS Spam Collection (spam vs ham)', 'message', take('uci-sms'));
 add('Mishra & Soni (smishing vs ham)', 'message', take('mishra-soni', (s) => s.slice !== 'spam'));
 add('Mishra & Soni (spam only)', 'message', take('mishra-soni', (s) => s.slice === 'spam'));

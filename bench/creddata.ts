@@ -8,6 +8,7 @@
 //                                           commit, then, for every repository in its
 //                                           snapshot, the labelled files at the pinned commit
 //   node bench/creddata.ts [--json <file>]  scan every line once and report
+//   ... --missed <n>                        tuning aid, dev half only: also print every n-th missed credential line
 //   ... --samples <n>                       tuning aid, dev half only: also print every n-th
 //                                           false-alarm line (a line not labelled as a credential)
 //
@@ -246,8 +247,10 @@ interface Location {
   hit: boolean;
 }
 
-async function report(jsonFile: string | undefined, sampleEvery: number): Promise<void> {
+async function report(jsonFile: string | undefined, sampleEvery: number, missedEvery: number): Promise<void> {
   const samples: string[] = [];
+  const missed: string[] = [];
+  let misses = 0;
   let falseAlarms = 0;
   const revision = pinnedRevision();
   const repos = await readCredData(revision);
@@ -338,7 +341,10 @@ async function report(jsonFile: string | undefined, sampleEvery: number): Promis
           if (!loc.truth) continue;
           tally.positives++;
           if (loc.hit) tally.tp++;
-          else tally.fn++;
+          else {
+            tally.fn++;
+            if (missedEvery > 0 && splitOf(repo.id) === 'dev' && misses++ % missedEvery === 0) missed.push(`[${[...loc.categories].join(',')}] ${(lines[loc.start - 1] ?? '').trim().slice(0, 170)}`);
+          }
           for (const c of loc.categories) {
             let k = byCategory.get(c);
             if (!k) byCategory.set(c, (k = { positives: 0, detected: 0 }));
@@ -394,6 +400,7 @@ async function report(jsonFile: string | undefined, sampleEvery: number): Promis
   const machine = `${os.cpus()[0]?.model.trim()}, Node ${process.version}`;
   out.push('', `${all.lines} lines in ${(all.scanMs / 1000).toFixed(0)} s of scanning. Machine: ${machine}.`);
   console.log(out.join('\n'));
+  if (missed.length > 0) console.log(`\n#### Dev half: sampled missed credentials (categories, first line)\n${missed.join('\n')}`);
   if (samples.length > 0) console.log(`\n#### Dev half: sampled false alarms (rule, F = labelled not a credential, line)\n${samples.join('\n')}`);
   if (jsonFile) {
     writeFileSync(
@@ -403,6 +410,6 @@ async function report(jsonFile: string | undefined, sampleEvery: number): Promis
   }
 }
 
-const { values, positionals } = parseArgs({ options: { json: { type: 'string' }, only: { type: 'string' }, samples: { type: 'string' } }, allowPositionals: true });
+const { values, positionals } = parseArgs({ options: { json: { type: 'string' }, only: { type: 'string' }, samples: { type: 'string' }, missed: { type: 'string' } }, allowPositionals: true });
 if (positionals[0] === 'fetch') await fetchData(values.only);
-else await report(values.json, Number(values.samples ?? 0));
+else await report(values.json, Number(values.samples ?? 0), Number(values.missed ?? 0));

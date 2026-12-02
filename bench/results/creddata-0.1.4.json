@@ -1,0 +1,408 @@
+{
+  "dataset": "CredData",
+  "revision": "79d882f1f5a2b96d8fcef7bdce235f0957d241a0",
+  "engine": "0.1.4",
+  "date": "2026-12-02T20:36:35.818Z",
+  "machine": "Intel(R) Core(TM) i5-8365U CPU @ 1.60GHz, Node v24.14.0",
+  "coverage": {
+    "repos": 337,
+    "withLabels": 337,
+    "fetched": 337,
+    "labelledFiles": 11030,
+    "filesRead": 11030,
+    "rows": 68100,
+    "rowsCovered": 68100,
+    "rowsPastEndOfFile": 0
+  },
+  "summary": {
+    "All fetched repositories": {
+      "repos": 337,
+      "files": 11030,
+      "lines": 16974491,
+      "positives": 15284,
+      "tp": 8848,
+      "fn": 6436,
+      "fp": 1575,
+      "fpLabelledFalse": 1281,
+      "fpUnlabelled": 294,
+      "truncatedLines": 16,
+      "scanMs": 377171.1045000027,
+      "negatives": 16959207,
+      "tn": 16957632,
+      "precision": [
+        0.8488918737407656,
+        0.8418874913819497,
+        0.8556391690403203
+      ],
+      "recall": [
+        0.5789060455378173,
+        0.5710595314268906,
+        0.5867129038919056
+      ],
+      "fpr": 0.00009286990836305023,
+      "f1": 0.6883728167425215,
+      "usPerLine": 22.21987713799505
+    },
+    "Test half (repository id hash odd)": {
+      "repos": 169,
+      "files": 5280,
+      "lines": 2228525,
+      "positives": 4803,
+      "tp": 1983,
+      "fn": 2820,
+      "fp": 730,
+      "fpLabelledFalse": 620,
+      "fpUnlabelled": 110,
+      "truncatedLines": 5,
+      "scanMs": 59830.64840000105,
+      "negatives": 2223722,
+      "tn": 2222992,
+      "precision": [
+        0.730925175082934,
+        0.7139192588916606,
+        0.747278037262815
+      ],
+      "recall": [
+        0.41286695815115554,
+        0.39901769402011333,
+        0.42685549472819084
+      ],
+      "fpr": 0.00032827844487755216,
+      "f1": 0.5276742948376796,
+      "usPerLine": 26.847645146453846
+    },
+    "Dev half (repository id hash even)": {
+      "repos": 168,
+      "files": 5750,
+      "lines": 14745966,
+      "positives": 10481,
+      "tp": 6865,
+      "fn": 3616,
+      "fp": 845,
+      "fpLabelledFalse": 661,
+      "fpUnlabelled": 184,
+      "truncatedLines": 11,
+      "scanMs": 317340.45610000164,
+      "negatives": 14735485,
+      "tn": 14734640,
+      "precision": [
+        0.8904020752269779,
+        0.883233619839544,
+        0.8971816793286421
+      ],
+      "recall": [
+        0.6549947524091213,
+        0.6458385086068902,
+        0.6640374174156832
+      ],
+      "fpr": 0.00005734456653445747,
+      "f1": 0.7547688417349239,
+      "usPerLine": 21.520492865642144
+    }
+  },
+  "keyHeaderNextToTrue": 2,
+  "categories": {
+    "Key": {
+      "positives": 4311,
+      "detected": 3892
+    },
+    "Password": {
+      "positives": 2737,
+      "detected": 1023
+    },
+    "UUID": {
+      "positives": 2441,
+      "detected": 209
+    },
+    "Secret": {
+      "positives": 1593,
+      "detected": 1318
+    },
+    "Auth": {
+      "positives": 1249,
+      "detected": 745
+    },
+    "PEM Private Key": {
+      "positives": 1193,
+      "detected": 1193
+    },
+    "Token": {
+      "positives": 1134,
+      "detected": 546
+    },
+    "Basic Authorization": {
+      "positives": 692,
+      "detected": 580
+    },
+    "Bearer Authorization": {
+      "positives": 289,
+      "detected": 181
+    },
+    "API": {
+      "positives": 253,
+      "detected": 91
+    },
+    "URL Credentials": {
+      "positives": 224,
+      "detected": 42
+    },
+    "AWS Client ID": {
+      "positives": 213,
+      "detected": 159
+    },
+    "JSON Web Token": {
+      "positives": 181,
+      "detected": 178
+    },
+    "Nonce": {
+      "positives": 177,
+      "detected": 4
+    },
+    "NTLM Token": {
+      "positives": 126,
+      "detected": 0
+    },
+    "Credential": {
+      "positives": 96,
+      "detected": 63
+    },
+    "Salt": {
+      "positives": 90,
+      "detected": 6
+    },
+    "AWS S3 Bucket": {
+      "positives": 86,
+      "detected": 57
+    },
+    "JWK": {
+      "positives": 79,
+      "detected": 0
+    },
+    "Dropbox App secret": {
+      "positives": 74,
+      "detected": 26
+    },
+    "PASERK Keys": {
+      "positives": 72,
+      "detected": 0
+    },
+    "OTP / 2FA Secret": {
+      "positives": 64,
+      "detected": 42
+    },
+    "PASETO Token": {
+      "positives": 63,
+      "detected": 0
+    },
+    "NKEY Seed": {
+      "positives": 60,
+      "detected": 1
+    },
+    "Tencent WeChat API App ID": {
+      "positives": 46,
+      "detected": 0
+    },
+    "SQL Password": {
+      "positives": 44,
+      "detected": 3
+    },
+    "BASE64 Private Key": {
+      "positives": 39,
+      "detected": 25
+    },
+    "Firebase Domain": {
+      "positives": 39,
+      "detected": 0
+    },
+    "AWS Multi": {
+      "positives": 34,
+      "detected": 34
+    },
+    "CMD Password": {
+      "positives": 33,
+      "detected": 2
+    },
+    "Twilio Credentials": {
+      "positives": 30,
+      "detected": 0
+    },
+    "Azure Access Token": {
+      "positives": 23,
+      "detected": 23
+    },
+    "CURL Options": {
+      "positives": 17,
+      "detected": 0
+    },
+    "Slack Token": {
+      "positives": 15,
+      "detected": 14
+    },
+    "CMD ConvertTo-SecureString": {
+      "positives": 13,
+      "detected": 0
+    },
+    "BASE64 encoded PEM Private Key": {
+      "positives": 12,
+      "detected": 5
+    },
+    "Google API Key": {
+      "positives": 12,
+      "detected": 12
+    },
+    "WunderGraph API Key": {
+      "positives": 11,
+      "detected": 9
+    },
+    "Google Multi": {
+      "positives": 11,
+      "detected": 9
+    },
+    "PuTTY Private Key": {
+      "positives": 9,
+      "detected": 0
+    },
+    "MailGun API Key": {
+      "positives": 8,
+      "detected": 0
+    },
+    "Grafana Provisioned API Key": {
+      "positives": 7,
+      "detected": 4
+    },
+    "CURL User Password": {
+      "positives": 7,
+      "detected": 0
+    },
+    "Akamai Credentials": {
+      "positives": 6,
+      "detected": 0
+    },
+    "CMD Token": {
+      "positives": 6,
+      "detected": 0
+    },
+    "Salesforce Credentials": {
+      "positives": 6,
+      "detected": 1
+    },
+    "Grafana Service Account Token": {
+      "positives": 3,
+      "detected": 1
+    },
+    "PostHog Credentials": {
+      "positives": 3,
+      "detected": 1
+    },
+    "Google OAuth Access Token": {
+      "positives": 3,
+      "detected": 3
+    },
+    "Product Activation Key": {
+      "positives": 3,
+      "detected": 3
+    },
+    "Stripe Credentials": {
+      "positives": 2,
+      "detected": 0
+    },
+    "Perplexity API Key": {
+      "positives": 2,
+      "detected": 2
+    },
+    "Docker Swarm Token": {
+      "positives": 2,
+      "detected": 0
+    },
+    "Github Classic Token": {
+      "positives": 1,
+      "detected": 1
+    },
+    "Anthropic API Key": {
+      "positives": 1,
+      "detected": 1
+    },
+    "Twilio Multi": {
+      "positives": 1,
+      "detected": 1
+    },
+    "Alibaba Access Key ID": {
+      "positives": 1,
+      "detected": 0
+    },
+    "Alibaba Multi": {
+      "positives": 1,
+      "detected": 1
+    },
+    "Google OAuth Refresh Token": {
+      "positives": 1,
+      "detected": 1
+    },
+    "CMD Secret": {
+      "positives": 1,
+      "detected": 0
+    },
+    "Postman Credentials": {
+      "positives": 1,
+      "detected": 1
+    }
+  },
+  "rules": {
+    "secret.generic-key": {
+      "tp": 5026,
+      "fp": 118
+    },
+    "secret.password-assignment": {
+      "tp": 1443,
+      "fp": 1239
+    },
+    "secret.private-key": {
+      "tp": 1193,
+      "fp": 90
+    },
+    "secret.bearer-token": {
+      "tp": 766,
+      "fp": 3
+    },
+    "secret.aws-access-key": {
+      "tp": 158,
+      "fp": 19
+    },
+    "secret.jwt": {
+      "tp": 156,
+      "fp": 2
+    },
+    "secret.connection-string": {
+      "tp": 42,
+      "fp": 103
+    },
+    "secret.google-api-key": {
+      "tp": 12,
+      "fp": 0
+    },
+    "secret.slack-token": {
+      "tp": 11,
+      "fp": 1
+    },
+    "secret.aws-secret-key": {
+      "tp": 4,
+      "fp": 0
+    },
+    "secret.google-oauth": {
+      "tp": 3,
+      "fp": 0
+    },
+    "secret.azure-storage-key": {
+      "tp": 2,
+      "fp": 0
+    },
+    "secret.github-token": {
+      "tp": 1,
+      "fp": 0
+    },
+    "secret.anthropic-key": {
+      "tp": 1,
+      "fp": 0
+    }
+  }
+}

@@ -5,6 +5,7 @@
 // fixed dev/test split. All decoding happens in memory; nothing here writes the
 // data anywhere.
 
+import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { registrableDomain } from '../src/index.ts';
 import { type Dataset, readDecoded, readManifest, sha256, unzip } from './data.ts';
@@ -94,6 +95,27 @@ function phiusiil(ds: Dataset): Sample[] {
     if (!url || (lab !== '0' && lab !== '1')) continue;
     // Inverted labels in this dataset: 1 = legitimate, 0 = phishing.
     out.push({ dataset: ds.name, domain: 'url', label: lab === '0' ? 1 : 0, text: url, split: splitOf(registrableDomain(url) ?? url) });
+  }
+  return dedupe(out);
+}
+
+/** Links inside legitimate e-mail: the ham folders of the SpamAssassin public corpus. */
+function spamassassinHam(ds: Dataset): Sample[] {
+  const out: Sample[] = [];
+  for (const f of ds.files) {
+    // tar reads the bzip2 archive from stdin and writes every message to stdout.
+    const tar = spawnSync('tar', ['-xjOf', '-'], { input: readDecoded(f), maxBuffer: 1 << 28 });
+    if (tar.status !== 0) throw new Error(`tar could not read ${f.name} (a tar with bzip2 support is needed): ${String(tar.stderr).slice(0, 200)}`);
+    // Undo quoted-printable line folding and "=3D", then take http(s) links as written.
+    const text = tar.stdout.toString('latin1').replace(/=\r?\n/g, '').replace(/=3D/gi, '=').replace(/&amp;/g, '&');
+    for (const m of text.matchAll(/https?:\/\/[^\s"'<>()[\]{}\^`|]{4,2000}/gi)) {
+      let url = m[0];
+      let end = url.length;
+      while (end > 0 && '.,;:!?*='.includes(url[end - 1] as string)) end--;
+      url = url.slice(0, end);
+      const domain = registrableDomain(url);
+      if (domain) out.push({ dataset: ds.name, domain: 'url', label: 0, text: url, split: splitOf(domain) });
+    }
   }
   return dedupe(out);
 }
@@ -330,10 +352,24 @@ export function legitInstallers(): Sample[] {
   return doc.commands.map((c) => ({ dataset: 'legit-installers', domain: 'command' as const, label: 0 as const, text: c.command, split: 'holdout' as const }));
 }
 
+/** Phishing links from the OpenPhish community feed. */
+function openphish(ds: Dataset): Sample[] {
+  const out: Sample[] = [];
+  for (const f of ds.files) {
+    for (const line of readDecoded(f).toString('utf8').split(/\r?\n/)) {
+      const url = line.trim();
+      if (/^https?:[/][/]/i.test(url) && url.length <= 2000) out.push({ dataset: ds.name, domain: 'url', label: 1, text: url, split: 'holdout' });
+    }
+  }
+  return dedupe(out);
+}
+
 /** Key for dropping payloads that already occur in another set. */
 export const nearKey = (s: string): string => normal(s);
 
 const LOADERS: Record<string, (ds: Dataset) => Sample[]> = {
+  'spamassassin-ham': spamassassinHam,
+  openphish,
   'clickfix-observer': clickfixObserver,
   'clickfix-catalog': clickfixCatalog,
   phiusiil,

@@ -119,6 +119,8 @@ export const BRANDS: readonly Brand[] = [
     ccTldVariants: true,
     officialTenants: ['google.github.io'],
     keywords: ['google', 'gmail', 'youtube', 'googledrive', 'googledocs'],
+    // "enigmail", "checkingmail": a word ending in g before "mail".
+    boundaryKeywords: ['gmail'],
     category: 'tech',
   },
   {
@@ -144,6 +146,8 @@ export const BRANDS: readonly Brand[] = [
       'amazon.com.tr', 'amazon.ae', 'amazon.sa', 'amazon.sg', 'amazon.eg', 'amazon.com.be', 'a.co', 'amzn.to',
       'amzn.com', 'primevideo.com', 'audible.com', 'media-amazon.com', 'ssl-images-amazon.com',
       'amazontrust.com', 'awsstatic.com', 'amazonaws.com', 'amazon-adsystem.com', 'amazon.jobs', 'aboutamazon.com', 'amazonvideo.com', 'amazoncognito.com', 'awsapps.com', 'amazon.science',
+      // Registrant "Amazon Technologies, Inc." in the registrar's public RDAP record (MarkMonitor, read 2026-12-03).
+      'images-amazon.com', 'a2z.com',
     ],
     brandTlds: ['amazon', 'aws'],
     ccTldVariants: true,
@@ -396,8 +400,8 @@ export const BRANDS: readonly Brand[] = [
   { id: 'chase', name: 'Chase', domains: ['chase.com', 'jpmorganchase.com', 'jpmorgan.com'], tokens: ['chase'], keywords: ['jpmorgan'], category: 'bank', region: 'us' },
   { id: 'bankofamerica', name: 'Bank of America', domains: ['bankofamerica.com', 'bofa.com'], keywords: ['bankofamerica'], tokens: ['bofa'], category: 'bank', region: 'us' },
   { id: 'wellsfargo', name: 'Wells Fargo', domains: ['wellsfargo.com', 'wf.com'], keywords: ['wellsfargo'], category: 'bank', region: 'us' },
-  { id: 'citi', name: 'Citi', domains: ['citi.com', 'citibank.com', 'citigroup.com'], keywords: ['citibank'], tokens: ['citi'], category: 'bank', region: 'us' },
-  { id: 'capitalone', name: 'Capital One', domains: ['capitalone.com'], keywords: ['capitalone'], category: 'bank', region: 'us' },
+  { id: 'citi', name: 'Citi', domains: ['citi.com', 'citibank.com', 'citigroup.com', 'citibankonline.com' /* registrant "CitiBank, N.A.", registrar RDAP (CSC), read 2026-12-03 */], keywords: ['citibank'], tokens: ['citi'], category: 'bank', region: 'us' },
+  { id: 'capitalone', name: 'Capital One', domains: ['capitalone.com', 'capitaloneshopping.com' /* registrant "Capital One Services, LLC", registrar RDAP, read 2026-12-03 */], keywords: ['capitalone'], category: 'bank', region: 'us' },
   { id: 'amex', name: 'American Express', domains: ['americanexpress.com', 'aexp.com'], keywords: ['americanexpress'], tokens: ['amex'], category: 'bank' },
   { id: 'barclays', name: 'Barclays', domains: ['barclays.co.uk', 'barclays.com', 'barclaycard.co.uk'], brandTlds: ['barclays', 'barclaycard'], keywords: ['barclays', 'barclaycard'], category: 'bank', region: 'gb' },
   { id: 'hsbc', name: 'HSBC', domains: ['hsbc.co.uk', 'hsbc.com', 'hsbc.com.hk'], brandTlds: ['hsbc'], ccTldVariants: true, keywords: [], tokens: ['hsbc'], category: 'bank' },
@@ -459,6 +463,10 @@ export const BRANDS: readonly Brand[] = [
  * them with a source.
  */
 export const UNVERIFIED_BRAND_DOMAINS: Readonly<Record<string, readonly string[]>> = {
+  // Registrant hidden in RDAP on 2026-12-03 and no vendor list found: left out until there is a source.
+  google: ['google.org'],
+  santander: ['santanderbank.com'],
+  adobe: ['adobedtm.com', 'behance.net'],
   sbi: ['sbi.bank.in'],
   hdfc: ['hdfc.bank.in'],
   icici: ['icici.bank.in'],

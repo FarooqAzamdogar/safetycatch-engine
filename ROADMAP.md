@@ -38,13 +38,14 @@ See README "Limitations" and the `known` entries in `test/corpus.ts`.
 
 ## From the benchmarks (see BENCHMARKS.md)
 
-Done in 0.1.3 (2026-12-03): PhreshPhish and CredData run by script; stricter `secret.password-assignment` and `secret.connection-string`; `url.executable-path` and unknown-brand-domain false alarms; official Google and Microsoft domains with sources; translations of the 0.1.2 message rule.
+Done in 0.1.3 and 0.1.4 (2026-12-03): PhreshPhish and CredData by script; stricter password and connection-string rules; official Google, Microsoft, Amazon, Citi and Capital One domains with sources; e-mail address and link inside a link; `secret.generic-key`; held-out ClickFix payloads (931), 2026 phishing links and legitimate e-mail links; a first set of legitimate install commands.
 
 Open:
 
-- New link rules for an e-mail address inside a link (fragment, query, end of path) and a full link inside the path. PhreshPhish train split: fragment 0 benign / 763 phishing, query 0 / 510, path 13 / 55, link in path 0 / 11. Needs a benign source with newsletter, unsubscribe and sign-in links first (`login_hint=` and similar are normal), then a fresh held-out run.
-- Entropy-based detection of unformatted keys and tokens (CredData "Key" 4%, "Token" 16%, "Secret" 18% found).
-- More official domains, one source each: `images-amazon.com` and other Amazon and Adobe infrastructure, `google.org`, `santanderbank.com`, `citibankonline.com`, `capitaloneshopping.com`.
-- Collect a held-out ClickFix slice after 2026-02 (ClickGrab, URLhaus) and a labelled set of legitimate paste-to-install one-liners; six held-out payloads are too few.
+- **Legitimate installers:** 19 of 60 honest install commands are flagged. Decide how a paste guard should treat `curl … | sh` from a well-known installer host (lower level, different wording, or an allow-list with a source per host) and grow the set beyond 60.
+- **ClickFix templates never flagged:** 26 of 76 templates in the held-out payloads. Take a new slice (ClickFix Observer after 2026-12-02) as the next held-out set before reading the misses of this one.
+- `secret.generic-key` on the CredData test half adds 7 points of recall, not the 45 of the dev half: look at Token (48%), API (36%), Password (37%) and UUID (9%) there, tuning on the dev half only.
+- Domains still without a source: `google.org`, `santanderbank.com`, `adobedtm.com`, `behance.net` (see `UNVERIFIED_BRAND_DOMAINS`).
+- `web.archive.org/web/…/https://brand.example/signin` is reported as a brand name in the path: treat known archive and proxy wrappers like the redirect wrappers.
 - Perturbation suite for SMS (homoglyphs, invisible characters) and multilingual scam sets for per-language results.
-- The next published accuracy numbers need data no rule has been checked against: the present test sets have now been run twice.
+- The legitimate e-mail links are from 2002–2003; a current source of newsletter and sign-in links is still missing.

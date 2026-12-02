@@ -172,6 +172,57 @@ function notASecretValue(name: string, v: string, quoted: boolean, text: string,
   return false;
 }
 
+/** Names with "key" or "token" in them that hold an identifier, a public value or a setting, not a secret. */
+const NOT_A_KEY_NAME_RE = /public|pubkey|peerkey|fingerprint|thumbprint|ids?$|keyword|keyboard|keys?_?(?:id|name|path|file|type|size|len|length|count|index|prefix|code|press|down|up|frame|usage|spec|alg)|(?:primary|foreign|sort|partition|cache|row|object|hash|map|group|order|idempotency|registry|i18n|translation|message|config|property|column)_?key|token_?(?:type|count|id|name|url|uri|endpoint|path|file|expir|ttl|limit|length|size|index)|tokeniz|monkey|hockey|turkey|keynote|keystone/i;
+
+/** Test-vector keys that count up or down: "000102030405…", "00112233…", "fffefdfc…". */
+function isByteSequence(hex: string): boolean {
+  const steps = new Map<number, number>();
+  let n = 0;
+  for (let i = 2; i + 2 <= hex.length; i += 2, n++) {
+    const d = (Number.parseInt(hex.slice(i, i + 2), 16) - Number.parseInt(hex.slice(i - 2, i), 16)) & 0xff;
+    steps.set(d, (steps.get(d) ?? 0) + 1);
+  }
+  return n > 0 && Math.max(...steps.values()) / n >= 0.6;
+}
+
+/** Shannon entropy of the characters of `v`, in bits per character. */
+function charEntropy(v: string): number {
+  const counts = new Map<string, number>();
+  for (const c of v) counts.set(c, (counts.get(c) ?? 0) + 1);
+  let h = 0;
+  for (const n of counts.values()) h -= (n / v.length) * Math.log2(n / v.length);
+  return h;
+}
+
+/**
+ * True when `v` looks machine-made: a hex string or UUID with letters and digits, or a
+ * Base64-like string whose characters keep switching between lower case, upper case and
+ * digits (words and identifiers such as "user_profile_12345678" do not).
+ */
+function looksRandom(v: string, quoted: boolean): boolean {
+  const hex = v.replace(/-/g, '');
+  // Hex in one letter case (mixed case is more likely Base64).
+  if (/^(?:[0-9a-f]{20,}|[0-9A-F]{20,})$/.test(hex)) return /[0-9]/.test(hex) && /[a-f]/i.test(hex) && new Set(hex.toLowerCase()).size >= 8 && !isByteSequence(hex);
+  // A label made of words: "ALICE_cf_secp160r1_PUB", "KAS-ECC-CDH_P-192_C0".
+  const parts = v.split(/[-_]/);
+  if (parts.length >= 3 && parts.filter((x) => /^(?:[A-Z]{2,}|[a-z]{2,}|[A-Z][a-z]+)$/.test(x)).length >= 2) return false;
+  // Base32 (seeds and keys in capitals with the digits 2-7).
+  if (/^[A-Z2-7]{24,}={0,6}$/.test(v)) return (v.match(/[2-7]/g)?.length ?? 0) >= 3 && new Set(v).size >= 12;
+  if (v.length < 20 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(v)) return false;
+  let digits = 0;
+  let switches = 0;
+  let prev = 0;
+  for (let i = 0; i < v.length; i++) {
+    const c = v.charCodeAt(i);
+    const cls = c >= 48 && c <= 57 ? 1 : c >= 65 && c <= 90 ? 2 : c >= 97 && c <= 122 ? 3 : 4;
+    if (cls === 1) digits++;
+    if (i > 0 && cls !== prev) switches++;
+    prev = cls;
+  }
+  return digits >= (quoted ? 1 : 2) && switches / v.length >= 0.3 && charEntropy(v) >= 3.5;
+}
+
 /** "user:password@" stand-ins in example addresses. */
 const DUMMY_LOGIN_RE = /^(?:pass(?:word|wd)?|pwd|pw|secret|foo|bar|baz|yeah|xxx+|\*+|user(?:name)?|test|example|changeme|my ?pass(?:word)?|<[^>]*>|\$\{?\w+\}?|:\w+'?|%\w+%?)$/i;
 
@@ -198,6 +249,17 @@ function validate(rule: SecretRule, value: string, text: string, index: number, 
       if (!(v.length >= 4 && !PLACEHOLDER_RE.test(v) && !/^(.)\1+$/.test(v) && !/^[a-z_][a-z0-9_]*\(\)?$/i.test(v) && !/^\$|^\{\{|^%|^<|^\[/.test(v))) return false;
       if (m && rule.id === 'secret.password-assignment') return !notASecretValue(m[1] ?? '', v, m[2] !== undefined || m[3] !== undefined, text, index);
       return true;
+    }
+    case 'generic-key': {
+      // name = value: the name says key, secret or token and the value looks machine-made.
+      const name = m?.[1] ?? '';
+      if (NOT_A_KEY_NAME_RE.test(name)) return false;
+      const v = value.replace(/\\$/, '');
+      const quoted = m?.[2] !== undefined || m?.[3] !== undefined;
+      // Unquoted and followed by "(" or ".": a call or a member, not a value.
+      if (!quoted && m && /[(.[]/.test(text[m.index + m[0].length] ?? '')) return false;
+      if (PLACEHOLDER_RE.test(v) || /^(.)\1+$/.test(v) || /example/i.test(v)) return false;
+      return looksRandom(v, quoted);
     }
     case 'connection': {
       // scheme://user:password@host — skip documentation examples such as "ftp://username:password@host".

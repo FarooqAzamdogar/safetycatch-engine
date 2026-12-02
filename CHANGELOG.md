@@ -4,6 +4,29 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.4] - 2026-12-03
+
+Roadmap release. The public API is unchanged. Verdict changes are listed below, have rule test cases and are recorded in the golden outputs.
+
+### Added
+
+- `secret.generic-key` (medium): a name containing "key", "secret" or "token" with a long machine-made value (`Key = 90851933d4d3…`, `"session_token": "Wblj06fd…"`). Public keys, ids, fingerprints, counting test vectors (`000102…`) and word labels are skipped. Tuned on the CredData dev half; test half recall 33.9% → 41.3% at 73.1% precision.
+- Held-out benchmark split (`bench:public -- --split holdout`): ClickFix Observer report payloads (931), a ClickFix command catalog (52), ClickGrab reports after 2026-02, the OpenPhish feed of 2026 (17,801 links) and 60 legitimate install commands (`bench/legit-installers.json`). Run once with the 0.1.3 rules before any change.
+- Benign links from legitimate e-mail (SpamAssassin ham corpus) in the dev and test splits.
+- `bench:creddata -- --missed <n>`: sample missed credentials from the dev half.
+
+### Changed (links)
+
+- `url.email-in-url` is a warning (medium) when the fragment is only an e-mail address or its Base64 form (`…/login#you@example.com`); it now also sees an address as the last part of the path (low).
+- `url.embedded-url` also follows a whole link inside the path (`/go/https://example.net/x`).
+- "gmail" counts as the brand only at the start of a word (`enigmail`, `checkingmail` are fine).
+- Official domains from public registry (RDAP) records: `images-amazon.com`, `a2z.com`, `citibankonline.com`, `capitaloneshopping.com`. `google.org`, `santanderbank.com`, `adobedtm.com` and `behance.net` stay unlisted: their registrant is hidden.
+
+### Results (BENCHMARKS.md)
+
+- Fresh data: 93.4% of 931 ClickFix payloads flagged (50 of 76 templates), 18.7% of 2026 phishing links, 0.04% of legitimate e-mail links, 19 of 60 legitimate install commands.
+- PhreshPhish test split: phishing links flagged 6.9% → 7.5%, false alarms 102 → 98 (third run of this data).
+
 ## [0.1.3] - 2026-12-03
 
 False-alarm release. The public API is unchanged. Verdicts change only as listed; every change has rule test cases and the golden outputs were updated on purpose. Tuned only on the public dev split, the PhreshPhish train split and the CredData dev half; before / after numbers are in BENCHMARKS.md.

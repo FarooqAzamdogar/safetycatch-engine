@@ -255,14 +255,43 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
   const ext = EXECUTABLE_EXT_RE.exec(path);
   if (ext && ext[1]) b.add('url.executable-path', { params: { ext: ext[1].toLowerCase() }, evidence: path.slice(-80) });
 
-  const tail = safeDecode(url.search + url.hash);
-  if (EMAIL_RE.test(tail) || hasBase64Email(url.hash) || hasBase64Email(url.search)) b.add('url.email-in-url');
+  const email = emailInLink(url);
+  // A fragment that is nothing but an address ("…/login#you@example.com") is how phishing kits
+  // carry the victim's address; honest prefilled links name a field ("?email=", "#email=").
+  if (email) b.add('url.email-in-url', email === 'fragment' ? { severity: 'medium' } : {});
 
   if (ctx.hasPasswordField === true) checkPasswordContext(b, info, scheme, platform?.name, platform?.kind, ctx);
   // Several weak structural signals (plain http, an unusual port, hyphens...) may add up,
   // but without at least one high finding a link is reported as medium at most.
   if (!b.findings.some((f) => levelRank(f.severity) >= levelRank('high'))) b.capLevel('medium');
   return b.build();
+}
+
+/** A whole string that is one e-mail address. */
+const WHOLE_EMAIL_RE = /^[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}$/i;
+
+/** True when `s` is one e-mail address, as text or as its Base64 form. */
+function isEmailOrBase64Email(s: string): boolean {
+  if (s.length < 6 || s.length > 340) return false;
+  if (WHOLE_EMAIL_RE.test(s)) return true;
+  if (s.length < 12 || s.length > 200 || !/^[A-Za-z0-9+/_-]+={0,2}$/.test(s)) return false;
+  const bytes = base64ToBytes(s);
+  return bytes !== undefined && WHOLE_EMAIL_RE.test(utf8ToString(bytes).trim());
+}
+
+/**
+ * Where a link carries an e-mail address: `fragment` when the fragment is only the
+ * address (or its Base64 form), `other` for an address in the query, elsewhere in the
+ * fragment or as the last part of the path.
+ */
+function emailInLink(url: URL): 'fragment' | 'other' | undefined {
+  if (url.hash.length > 6 && isEmailOrBase64Email(safeDecode(url.hash.slice(1)).trim())) return 'fragment';
+  const tail = safeDecode(url.search + url.hash);
+  if (EMAIL_RE.test(tail) || hasBase64Email(url.hash) || hasBase64Email(url.search)) return 'other';
+  const path = url.pathname;
+  const last = safeDecode(path.slice(path.lastIndexOf('/') + 1)).trim();
+  if (last.length >= 6 && isEmailOrBase64Email(last.startsWith('$') ? last.slice(1) : last)) return 'other';
+  return undefined;
 }
 
 function hasBase64Email(part: string): boolean {
@@ -532,6 +561,9 @@ function checkRedirects(b: VerdictBuilder, url: URL, info: HostInfo, depth: numb
       if (target) return follow(target, r.name, r.wrapper === true);
     }
   }
+  // A whole link inside the path: "/go/https://example.net/x" (also written "https:/" after path clean-up).
+  const inPath = /\/(https?):\/{1,2}([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?(?:[/?#][^\s]*)?)$/i.exec(url.pathname.length <= 2000 ? url.pathname : '');
+  if (inPath) return follow(`${(inPath[1] as string).toLowerCase()}://${inPath[2] as string}${url.search}`, undefined, false);
   let count = 0;
   for (const [, value] of url.searchParams) {
     if (count++ >= MAX_REDIRECT_PARAMS) break;

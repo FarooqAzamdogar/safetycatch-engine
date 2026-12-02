@@ -1,8 +1,46 @@
 # Benchmarks on public data
 
-Results of `safetycatch-engine` on public, permissively licensed datasets. The main tables are the **0.1.2** run of 2026-11-26 (PhreshPhish and CredData added on 2026-12-02 with the same frozen rules), which is the only run on data the rules had never been checked against. The **0.1.3** numbers are in the next section. This replaces the earlier headline ("99.2% precision, 98.4% recall" on ~235 samples we wrote ourselves), which measured agreement with the rule author, not detection in the wild. That corpus (`test/corpus.ts`, `pnpm run bench`) is now only a regression set.
+Results of `safetycatch-engine` on public, permissively licensed datasets. The main tables are the **0.1.2** run of 2026-11-26 (PhreshPhish and CredData added on 2026-12-02 with the same frozen rules), which is the only run on data the rules had never been checked against. The **0.1.4** and **0.1.3** numbers are in the next two sections; 0.1.4 also has results on data that no rule had been checked against. This replaces the earlier headline ("99.2% precision, 98.4% recall" on ~235 samples we wrote ourselves), which measured agreement with the rule author, not detection in the wild. That corpus (`test/corpus.ts`, `pnpm run bench`) is now only a regression set.
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
+
+## 0.1.4 (2026-12-03): fresh held-out data, then new rules
+
+### Held-out data, run before any rule was changed
+
+These sets were first fetched after 0.1.3 was frozen and were run once with the 0.1.3 rules (`bench/results/holdout-0.1.3.json`; the command rules are the same in 0.1.4). `pnpm run bench:public -- --split holdout`.
+
+| Set | Samples | Flagged | Rate (95% CI) |
+|---|---:|---:|---|
+| ClickFix Observer report payloads, 2026-11-09 to 2026-12-02 (attack commands) | 931 | 870 | 93.4% (91.7–94.9) |
+| ClickFix Command Catalog, one command per technique from vendor reports | 52 | 42 | 80.8% (68.1–89.2) |
+| ClickGrab reports after 2026-02 (new payloads only) | 3 | 2 | – |
+| Legitimate paste-to-install commands (benign, collected by hand from install pages) | 60 | 19 | 31.7% (21.3–44.2) |
+| OpenPhish community feed, 65 snapshots of 2026 (phishing links) | 17,801 | 3,300 with 0.1.3, 3,330 with 0.1.4 | 18.7% (18.1–19.3) |
+| SpamAssassin ham e-mail links, test half (benign) | 7,042 | 3 | 0.04% (0.01–0.13) |
+
+- **Paste-and-run commands are where the engine is strong, and this now rests on 931 fresh payloads instead of 6.** The payloads are not independent: grouped by template (hosts, paths and ids blanked) they are 76 templates, of which 50 have every payload flagged and 26 have none. So "93% of payloads" and "66% of templates" are both true; the first weighs campaigns by how often they were seen. The misses were not inspected, so they can still serve as held-out data.
+- **One legitimate install command in three is flagged** (19 of 60; `curl … | sh`, `irm … | iex` and the like from rustup, Homebrew, Bun, uv, Chocolatey and others). These commands do download and run a script, so a question before running them is defensible, but a paste guard that warns on a third of honest installers will be ignored. This is the first measurement of that cost; an allow-list of well-known installer hosts is on the roadmap.
+- **Fresh phishing links: 18.7% flagged**, higher than on PhiUSIIL and PhreshPhish (7–8%), with 0.34% false alarms against the ham links and Tranco. The 0.1.4 link rules add only 30 detections here (3,300 → 3,330): the campaigns they were written for are rare in this feed.
+- **Links from legitimate e-mail** (newsletters, unsubscribe and sign-in links of 2002–2003) are almost never flagged. The dev half was used for tuning (it showed "gmail" inside "enigmail"); the test half above was run once.
+
+### New rules in 0.1.4, on the earlier test sets (third run of the same data)
+
+| Test set | Measure | 0.1.3 | 0.1.4 |
+|---|---|---:|---:|
+| PhiUSIIL URLs | Phishing links flagged / false alarms | 3,342 (7.4%) / 47 | 3,482 (7.7%) / 47 |
+| Tranco top-100k home pages | False alarms | 191 (0.38%) | 190 (0.38%) |
+| PhreshPhish test split | Phishing links flagged / false alarms | 5,262 (6.9%) / 102 | 5,722 (7.5%) / 98 |
+| | Precision of a warning at a 5% / 1% / 0.05% phishing rate | 62.2% / 24.0% / 1.5% | 63.3% / 24.9% / 1.6% |
+| CredData test half (4,803 true locations) | Precision / recall / F1 | 71.1% / 33.9% / 0.459 | 73.1% / 41.3% / 0.528 |
+| CredData dev half (10,481; used for tuning) | Precision / recall / F1 | 73.4% / 20.9% / 0.326 | 89.0% / 65.5% / 0.755 |
+| CredData, all repositories | Wrongly flagged lines / true locations found | 1,457 / 3,821 | 1,575 / 8,848 |
+
+- **`secret.generic-key` (new, medium):** a name with "key", "secret" or "token" in it and a long machine-made value (hex, UUID, Base32 or Base64-like text that keeps switching between letter cases and digits). Over all repositories it fires on 5,026 true locations and 118 other lines. **The honest figure is the test half: recall 33.9% → 41.3%.** The dev half gained far more (20.9% → 65.5%) because it holds a few repositories with thousands of `Key = <hex>` lines; that gain says more about those repositories than about the rule. CredData category recall over all repositories: Key 3.9% → 90.3%, Secret 18.1% → 82.7%, Token 15.8% → 48.1%.
+- **Link rules:** a link whose fragment is nothing but an e-mail address (or its Base64 form) is now a warning (`url.email-in-url` at medium): 0 benign / 804 phishing on the PhreshPhish train split and 0 of 11,346 ham links. An address in the query or at the end of the path stays a weak finding, because honest newsletters do that (33 ham links in the dev half). A whole link inside the path (`/go/https://…`) is now followed like a link in the query. Train split: 17,263 → 17,785 detections, 319 → 320 false alarms.
+- PhreshPhish and PhiUSIIL have now been run three times and the idea for the e-mail rule came from looking at what 0.1.3 lost on the PhreshPhish test split, so their 0.1.4 rows are not held-out results. The OpenPhish and ham rows above are.
+
+Raw numbers: `bench/results/holdout-0.1.3.json`, `holdout-0.1.4.json`, `test-0.1.4.json`, `phreshphish-0.1.4.json`, `creddata-0.1.4.json`.
 
 ## 0.1.3 against 0.1.2 (2026-12-03)
 
