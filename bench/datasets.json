@@ -145,8 +145,8 @@
       "name": "clickgrab",
       "domain": "command",
       "title": "ClickGrab nightly ClickFix lure analyses (Michael Haag), clipboard payloads",
-      "role": "dev+test",
-      "split": "by report date: 2025 reports = dev, 2026 reports = test; test payloads whose normalised form occurs in dev are removed",
+      "role": "dev+test+holdout",
+      "split": "by report date: 2025 reports = dev, reports up to 2026-02 = test, later reports = holdout (added after 0.1.3 was frozen); test and holdout payloads whose normalised form occurs in an earlier split are removed",
       "licence": "Code Apache-2.0; lure data collected from URLhaus (abuse.ch terms of use); fetched for evaluation only, never redistributed",
       "licenceUrl": "https://github.com/MHaggis/ClickGrab",
       "attribution": "Michael Haag, ClickGrab, https://github.com/MHaggis/ClickGrab; lure URLs from abuse.ch URLhaus",
@@ -215,6 +215,299 @@
           "url": "https://media.githubusercontent.com/media/MHaggis/ClickGrab/main/nightly_reports/clickgrab_report_2026-02-14.json",
           "sha256": "caa2445eede620ca317b70773158f6dfa825f7cd94db70d9d617128778b333bd",
           "bytes": 5154823
+        },
+        {
+          "name": "clickgrab-2026-05-01.json",
+          "date": "2026-05-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-05-01.json",
+          "sha256": "6bed2d9a23915d33aa9f8ad3fa2c60c4773735b4891190ba2dfd8421c1812b7d",
+          "bytes": 64180233
+        },
+        {
+          "name": "clickgrab-2026-05-15.json",
+          "date": "2026-05-15",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-05-15.json",
+          "sha256": "40edf74e67cdc00813c7466aadd2517f882324638d06c3d8fa42e8ede2648f49",
+          "bytes": 66210765
+        },
+        {
+          "name": "clickgrab-2026-06-01.json",
+          "date": "2026-06-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-06-01.json",
+          "sha256": "d5b2596261e843bc49ad445a540cc3e838136139a4904804294ac3044e7e5673",
+          "bytes": 65787243
+        },
+        {
+          "name": "clickgrab-2026-06-15.json",
+          "date": "2026-06-15",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-06-15.json",
+          "sha256": "c03710d1249442110667bc402b41120934940c939b707df70b8ea7d65cea4580",
+          "bytes": 3565957
+        },
+        {
+          "name": "clickgrab-2026-07-01.json",
+          "date": "2026-07-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-07-01.json",
+          "sha256": "d43643717901ddcc50296eb0c64c5ab4ea7f95f30b776ebc6038fbd577c96100",
+          "bytes": 4206902
+        },
+        {
+          "name": "clickgrab-2026-07-15.json",
+          "date": "2026-07-15",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-07-15.json",
+          "sha256": "b5e59ab7793b92674a1a49dfad24aaa96ef957b806d2c3f86c5854231203cfc0",
+          "bytes": 2816566
+        },
+        {
+          "name": "clickgrab-2026-08-01.json",
+          "date": "2026-08-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-08-01.json",
+          "sha256": "a96ddf874d0bcb5524828319fad60d7c1e02a1497e98728899533e5bc76fc771",
+          "bytes": 2836771
+        },
+        {
+          "name": "clickgrab-2026-08-15.json",
+          "date": "2026-08-15",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-08-15.json",
+          "sha256": "785eb8dd358ec69727fb16ca97308642c0bfe1ea5a02d23703b6f29f911514ae",
+          "bytes": 2699375
+        },
+        {
+          "name": "clickgrab-2026-09-01.json",
+          "date": "2026-09-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-09-01.json",
+          "sha256": "46c30be7574d704a8b22ac15de2788fb99e47dac9b0bf6045d199dbac486bbf6",
+          "bytes": 6023748
+        },
+        {
+          "name": "clickgrab-2026-09-15.json",
+          "date": "2026-09-15",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-09-15.json",
+          "sha256": "518a505012d449c4da6b25c3f40791a8fd47b0f714ea40285753b0a1ab98cc10",
+          "bytes": 5223956
+        },
+        {
+          "name": "clickgrab-2026-10-01.json",
+          "date": "2026-10-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-10-01.json",
+          "sha256": "e321fd6e2446ce70443fd7b808f11b96f5f77211ce96b0c8fbc5194316e669a9",
+          "bytes": 1563778
+        },
+        {
+          "name": "clickgrab-2026-10-15.json",
+          "date": "2026-10-15",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-10-15.json",
+          "sha256": "6382c6f105f2ead56261118d09425eee2ea991e1d9cd4244fe5d2a03f5422a84",
+          "bytes": 5299557
+        },
+        {
+          "name": "clickgrab-2026-11-01.json",
+          "date": "2026-11-01",
+          "url": "https://raw.githubusercontent.com/MHaggis/ClickGrab/e1ecb5004f4a9d96e0673f2ee5f4badf79a398df/nightly_reports/clickgrab_report_2026-11-01.json",
+          "sha256": "dc0677fb43f1eb337bad92fb4167a81ea9eb01c957a47d002b55a3de9404d5bc",
+          "bytes": 8200079
+        }
+      ]
+    },
+    {
+      "name": "clickfix-observer",
+      "domain": "command",
+      "title": "ClickFix Observer daily export (benscha/ClickFixObserver), report payloads 2026-11-09 to 2026-12-02",
+      "role": "holdout",
+      "split": "all holdout (first fetched after 0.1.3 was frozen); payloads whose normalised form occurs in ClickGrab dev or test are removed",
+      "licence": "No licence stated; fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://github.com/benscha/ClickFixObserver",
+      "attribution": "clickfix.observer reports, exported by https://github.com/benscha/ClickFixObserver",
+      "page": "https://clickfix.observer/",
+      "notes": "Positives are the commands shown in the reports (field Payload), defanged upstream; \"[.]\", \"[:]\" and \"hxxp\" are restored in memory. Live malicious commands: stored encoded, never executed. Pinned to one commit.",
+      "files": [
+        {
+          "name": "clickfix-observer-20261109.json",
+          "date": "2026-11-09",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261109.json",
+          "sha256": "dbb9de8def0930e2edb0ad60952f6bb3ec6fea4a457778a07d024b46c382a9e8",
+          "bytes": 84033
+        },
+        {
+          "name": "clickfix-observer-20261110.json",
+          "date": "2026-11-10",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261110.json",
+          "sha256": "826cd0aa28d1de302315561d9e101adb95395531b3e1422500e310dbf1ede924",
+          "bytes": 98057
+        },
+        {
+          "name": "clickfix-observer-20261111.json",
+          "date": "2026-11-11",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261111.json",
+          "sha256": "8209670d6bd0bc5418e5b8a204304fb90d30eb9da9f251ce49013b7ba61f27f3",
+          "bytes": 108241
+        },
+        {
+          "name": "clickfix-observer-20261112.json",
+          "date": "2026-11-12",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261112.json",
+          "sha256": "6a5b80235a9c91151a9c32e3cc62df03064c796f02b3f9df428f8a80d29494a7",
+          "bytes": 66783
+        },
+        {
+          "name": "clickfix-observer-20261113.json",
+          "date": "2026-11-13",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261113.json",
+          "sha256": "e1a10bd122d56166d19c128199565622e0fa145fc283e88e9b141b495196fe3b",
+          "bytes": 34042
+        },
+        {
+          "name": "clickfix-observer-20261114.json",
+          "date": "2026-11-14",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261114.json",
+          "sha256": "ae984ff52503f16bec688c65c63899d4bcd25151ba066aa97b90e99aa663b279",
+          "bytes": 19867
+        },
+        {
+          "name": "clickfix-observer-20261115.json",
+          "date": "2026-11-15",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261115.json",
+          "sha256": "279ac6d4a2ec2e1b01f8ebe56c2a960fd707897f6c3ed1575501d9ab7f980434",
+          "bytes": 46524
+        },
+        {
+          "name": "clickfix-observer-20261116.json",
+          "date": "2026-11-16",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261116.json",
+          "sha256": "a179b05afcfccdc1c16b6d25968052e33e445a9c8df27d8769e71c2e94fa260b",
+          "bytes": 76077
+        },
+        {
+          "name": "clickfix-observer-20261117.json",
+          "date": "2026-11-17",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261117.json",
+          "sha256": "ad73f67eeeef0c646da4b65346f8e8e116e7ad1469e74eb059b5b1b7de31eb25",
+          "bytes": 51775
+        },
+        {
+          "name": "clickfix-observer-20261118.json",
+          "date": "2026-11-18",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261118.json",
+          "sha256": "81007efd03dce988b9a1afedefe3f7bfb9675e31b99da8b0b4d92a201a827cca",
+          "bytes": 146526
+        },
+        {
+          "name": "clickfix-observer-20261119.json",
+          "date": "2026-11-19",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261119.json",
+          "sha256": "6c1e7c688a385f1269ad94829aad71c4c6703dc5b506103dd59a22a823e31f39",
+          "bytes": 28030
+        },
+        {
+          "name": "clickfix-observer-20261120.json",
+          "date": "2026-11-20",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261120.json",
+          "sha256": "7bbb48286040ae7f41cfbf2ab47aef3ff4b414437290f601fa15697042ae8f12",
+          "bytes": 32496
+        },
+        {
+          "name": "clickfix-observer-20261121.json",
+          "date": "2026-11-21",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261121.json",
+          "sha256": "c0eacb4b40cadf9746dd2803395158fbc6079bbc8e240a7b4df2764d87991c4c",
+          "bytes": 60230
+        },
+        {
+          "name": "clickfix-observer-20261122.json",
+          "date": "2026-11-22",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261122.json",
+          "sha256": "e05585296beb24834c69f3776444fd860062f96b9585680e3b499548ecb95134",
+          "bytes": 31978
+        },
+        {
+          "name": "clickfix-observer-20261123.json",
+          "date": "2026-11-23",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261123.json",
+          "sha256": "37517e5f3dc66819f61f5a7bb8ace1921282415f10551d2defa5c3eb0985b570",
+          "bytes": 3
+        },
+        {
+          "name": "clickfix-observer-20261124.json",
+          "date": "2026-11-24",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261124.json",
+          "sha256": "21f08243748872092541659e8314850c1cf29e0a86be675c588b1943653080ac",
+          "bytes": 41207
+        },
+        {
+          "name": "clickfix-observer-20261125.json",
+          "date": "2026-11-25",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261125.json",
+          "sha256": "a66dba0fb1e3b9786b1a858baa78b90b95bec017422979b60de7dfee4ce4781e",
+          "bytes": 41742
+        },
+        {
+          "name": "clickfix-observer-20261126.json",
+          "date": "2026-11-26",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261126.json",
+          "sha256": "b13c58225408a669ed525036ba4d41055e359c5e97bec806de52ae2a29d2d897",
+          "bytes": 59330
+        },
+        {
+          "name": "clickfix-observer-20261127.json",
+          "date": "2026-11-27",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261127.json",
+          "sha256": "e964ef5c0df43484c19640816c063d4c0bbd23775ea46db5bfc4b1f9ad7096f7",
+          "bytes": 14621
+        },
+        {
+          "name": "clickfix-observer-20261128.json",
+          "date": "2026-11-28",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261128.json",
+          "sha256": "66fd7a7c3bd8151c94f389003fb2220a86abe05a7861d041f74a967b2798aba3",
+          "bytes": 24450
+        },
+        {
+          "name": "clickfix-observer-20261129.json",
+          "date": "2026-11-29",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261129.json",
+          "sha256": "7815af0eb82c7dcba7aebffd0513ad9468bc8201e81808c141338eeb8f0e474a",
+          "bytes": 59066
+        },
+        {
+          "name": "clickfix-observer-20261130.json",
+          "date": "2026-11-30",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261130.json",
+          "sha256": "c2b0f2f62c5d4a7182b8e7f5f6c6c19b0538de2c97781d4e6ea93227e7279895",
+          "bytes": 32757
+        },
+        {
+          "name": "clickfix-observer-20261201.json",
+          "date": "2026-12-01",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261201.json",
+          "sha256": "57dcc0735cd47dec3cc45041acf4c837f95ae508edf9f1a21bf2a7bd2c6e4eb6",
+          "bytes": 126159
+        },
+        {
+          "name": "clickfix-observer-20261202.json",
+          "date": "2026-12-02",
+          "url": "https://raw.githubusercontent.com/benscha/ClickFixObserver/f6b31b398553e1bfdfac503e79b85dd2d0bec654/data/20261202.json",
+          "sha256": "dc697f6bd7273413595e23cb221b1543b827ebfcad267cbf8b9613ea58c281fc",
+          "bytes": 53789
+        }
+      ]
+    },
+    {
+      "name": "clickfix-catalog",
+      "domain": "command",
+      "title": "ClickFix Command Catalog (Sergio Albea), commands from vendor reports",
+      "role": "holdout",
+      "split": "all holdout (first fetched after 0.1.3 was frozen)",
+      "licence": "No licence stated; fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://github.com/Sergio-Albea-Git/Threat-Hunting-KQL-Queries",
+      "attribution": "Sergio Albea, Threat-Hunting-KQL-Queries/ClickFix-Commands, https://github.com/Sergio-Albea-Git/Threat-Hunting-KQL-Queries",
+      "page": "https://github.com/Sergio-Albea-Git/Threat-Hunting-KQL-Queries/tree/main/ClickFix-Commands",
+      "notes": "One command per technique described in a vendor report, defanged and partly with placeholders (<host>); restored as for clickfix-observer.",
+      "files": [
+        {
+          "name": "clickfix-catalog.json",
+          "url": "https://raw.githubusercontent.com/Sergio-Albea-Git/Threat-Hunting-KQL-Queries/66554d3168dbe41025b699e78d1f36211db33cc0/ClickFix-Commands/clickfix-commands.json",
+          "sha256": "4630032571126c5838d8c586c2715eece9fdbbe9a40c221e6cf01c20de6bef1c",
+          "bytes": 40230
         }
       ]
     }

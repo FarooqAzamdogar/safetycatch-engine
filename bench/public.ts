@@ -1,7 +1,7 @@
 // Copyright 2026 The SafetyCatch Authors
 // SPDX-License-Identifier: Apache-2.0
 //
-// `pnpm run bench:public [-- --split dev|test]`: detection on public data
+// `pnpm run bench:public [-- --split dev|test|holdout]`: detection on public data
 // (bench/datasets.json; fetch it first with `node bench/fetch.ts`).
 //
 // Protocol (BENCHMARKS.md): rules are tuned on the dev split only; the test split
@@ -11,6 +11,7 @@
 // 1% and 0.1% false-positive rate (sweeping the 0-100 score), precision recomputed
 // at realistic prevalence, slices, and the cost per check on this machine.
 //   --split dev|test   which split (default dev)
+//   --split holdout    data added after a release was frozen (ClickGrab reports after 2026-02) against the test split's benign commands
 //   --json <file>      also write the numbers
 //   --misses <n>       (dev only) print the rule ids of up to n misses and false alarms per dataset
 
@@ -20,12 +21,12 @@ import { parseArgs } from 'node:util';
 import { analyzeCommand, analyzeMessage, analyzeUrl, ENGINE_VERSION, isAtLeast } from '../src/index.ts';
 import type { Verdict } from '../src/types.ts';
 import { readManifest } from './data.ts';
-import { loadSamples, type Sample, type Split } from './load.ts';
+import { legitInstallers, loadSamples, nearKey, type Sample, type Split } from './load.ts';
 import { ci, type Metrics, metrics, pct, type Scored } from './metrics.ts';
 
 const { values } = parseArgs({ options: { split: { type: 'string', default: 'dev' }, json: { type: 'string' }, misses: { type: 'string' } } });
 const split = values.split as Split;
-if (split !== 'dev' && split !== 'test') throw new Error('--split must be dev or test');
+if (split !== 'dev' && split !== 'test' && split !== 'holdout') throw new Error('--split must be dev, test or holdout');
 const showMisses = split === 'dev' ? Number(values.misses ?? 0) : 0;
 
 const run = (s: Sample): Verdict => (s.domain === 'url' ? analyzeUrl(s.text) : s.domain === 'message' ? analyzeMessage(s.text, { channel: 'sms' }) : analyzeCommand(s.text));
@@ -62,11 +63,21 @@ interface Eval {
   samples: Sample[];
 }
 const evals: Eval[] = [];
-const take = (name: string, filter: (s: Sample) => boolean = () => true): Sample[] => (all.get(name) ?? []).filter((s) => s.split === split && filter(s));
+const take = (name: string, filter: (s: Sample) => boolean = () => true, from: Split = split): Sample[] => (all.get(name) ?? []).filter((s) => s.split === from && filter(s));
 const heap0 = process.memoryUsage().heapUsed;
 const add = (name: string, domain: string, samples: Sample[]): void => {
   evals.push({ name, domain, rows: score(samples), samples });
 };
+if (split === 'holdout') {
+  const benign = [...take('nl2bash', undefined, 'test'), ...take('tldr', undefined, 'test')];
+  // Payloads that were already in ClickGrab's dev or test split are not new evidence.
+  const old = new Set((all.get('clickgrab') ?? []).filter((s) => s.split !== 'holdout').map((s) => nearKey(s.text)));
+  const fresh = (name: string): Sample[] => take(name).filter((s) => !old.has(nearKey(s.text)));
+  add('ClickFix Observer report payloads, 2026-11-09 to 2026-12-02, vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-observer'), ...benign]);
+  add('ClickFix Command Catalog (vendor reports) vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-catalog'), ...benign]);
+  add('ClickGrab ClickFix clipboard payloads after 2026-02 vs NL2Bash + tldr (test split)', 'command', [...take('clickgrab'), ...benign]);
+  add('Legitimate paste-to-install commands (benign, hand-collected)', 'command', legitInstallers());
+} else {
 add('PhiUSIIL (phishing vs legitimate URLs)', 'url', take('phiusiil'));
 add('Tranco top 100k home pages (benign)', 'url', take('tranco'));
 add('UCI SMS Spam Collection (spam vs ham)', 'message', take('uci-sms'));
@@ -77,6 +88,7 @@ add('ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr', 'command', [...ta
 add('Atomic Red Team commands vs NL2Bash + tldr', 'command', [...take('atomic-red-team'), ...benignCommands]);
 add('NL2Bash (benign)', 'command', take('nl2bash'));
 add('tldr-pages (benign)', 'command', take('tldr'));
+}
 const heapMiB = (process.memoryUsage().heapUsed - heap0) / 1048576;
 
 out.push('| Dataset | Positives | Negatives | TP | FP | TN | FN | Precision (95% CI) | Recall (95% CI) | FPR (95% CI) | F1 | TPR at FPR ≤1% | TPR at FPR ≤0.1% | µs/check mean / p95 |');

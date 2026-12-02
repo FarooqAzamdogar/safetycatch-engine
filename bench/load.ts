@@ -5,10 +5,12 @@
 // fixed dev/test split. All decoding happens in memory; nothing here writes the
 // data anywhere.
 
+import { readFileSync } from 'node:fs';
 import { registrableDomain } from '../src/index.ts';
 import { type Dataset, readDecoded, readManifest, sha256, unzip } from './data.ts';
 
-export type Split = 'dev' | 'test';
+/** `holdout`: data added after a release was frozen (ClickGrab reports after 2026-02); never used for tuning. */
+export type Split = 'dev' | 'test' | 'holdout';
 
 export interface Sample {
   dataset: string;
@@ -22,7 +24,8 @@ export interface Sample {
 }
 
 /** Deterministic split from a grouping key: equal keys always land in the same split. */
-export const splitOf = (key: string): Split => (Number.parseInt(sha256(Buffer.from(key, 'utf8')).slice(0, 2), 16) % 2 === 0 ? 'dev' : 'test');
+export type HashSplit = 'dev' | 'test';
+export const splitOf = (key: string): HashSplit => (Number.parseInt(sha256(Buffer.from(key, 'utf8')).slice(0, 2), 16) % 2 === 0 ? 'dev' : 'test');
 /** Normalised form used to drop near-duplicates (case, digits and spacing ignored). */
 const normal = (s: string): string => s.toLowerCase().replace(/\d/g, '0').replace(/\s+/g, ' ').trim();
 
@@ -258,6 +261,7 @@ function clickgrab(ds: Dataset): Sample[] {
   const devKeys = new Set<string>();
   const dev: Sample[] = [];
   const test: Sample[] = [];
+  const holdout: Sample[] = [];
   const strings = (v: unknown): string[] => {
     if (typeof v === 'string') return [v];
     if (Array.isArray(v)) return v.flatMap(strings);
@@ -267,7 +271,8 @@ function clickgrab(ds: Dataset): Sample[] {
   for (const f of ds.files) {
     const report = JSON.parse(readDecoded(f).toString('utf8')) as Record<string, unknown>;
     const sites = (report['sites'] ?? report['Sites'] ?? []) as Array<Record<string, unknown>>;
-    const split: Split = (f.date ?? '').startsWith('2025') ? 'dev' : 'test';
+    const date = f.date ?? '';
+    const split: Split = date.startsWith('2025') ? 'dev' : date <= '2026-02-28' ? 'test' : 'holdout';
     for (const site of sites) {
       const candidates = [
         ...strings(site['ClipboardCommands']),
@@ -287,15 +292,50 @@ function clickgrab(ds: Dataset): Sample[] {
         if (split === 'dev') {
           devKeys.add(normal(text));
           dev.push(sample);
-        } else test.push(sample);
+        } else (split === 'test' ? test : holdout).push(sample);
       }
     }
   }
-  // Near-duplicates of dev payloads are not new evidence: drop them from test.
-  return [...dedupe(dev), ...dedupe(test).filter((s) => !devKeys.has(normal(s.text)))];
+  // Near-duplicates of payloads in an earlier split are not new evidence: drop them.
+  const testNew = dedupe(test).filter((s) => !devKeys.has(normal(s.text)));
+  const seen = new Set([...devKeys, ...testNew.map((s) => normal(s.text))]);
+  return [...dedupe(dev), ...testNew, ...dedupe(holdout).filter((s) => !seen.has(normal(s.text)))];
 }
 
+/** Undo the usual defanging of threat reports ("example[.]com", "hxxps://"). */
+const refang = (s: string): string => s.replace(/\[\.\]|\(\.\)/g, '.').replace(/\[:\]/g, ':').replace(/hxxp/gi, 'http');
+
+/** Commands shown in clickfix.observer reports. */
+function clickfixObserver(ds: Dataset): Sample[] {
+  const out: Sample[] = [];
+  for (const f of ds.files) {
+    const reports = JSON.parse(readDecoded(f).toString('utf8')) as Array<Record<string, unknown>>;
+    for (const r of reports) {
+      const text = refang(String(r['Payload'] ?? '')).trim();
+      if (text.length < 10 || text.length > 4000 || /^https?:\/\/\S+$/i.test(text)) continue;
+      out.push({ dataset: ds.name, domain: 'command', label: 1, text, split: 'holdout' });
+    }
+  }
+  return dedupe(out);
+}
+
+function clickfixCatalog(ds: Dataset): Sample[] {
+  const doc = JSON.parse(readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8')) as { entries: Array<Record<string, unknown>> };
+  return dedupe(doc.entries.map((e) => ({ dataset: ds.name, domain: 'command' as const, label: 1 as const, text: refang(String(e['command'] ?? '')).trim(), split: 'holdout' as const, slice: String(e['executor'] ?? '') })).filter((x) => x.text.length >= 10));
+}
+
+/** Hand-collected legitimate install commands (bench/legit-installers.json). */
+export function legitInstallers(): Sample[] {
+  const doc = JSON.parse(readFileSync(new URL('./legit-installers.json', import.meta.url), 'utf8')) as { commands: Array<{ command: string }> };
+  return doc.commands.map((c) => ({ dataset: 'legit-installers', domain: 'command' as const, label: 0 as const, text: c.command, split: 'holdout' as const }));
+}
+
+/** Key for dropping payloads that already occur in another set. */
+export const nearKey = (s: string): string => normal(s);
+
 const LOADERS: Record<string, (ds: Dataset) => Sample[]> = {
+  'clickfix-observer': clickfixObserver,
+  'clickfix-catalog': clickfixCatalog,
   phiusiil,
   tranco,
   'uci-sms': uciSms,

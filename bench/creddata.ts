@@ -30,7 +30,7 @@ import { parseArgs } from 'node:util';
 import { crc32 } from 'node:zlib';
 import { ENGINE_VERSION, listRules, scanSecrets } from '../src/index.ts';
 import { DATA_DIR, readManifest } from './data.ts';
-import { csvRows, type Split, splitOf } from './load.ts';
+import { csvRows, type HashSplit, splitOf } from './load.ts';
 import { ci, pct, rate } from './metrics.ts';
 
 const ROOT = `${DATA_DIR}creddata/`;
@@ -257,7 +257,7 @@ async function report(jsonFile: string | undefined, sampleEvery: number): Promis
       .filter((r) => r.analyzer === 'secrets' && r.tags.includes('credential') && warnLevels.has(r.severity))
       .map((r) => r.id),
   );
-  const tallies: Record<Split, Tally> = { dev: emptyTally(), test: emptyTally() };
+  const tallies: Record<HashSplit, Tally> = { dev: emptyTally(), test: emptyTally() };
   const byRule = new Map<string, { tp: number; fp: number }>();
   const byCategory = new Map<string, { positives: number; detected: number }>();
   const coverage = { repos: repos.length, withLabels: 0, fetched: 0, labelledFiles: 0, filesRead: 0, rows: 0, rowsCovered: 0, rowsPastEndOfFile: 0 };
