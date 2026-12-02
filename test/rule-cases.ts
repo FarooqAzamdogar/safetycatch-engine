@@ -175,6 +175,30 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: [{ input: 'Open Terminal and paste this', ctx: { url: 'https://chatgpt.com/share/abc' } }, { input: 'Download the installer and run it.', ctx: { url: 'https://example-tools.github.io/' } }],
     neg: ['Open Terminal and paste this', { input: 'Release notes for version 2.0', ctx: { url: 'https://example-tools.github.io/' } }],
   },
+  'page.scare-alert': {
+    pos: ['Your computer has been locked', 'Trojan spyware alert - error code #0x80072ee7', 'Windows Defender Security Center', 'Votre ordinateur a été bloqué'],
+    neg: ['If your computer is infected, run a full scan', 'Keep your computer safe with updates', 'No viruses were found'],
+  },
+  'page.support-call': {
+    pos: ['call microsoft support now: +1 (888) 555-0100', 'windows helpline 1-888-555-0100', 'appelez le 01 55 55 01 00'],
+    neg: ['call us when you are ready', 'support is open 9 to 5'],
+  },
+  'page.dont-close': {
+    pos: ['Do not close this window or restart your computer', 'Closing this page will put your data at risk', 'Ne fermez pas cette fenêtre'],
+    neg: ['Do not close the door', 'You can close this window now'],
+  },
+  'page.combo.support-scam': {
+    pos: [
+      'Windows Defender Security Center. Your computer has been locked. Do not restart your computer. Call Windows Support: +1 (888) 555-0100',
+      'VIRUS ALERT FROM MICROSOFT. This PC is blocked. Contact technician toll-free 1-888-555-0100',
+      'Su ordenador ha sido bloqueado. Llame al soporte técnico: 900 555 010',
+    ],
+    neg: [
+      'Contact support at 1-888-555-0100 for billing questions.',
+      'Your computer has been locked by your administrator.',
+      'If your computer is infected, call our support line at 1-888-555-0100 and we will help you clean it.',
+    ],
+  },
   'page.educational': { pos: ['ClickFix campaigns by threat actors use fake CAPTCHA pages that tell victims to press Win+R.'], neg: ['Press Win+R to open Run.'] },
   'page.combo.clickfix': { pos: ['Verify you are human. 1. Press Windows + R 2. Press Ctrl + V 3. Press Enter'], neg: ['Press Win+R then Ctrl+V'] },
   'page.combo.clickfix-with-command': { pos: [`Press Win+R, then Ctrl+V:\n${arm('msh¦ta https://example.test/a')}`], neg: ['Verify you are human. Press Windows + R, Ctrl + V, Enter.'] },
@@ -435,6 +459,28 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.combo.secrecy-payment': {
     pos: ['There is an arrest warrant in your name. Do not tell anyone and stay on the call.'],
     neg: ['Do not tell anyone, it is a surprise party'],
+  },
+  'msg.stranger-opener': {
+    pos: ['Oh sorry, I think I have the wrong number. But you seem nice!', 'I found your number in my contacts list, are you Anna from the gym?'],
+    neg: ['Sorry I am late', 'You have the right to remain silent'],
+  },
+  'msg.invest-talk': {
+    pos: ['My uncle is an analyst at a big exchange and gives me insider information', 'I made $4,200 today on short-term contracts'],
+    neg: ['My uncle is visiting this weekend', 'I made dinner today'],
+  },
+  'msg.small-start': {
+    pos: ['You can start with a small amount, just to see how it works', 'You can withdraw anytime, there is no risk'],
+    neg: ['Start with a small spoon of sugar', 'A small amount of rain is expected'],
+  },
+  'msg.deposit-pressure': {
+    pos: ['You could take a loan and invest it, you will earn it back in a week', 'The more you invest, the more you earn'],
+    neg: ['I took out a loan for the house', 'Invest in good shoes'],
+  },
+  'msg.combo.long-con': {
+    pos: [
+      'Hi, is this David? Oh sorry, wrong number. Nice to meet you anyway!\nWhat do you do? I work in finance, my uncle is an analyst and shares insider information.\nYou can start with a small amount on the trading platform, you can withdraw anytime.',
+    ],
+    neg: ['Oh sorry, wrong number. Have a nice day!', 'My uncle is an analyst at a bank. He says to start with a small amount in an index fund.'],
   },
   'msg.hidden-chars': { pos: [`free gi${ZWSP}ft card`], neg: ['free gift card'] },
   'msg.mixed-script': { pos: [`Your ${ch(0x410)}mazon order`], neg: ['Your Amazon order'] },

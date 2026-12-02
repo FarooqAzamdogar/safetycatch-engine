@@ -21,6 +21,8 @@ export const id: Catalog = {
   'advice.cmd.verify-source': 'Jalankan hanya perintah yang Anda pahami, dari sumber yang Anda percayai.',
   'advice.cmd.installer': 'Perintah instalasi biasa digunakan untuk alat pengembang. Jalankan hanya jika Anda sendiri menyalinnya dari situs web resmi proyek tersebut.',
   'advice.page.close': 'Tutup halaman ini. Jangan ikuti langkah-langkah keyboard-nya.',
+  'advice.page.no-call': 'Jangan telepon nomor itu dan jangan biarkan siapa pun terhubung ke komputer Anda. Peringatan asli dari Windows, Apple, atau antivirus Anda tidak pernah menampilkan nomor telepon.',
+  'advice.page.close-tab': 'Tutup tab ini. Jika tidak bisa ditutup, tahan tombol Esc atau tutup seluruh browser, dan jangan pulihkan halaman saat browser dibuka lagi.',
   'advice.auth.device-code': 'Masukkan hanya kode yang sedang ditampilkan oleh TV, konsol, atau aplikasi Anda sendiri saat ini.',
   'advice.auth.not-sent': 'Jika seseorang mengirimi Anda tautan atau kode ini, berhenti. Melanjutkan akan memberi mereka akses ke akun Anda.',
   'advice.auth.consent-review': 'Berikan akses hanya kepada aplikasi yang Anda kenal dan percayai. Periksa nama aplikasi dan apa yang dimintanya.',
@@ -48,6 +50,7 @@ export const id: Catalog = {
   'advice.msg.never-share-codes': 'Jangan pernah membagikan kode sekali pakai. Tidak ada perusahaan atau teman sungguhan yang membutuhkannya.',
   'advice.msg.call-back': 'Jika kerabat meminta uang dari nomor baru, telepon dulu nomor lamanya atau tanyakan sesuatu yang hanya dia yang tahu.',
   'advice.msg.no-gift-cards': 'Tidak ada perusahaan atau pemerintah sungguhan yang meminta pembayaran dengan kartu hadiah atau kripto.',
+  'advice.msg.long-con': 'Jangan kirim uang lagi. Coba tarik semua yang sudah Anda setor; jika diminta membayar dulu, itu penipuan. Tunjukkan percakapan ini kepada orang yang Anda percaya.',
   'advice.msg.caution': 'Jika sebuah pesan terasa terburu-buru atau tidak biasa, berhenti dan periksa melalui cara lain sebelum bertindak.',
 
   'cmd.combo.lure.title': 'Serangan gaya ClickFix: perintah yang disamarkan',
@@ -114,5 +117,9 @@ export const id: Catalog = {
   'msg.combo.apk-lure.detail': "Pesan ini mengirim file aplikasi Android bersama undangan, surat tilang, paket, hadiah, atau peringatan. Undangan dan pemberitahuan asli tidak pernah berupa aplikasi. Jangan dipasang.",
   'msg.combo.secrecy-payment.title': "Rahasia ditambah permintaan uang atau kode",
   'msg.combo.secrecy-payment.detail': "Pesan ini meminta uang, transfer, atau kode dan juga menyuruh Anda merahasiakannya atau tetap di telepon. Permintaan yang jujur tidak perlu dirahasiakan; bicarakan dulu dengan orang yang Anda percaya.",
+  'page.combo.support-scam.title': 'Peringatan keamanan palsu dengan nomor untuk ditelepon',
+  'page.combo.support-scam.detail': 'Halaman ini mengatakan komputer Anda terinfeksi atau terkunci dan memberi nomor telepon. Ini penipuan dukungan teknis: orang yang menjawab akan meminta akses jarak jauh ke komputer Anda dan pembayaran. Komputer Anda baik-baik saja; "peringatan" itu hanya sebuah halaman web.',
+  'msg.combo.long-con.title': 'Percakapan ini mengikuti pola penipuan investasi',
+  'msg.combo.long-con.detail': 'Kontak baru, pembicaraan tentang platform trading atau info orang dalam, dan langkah yang melibatkan uang Anda muncul bersamaan. Begitulah penipuan ini berjalan, sering selama berminggu-minggu: keuntungan di layar itu karangan dan uangnya tidak bisa ditarik.',
   'engine.error.title': 'Pemeriksaan tidak dapat diselesaikan',
 };

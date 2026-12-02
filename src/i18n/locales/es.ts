@@ -21,6 +21,8 @@ export const es: Catalog = {
   'advice.cmd.verify-source': 'Ejecuta solo comandos que entiendas y que vengan de una fuente de confianza.',
   'advice.cmd.installer': 'Los comandos de instalación son normales en herramientas para desarrolladores. Ejecútalo solo si lo copiaste tú mismo del sitio web oficial del proyecto.',
   'advice.page.close': 'Cierra esta página. No sigas sus pasos con el teclado.',
+  'advice.page.no-call': 'No llames al número ni dejes que nadie se conecte a tu equipo. Los avisos reales de Windows, Apple o tu antivirus nunca muestran un número de teléfono.',
+  'advice.page.close-tab': 'Cierra la pestaña. Si no se cierra, mantén pulsada la tecla Esc o cierra todo el navegador, y no restaures las páginas al abrirlo de nuevo.',
   'advice.auth.device-code': 'Introduce solo un código que tu propio televisor, consola o aplicación te esté mostrando en este momento.',
   'advice.auth.not-sent': 'Si alguien te envió este enlace o código, detente. Continuar le daría acceso a tu cuenta.',
   'advice.auth.consent-review': 'Da acceso solo a aplicaciones que conoces y en las que confías. Revisa el nombre de la aplicación y lo que pide.',
@@ -48,6 +50,7 @@ export const es: Catalog = {
   'advice.msg.never-share-codes': 'Nunca compartas códigos de un solo uso. Ninguna empresa ni amigo de verdad los necesita.',
   'advice.msg.call-back': 'Si un familiar te pide dinero desde un número nuevo, llámalo primero a su número anterior o pregúntale algo que solo él sabría.',
   'advice.msg.no-gift-cards': 'Ninguna empresa ni gobierno real pide pagos con tarjetas de regalo o criptomonedas.',
+  'advice.msg.long-con': 'No envíes más dinero. Intenta retirar todo lo que pusiste; si te piden pagar antes, es una estafa. Enseña el chat a alguien de confianza.',
   'advice.msg.caution': 'Si un mensaje te apresura o parece extraño, detente y compruébalo por otra vía antes de actuar.',
 
   'cmd.combo.lure.title': 'Ataque tipo ClickFix: comando disfrazado',
@@ -114,5 +117,9 @@ export const es: Catalog = {
   'msg.combo.apk-lure.detail': "El mensaje envía un archivo de aplicación Android junto con una invitación, una multa, un paquete, un premio o una advertencia. Las invitaciones y avisos reales nunca son aplicaciones. No lo instales.",
   'msg.combo.secrecy-payment.title': "Secreto más una petición de dinero o códigos",
   'msg.combo.secrecy-payment.detail': "El mensaje pide dinero, una transferencia o un código y además te dice que lo mantengas en secreto o que no cuelgues. Las peticiones honestas no necesitan secreto; habla antes con alguien de confianza.",
+  'page.combo.support-scam.title': 'Falsa alerta de seguridad con un número al que llamar',
+  'page.combo.support-scam.detail': 'La página dice que tu equipo está infectado o bloqueado y da un número de teléfono. Es una estafa de soporte técnico: quienes contestan piden acceso remoto a tu equipo y un pago. Tu equipo está bien; la "alerta" es solo una página web.',
+  'msg.combo.long-con.title': 'Este chat sigue el guion de una estafa de inversión',
+  'msg.combo.long-con.detail': 'Aparecen juntos un contacto nuevo, conversación sobre una plataforma de inversión o información privilegiada, y un paso que implica tu dinero. Así funcionan estas estafas, a menudo durante semanas: las ganancias de la pantalla son inventadas y el dinero no se puede retirar.',
   'engine.error.title': 'No se pudo terminar la revisión',
 };

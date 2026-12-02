@@ -15,6 +15,8 @@ export const ADVICE_EN: Readonly<Record<string, string>> = {
   'advice.cmd.verify-source': 'Only run commands you understand, from a source you trust.',
   'advice.cmd.installer': "Installer commands are normal for developer tools. Run it only if you copied it from the project's official website yourself.",
   'advice.page.close': 'Close this page. Do not follow its keyboard steps.',
+  'advice.page.no-call': 'Do not call the number and do not let anyone connect to your computer. Real warnings from Windows, Apple or your antivirus never show a phone number.',
+  'advice.page.close-tab': 'Close the tab. If it will not close, hold the Esc key, or close the whole browser, and do not restore the pages when it reopens.',
   'advice.auth.device-code': 'Only enter a code that your own TV, console or app is showing you right now.',
   'advice.auth.not-sent': 'If someone sent you this link or code, stop. Continuing would let them into your account.',
   'advice.auth.consent-review': 'Only give access to apps you know and trust. Check the app name and what it asks for.',
@@ -42,6 +44,7 @@ export const ADVICE_EN: Readonly<Record<string, string>> = {
   'advice.msg.never-share-codes': 'Never share one-time codes. No real company or friend needs them.',
   'advice.msg.call-back': 'If a relative asks for money from a new number, call their old number first or ask something only they would know.',
   'advice.msg.no-gift-cards': 'No real company or government asks to be paid in gift cards or crypto.',
+  'advice.msg.long-con': 'Do not send more money. Try to take out everything you put in; if you are asked to pay first, it is a scam. Show the chat to someone you trust.',
   'advice.msg.caution': 'If a message feels rushed or unusual, stop and check another way before you act.',
 };
 

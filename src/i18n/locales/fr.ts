@@ -21,6 +21,8 @@ export const fr: Catalog = {
   'advice.cmd.verify-source': 'N’exécutez que des commandes que vous comprenez, provenant d’une source de confiance.',
   'advice.cmd.installer': 'Les commandes d’installation sont courantes pour les outils de développement. Ne l’exécutez que si vous l’avez copiée vous-même depuis le site officiel du projet.',
   'advice.page.close': 'Fermez cette page. Ne suivez pas ses instructions au clavier.',
+  'advice.page.no-call': 'N’appelez pas ce numéro et ne laissez personne se connecter à votre ordinateur. Les vrais avertissements de Windows, d’Apple ou de votre antivirus n’affichent jamais de numéro de téléphone.',
+  'advice.page.close-tab': 'Fermez l’onglet. S’il ne se ferme pas, maintenez la touche Échap enfoncée ou fermez tout le navigateur, et ne restaurez pas les pages à la réouverture.',
   'advice.auth.device-code': 'Ne saisissez qu’un code affiché en ce moment par votre propre téléviseur, console ou application.',
   'advice.auth.not-sent': 'Si quelqu’un vous a envoyé ce lien ou ce code, arrêtez-vous. Continuer lui donnerait accès à votre compte.',
   'advice.auth.consent-review': 'N’accordez l’accès qu’aux applications que vous connaissez et en qui vous avez confiance. Vérifiez le nom de l’application et ce qu’elle demande.',
@@ -48,6 +50,7 @@ export const fr: Catalog = {
   'advice.msg.never-share-codes': 'Ne partagez jamais de codes à usage unique. Aucune vraie entreprise ni aucun ami n’en a besoin.',
   'advice.msg.call-back': 'Si un proche vous demande de l’argent depuis un nouveau numéro, appelez d’abord son ancien numéro ou posez une question dont lui seul connaît la réponse.',
   'advice.msg.no-gift-cards': 'Aucune vraie entreprise ni administration ne demande à être payée en cartes cadeaux ou en cryptomonnaie.',
+  'advice.msg.long-con': 'N’envoyez plus d’argent. Essayez de retirer tout ce que vous avez versé ; si l’on vous demande de payer d’abord, c’est une arnaque. Montrez la conversation à une personne de confiance.',
   'advice.msg.caution': 'Si un message vous presse ou semble inhabituel, arrêtez-vous et vérifiez par un autre moyen avant d’agir.',
 
   'cmd.combo.lure.title': 'Attaque de type ClickFix : commande déguisée',
@@ -114,5 +117,9 @@ export const fr: Catalog = {
   'msg.combo.apk-lure.detail': "Le message envoie un fichier d’application Android avec une invitation, une amende, un colis, un prix ou un avertissement. Les vraies invitations et les vrais avis ne sont jamais des applications. Ne l’installez pas.",
   'msg.combo.secrecy-payment.title': "Secret et demande d’argent ou de codes",
   'msg.combo.secrecy-payment.detail': "Le message demande de l’argent, un virement ou un code et vous dit aussi de garder le secret ou de rester en ligne. Une demande honnête n’a pas besoin de secret ; parlez-en d’abord à une personne de confiance.",
+  'page.combo.support-scam.title': 'Fausse alerte de sécurité avec un numéro à appeler',
+  'page.combo.support-scam.detail': 'La page dit que votre ordinateur est infecté ou bloqué et donne un numéro de téléphone. C’est une arnaque au support technique : ceux qui répondent demandent un accès à distance à votre ordinateur et un paiement. Votre ordinateur va bien ; l’« alerte » n’est qu’une page web.',
+  'msg.combo.long-con.title': 'Cette conversation suit le scénario d’une arnaque à l’investissement',
+  'msg.combo.long-con.detail': 'Un nouveau contact, des propos sur une plateforme de trading ou des informations d’initié, et une étape qui concerne votre argent apparaissent ensemble. C’est ainsi que fonctionnent ces arnaques, souvent pendant des semaines : les gains affichés sont inventés et l’argent ne peut pas être retiré.',
   'engine.error.title': 'Vérification inachevée',
 };

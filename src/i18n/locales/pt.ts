@@ -21,6 +21,8 @@ export const pt: Catalog = {
   'advice.cmd.verify-source': 'Execute apenas comandos que você entende, vindos de uma fonte confiável.',
   'advice.cmd.installer': 'Comandos de instalação são normais em ferramentas para desenvolvedores. Execute apenas se você mesmo copiou do site oficial do projeto.',
   'advice.page.close': 'Feche esta página. Não siga os passos de teclado dela.',
+  'advice.page.no-call': 'Não ligue para o número e não deixe ninguém se conectar ao seu computador. Avisos reais do Windows, da Apple ou do seu antivírus nunca mostram um número de telefone.',
+  'advice.page.close-tab': 'Feche a aba. Se ela não fechar, segure a tecla Esc ou feche o navegador inteiro, e não restaure as páginas quando ele abrir de novo.',
   'advice.auth.device-code': 'Digite apenas um código que sua própria TV, console ou aplicativo esteja mostrando agora.',
   'advice.auth.not-sent': 'Se alguém enviou este link ou código para você, pare. Continuar daria a essa pessoa acesso à sua conta.',
   'advice.auth.consent-review': 'Dê acesso apenas a aplicativos que você conhece e em que confia. Confira o nome do aplicativo e o que ele pede.',
@@ -48,6 +50,7 @@ export const pt: Catalog = {
   'advice.msg.never-share-codes': 'Nunca compartilhe códigos de uso único. Nenhuma empresa ou amigo de verdade precisa deles.',
   'advice.msg.call-back': 'Se um parente pedir dinheiro de um número novo, ligue primeiro para o número antigo dele ou pergunte algo que só ele saberia.',
   'advice.msg.no-gift-cards': 'Nenhuma empresa ou governo de verdade pede pagamento em cartões-presente ou criptomoedas.',
+  'advice.msg.long-con': 'Não envie mais dinheiro. Tente sacar tudo o que você colocou; se pedirem um pagamento antes, é golpe. Mostre a conversa a alguém de confiança.',
   'advice.msg.caution': 'Se uma mensagem parece apressada ou estranha, pare e confirme por outro meio antes de agir.',
 
   'cmd.combo.lure.title': 'Ataque estilo ClickFix: comando disfarçado',
@@ -114,5 +117,9 @@ export const pt: Catalog = {
   'msg.combo.apk-lure.detail': "A mensagem envia um arquivo de aplicativo Android junto com um convite, uma multa, uma encomenda, um prêmio ou um aviso. Convites e avisos de verdade nunca são aplicativos. Não instale.",
   'msg.combo.secrecy-payment.title': "Segredo mais um pedido de dinheiro ou códigos",
   'msg.combo.secrecy-payment.detail': "A mensagem pede dinheiro, uma transferência ou um código e também manda você guardar segredo ou não desligar. Pedidos honestos não precisam de segredo; fale antes com alguém de confiança.",
+  'page.combo.support-scam.title': 'Alerta de segurança falso com um número para ligar',
+  'page.combo.support-scam.detail': 'A página diz que seu computador está infectado ou bloqueado e mostra um número de telefone. É um golpe de suporte técnico: quem atende pede acesso remoto ao seu computador e um pagamento. Seu computador está bem; o "alerta" é apenas uma página da web.',
+  'msg.combo.long-con.title': 'Esta conversa segue o roteiro de um golpe de investimento',
+  'msg.combo.long-con.detail': 'Aparecem juntos um contato novo, conversa sobre uma plataforma de investimento ou informação privilegiada, e um passo que envolve o seu dinheiro. É assim que esses golpes funcionam, muitas vezes por semanas: os lucros na tela são inventados e o dinheiro não pode ser sacado.',
   'engine.error.title': 'Não foi possível terminar a verificação',
 };

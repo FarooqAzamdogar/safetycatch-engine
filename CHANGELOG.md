@@ -4,6 +4,25 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.7] - 2026-12-03
+
+Fake support alerts and the long investment con. The public API is unchanged; verdict changes are listed below and recorded in the golden outputs.
+
+### Added (pages)
+
+- `page.combo.support-scam` (high): a page that says your computer is infected or locked **and** gives a support number to call (tech-support scam). Built from `page.scare-alert` (low; "your computer has been locked", "Trojan spyware alert", "Windows Defender Security Center", "error code #…"), `page.support-call` (context only) and `page.dont-close` (low; "do not close this window or restart"). English, Spanish, Portuguese, French, German, Italian, Indonesian and Japanese. "If your computer is infected, call us" (help text) is not a claim.
+- Advice `advice.page.no-call` and `advice.page.close-tab`, translated.
+
+### Added (messages: whole chats)
+
+- `msg.combo.long-con` (high): a pasted chat that shows a new contact (wrong number, moved to another app), investment talk (platform, inside tips, "I made $4,200 today") and a money step (start small, add more, pay to withdraw, crypto) together. The single stages are weak on their own: `msg.stranger-opener`, `msg.invest-talk`, `msg.small-start` (low) and `msg.deposit-pressure` (medium: "take a loan and invest").
+- `analyzeMessage` already reads up to 100,000 characters, so a whole exported chat can be passed as one text; no new function is needed.
+
+### Measured
+
+- No new false alarms on the honest text messages of the dev split (2 of 2,268 and 2 of 2,434, as before). One existing golden verdict changed and stayed low.
+- **Not measured:** real support-scam pages and real scam chats. No open, labelled set of either was found; the rules come from published descriptions (FTC, vendor write-ups) and from made-up examples in the rule tests.
+
 ## [0.1.6] - 2026-12-03
 
 Message rules for the scams with the largest reported losses. The public API is unchanged; verdict changes are listed below and recorded in the golden outputs.

@@ -22,6 +22,9 @@ const OUTDATED_SUBJECT = '(?:your |the )?(?:web |internet )?(?:browser|google ch
 /** Not after "if" / "when" ("If your browser is out of date, ..." is help text, not a claim). */
 const NOT_IF = '(?<!\\b(?:if|when|whether|unless|once) (?:your |the )?(?:web |internet )?)';
 
+/** Not after "if", "think" and the like ("If your computer is infected, call us" is help text, not a claim). */
+const NOT_SUPPOSED = '(?<!\\b(?:if|when|whether|unless|once|think|thinks|believe|suspect|sure|check if|how to tell if) )';
+
 const CLICKFIX_REFS = [
   'https://www.microsoft.com/en-us/security/blog/2025/08/21/think-before-you-clickfix-analyzing-the-clickfix-social-engineering-technique/',
 ];
@@ -370,6 +373,82 @@ export const PAGE_RULES: readonly RuleDef[] = [
     detail: 'These steps are on {platform}, where anyone can publish pages. A trusted website name does not make the instructions safe.',
     tags: ['ugc'],
     advice: ['advice.url.ugc'],
+  },
+  // 0.1.7: fake "your computer is locked, call support" pages (tech-support scams).
+  {
+    id: 'page.scare-alert',
+    analyzer: 'page',
+    severity: 'low',
+    weight: 20,
+    title: 'Says your computer is infected or locked',
+    detail: 'The page claims that your computer, phone or browser is infected, locked or blocked. A web page cannot know that; real security warnings come from your own software, not from a site.',
+    tags: ['scare'],
+    patterns: [
+      L('en', `${NOT_SUPPOSED}\\b(?:your|this) (?:computer|pc|device|system|mac|iphone|phone|windows|browser|laptop)\\b[^.!?]{0,30}\\b(?:has been|have been|is|was|may be|might be|could be) (?:infected|locked|blocked|compromised|hacked|disabled|at risk|damaged)\\b`),
+      L('en', '\\b(?:virus|viruses|trojan|spyware|malware|ransomware|pornographic spyware)\\b[^.!?]{0,20}\\b(?:detected|found on|alert|has been found)\\b'),
+      L('en', '\\b(?:windows defender security cent(?:er|re)|windows firewall (?:alert|warning)|apple security (?:alert|warning)|microsoft (?:security )?(?:alert|warning)|windows (?:security )?(?:alert|warning)|system (?:security )?alert)\\b'),
+      L('en', '\\berror (?:code )?# ?[a-z0-9][a-z0-9-]{3,}'),
+      L('es', '\\bsu (?:computadora|ordenador|equipo|pc|dispositivo) (?:ha sido|está|fue) (?:infectad[oa]|bloquead[oa]|comprometid[oa])\\b'),
+      L('pt', '\\b(?:o )?seu (?:computador|pc|dispositivo|aparelho) (?:foi|está) (?:infectado|bloqueado|comprometido)\\b'),
+      L('fr', '\\bvotre (?:ordinateur|pc|appareil) (?:a été|est) (?:infecté|bloqué|verrouillé|compromis)\\b'),
+      L('de', '\\bihr (?:computer|pc|gerät|rechner) (?:wurde|ist) (?:infiziert|gesperrt|blockiert)\\b'),
+      L('it', '\\bil (?:tuo|suo) (?:computer|pc|dispositivo) è (?:stato )?(?:infettato|infetto|bloccato)\\b'),
+      L('id', '\\b(?:komputer|perangkat|pc) anda (?:telah |sudah )?(?:terinfeksi|diblokir|dikunci)\\b'),
+      L('ja', '(?:ウイルスが検出されました|ウイルスに感染|(?:コンピュータ|コンピューター|パソコン|pc)(?:が|は)(?:ロック|ブロック)されました)'),
+    ],
+  },
+  {
+    // Context only: every company prints a support number. It counts together with a scare claim.
+    id: 'page.support-call',
+    analyzer: 'page',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Gives a support number to call',
+    detail: 'The page asks you to call a support phone number.',
+    tags: ['support-call'],
+    patterns: [
+      L('en', '\\b(?:call|contact|dial|phone)\\b[^.!?]{0,40}\\b(?:support|technicians?|help ?desk|helpline|toll[- ]free|engineers?|security team|microsoft|apple|windows)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('en', '\\b(?:support|helpline|toll[- ]free|help ?desk|technician)\\b.{0,30}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('es', '\\b(?:llame|llama|contacte)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('pt', '\\b(?:ligue|contate|contacte)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('fr', '\\b(?:appelez|contactez)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('de', '\\b(?:rufen sie|kontaktieren sie)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('it', '\\b(?:chiama|chiamare|chiami|contatta)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('id', '\\b(?:hubungi|telepon)\\b.{0,60}?\\+?\\(?\\d[\\d ().-]{7,16}\\d'),
+      L('ja', '(?:お電話|電話して|サポート(?:窓口|センター)?).{0,40}?\\(?\\d[\\d ().-]{7,16}\\d'),
+    ],
+  },
+  {
+    id: 'page.dont-close',
+    analyzer: 'page',
+    severity: 'low',
+    weight: 20,
+    title: 'Tells you not to close the page or restart',
+    detail: 'The page tells you not to close it, or not to restart or switch off your computer. Scam pages say this so that you stay and call them; closing the page is always safe.',
+    tags: ['trap'],
+    patterns: [
+      L('en', '\\b(?:do not|don\'?t|never) (?:close|shut ?down|restart|turn off|switch off|ignore|reboot)\\b[^.!?]{0,30}\\b(?:this (?:window|page|alert|warning|message|tab)|your (?:computer|pc|device|browser|system))\\b'),
+      L('en', '\\b(?:closing|leaving) this (?:page|window|tab)\\b[^.!?]{0,40}\\b(?:will|may|can|could)\\b'),
+      L('en', '\\b(?:access to )?(?:this|your) (?:computer|pc|device) (?:has been|is|will be) (?:blocked|disabled|suspended|locked) (?:for security reasons|for your (?:safety|security)|to prevent)\\b'),
+      L('es', '\\bno (?:cierre|apague|reinicie)\\b[^.!?]{0,30}\\b(?:esta (?:ventana|página)|su (?:computadora|ordenador|equipo|pc))\\b'),
+      L('pt', '\\bnão (?:feche|desligue|reinicie)\\b[^.!?]{0,30}\\b(?:esta (?:janela|página)|(?:o )?seu (?:computador|pc))\\b'),
+      L('fr', '\\bne (?:fermez|redémarrez|éteignez) pas\\b[^.!?]{0,30}\\b(?:cette (?:fenêtre|page)|votre (?:ordinateur|pc))\\b'),
+      L('de', '\\b(?:schließen|starten|schalten) sie (?:dieses fenster|diese seite|ihren (?:computer|pc))\\b[^.!?]{0,20}\\bnicht\\b'),
+      L('ja', '(?:この(?:ウィンドウ|ページ)を閉じないで|(?:コンピュータ|コンピューター|パソコン|pc)を(?:再起動|シャットダウン)しないで)'),
+    ],
+  },
+  {
+    id: 'page.combo.support-scam',
+    analyzer: 'page',
+    severity: 'high',
+    weight: 70,
+    title: 'Fake security alert with a number to call',
+    detail: 'The page says your computer is infected or locked and gives a phone number. This is a tech-support scam: the people who answer ask for remote access to your computer and for payment. Your computer is fine; the "alert" is only a web page.',
+    tags: ['combo'],
+    when: [['scare'], ['support-call']],
+    advice: ['advice.page.no-call', 'advice.page.close-tab'],
+    refs: ['https://consumer.ftc.gov/articles/how-spot-avoid-and-report-tech-support-scams'],
   },
   {
     id: 'page.educational',
