@@ -4,6 +4,30 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.5] - 2026-12-03
+
+Roadmap release. The public API is unchanged. Verdict changes are listed below, have rule test cases and are recorded in the golden outputs.
+
+### Added (commands)
+
+- `cmd.ps.built-command-name` (high): the command name is glued together from pieces or character codes and then run (`&('ir'+'m') … | &('ie'+'x')`).
+- `cmd.ps.stdin-exec` (medium): output piped into a new PowerShell or cmd (`irm … | powershell -`, `curl … | cmd`).
+- `cmd.win.wildcard-binary` (high): a program found by wildcard and run (`for %c in (c?rl.?xe) do @%c …`).
+- `cmd.win.start-exe` also sees `Start-Process $file`; `cmd.ps.hidden-window` also sees `ShowWindow($h, 0)`.
+- 44 more known installers (SDKMAN!, zoxide, Pi-hole, Foundry, GHCup, Zed, rclone, pixi, Pulumi, chezmoi, Oh My Posh, aider, …). Each address was checked against the project's own install page.
+
+### Changed (links)
+
+- Web-archive links (`web.archive.org`, `archive.ph`, `archive.today`, `archive.is`) are judged by the page they wrap: an archived `paypal.com/signin` is fine, an archived look-alike is still reported.
+- Official domains: `google.org` (served by Google's name servers) and `santanderbank.com` (linked from santander.com). `adobedtm.com` and `behance.net` stay unlisted.
+
+### Benchmarks
+
+- The ClickFix Observer payloads are now split by template: one half may be read for tuning, the other stays unread. A second, held-out set of 50 legitimate install commands (`bench/legit-installers-2.json`).
+- Unread half of the ClickFix templates: 88.5% → 89.2% of payloads flagged (33 of 44 templates). Half used for tuning: 98.9%.
+- Second installer set, run once before any change: **39 of 50 honest install commands flagged**. After adding their hosts to the list: 1 of 50. See BENCHMARKS.md for what that does and does not show.
+- Earlier test sets are unchanged, except PhreshPhish false alarms 98 → 96.
+
 ## [0.1.4] - 2026-12-03
 
 Roadmap release. The public API is unchanged. Verdict changes are listed below, have rule test cases and are recorded in the golden outputs.

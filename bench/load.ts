@@ -327,6 +327,17 @@ function clickgrab(ds: Dataset): Sample[] {
 /** Undo the usual defanging of threat reports ("example[.]com", "hxxps://"). */
 const refang = (s: string): string => s.replace(/\[\.\]|\(\.\)/g, '.').replace(/\[:\]/g, ':').replace(/hxxp/gi, 'http');
 
+/** A command with addresses, numbers and long ids blanked: the payloads of one campaign share it. */
+export const templateKey = (t: string): string =>
+  t
+    .toLowerCase()
+    .replace(/https?:\/\/[^\s'"|)]+/g, 'U')
+    .replace(/\b(?:[a-z0-9-]+\.)+[a-z]{2,}(?:\/[^\s'"|)]*)?/g, 'U')
+    .replace(/\b(?:\d{1,3}\.){3}\d{1,3}\S*/g, 'U')
+    .replace(/[a-z0-9+/=_-]{16,}/g, 'X')
+    .replace(/\d+/g, '0')
+    .replace(/\s+/g, ' ');
+
 /** Commands shown in clickfix.observer reports. */
 function clickfixObserver(ds: Dataset): Sample[] {
   const out: Sample[] = [];
@@ -335,7 +346,8 @@ function clickfixObserver(ds: Dataset): Sample[] {
     for (const r of reports) {
       const text = refang(String(r['Payload'] ?? '')).trim();
       if (text.length < 10 || text.length > 4000 || /^https?:\/\/\S+$/i.test(text)) continue;
-      out.push({ dataset: ds.name, domain: 'command', label: 1, text, split: 'holdout' });
+      // Half of the templates may be read for tuning (dev); the other half stays unread (holdout).
+      out.push({ dataset: ds.name, domain: 'command', label: 1, text, split: splitOf(templateKey(text)) === 'dev' ? 'dev' : 'holdout' });
     }
   }
   return dedupe(out);
@@ -347,9 +359,10 @@ function clickfixCatalog(ds: Dataset): Sample[] {
 }
 
 /** Hand-collected legitimate install commands (bench/legit-installers.json). */
-export function legitInstallers(): Sample[] {
-  const doc = JSON.parse(readFileSync(new URL('./legit-installers.json', import.meta.url), 'utf8')) as { commands: Array<{ command: string }> };
-  return doc.commands.map((c) => ({ dataset: 'legit-installers', domain: 'command' as const, label: 0 as const, text: c.command, split: 'holdout' as const }));
+export function legitInstallers(set: 1 | 2): Sample[] {
+  const doc = JSON.parse(readFileSync(new URL(set === 1 ? './legit-installers.json' : './legit-installers-2.json', import.meta.url), 'utf8')) as { commands: Array<{ command: string }> };
+  // The first set was used to extend the engine's installer list (dev); the second is held out.
+  return doc.commands.map((c) => ({ dataset: 'legit-installers', domain: 'command' as const, label: 0 as const, text: c.command, split: set === 1 ? ('dev' as const) : ('holdout' as const) }));
 }
 
 /** Phishing links from the OpenPhish community feed. */

@@ -40,6 +40,8 @@ const CREDENTIAL_PATH_RE = /\b(?:log-?in|sign-?in|logon|verify|verification|acco
 const EMAIL_RE = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}/i;
 const HOST_CREDENTIAL_WORDS = ['login', 'signin', 'logon', 'verify', 'verification', 'secure', 'account', 'update', 'wallet', 'auth', 'recovery', 'unlock', 'webscr', 'banking'];
 const MAX_REDIRECT_PARAMS = 20;
+/** Web archives: the path holds the address of the archived page. */
+const ARCHIVE_HOSTS = ['web.archive.org', 'archive.ph', 'archive.today', 'archive.is'];
 /**
  * Brand labels that are ordinary words. Look-alike checks for them only accept
  * look-alike characters, repeated letters and swapped letters, so "officer.com"
@@ -466,13 +468,14 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
   }
 
   // d) Brand in the path of an unrelated site (low on its own).
-  if (!brandFound && pathLower.length > 1) {
+  // Web archives keep the archived address in the path; a brand name there is the archived site's own.
+  if (!brandFound && pathLower.length > 1 && !ARCHIVE_HOSTS.some((h) => hostMatches(info.host, h))) {
     for (const brand of BRANDS) {
       const k = brand.keywords.find((kw) => kw.length >= 6 && pathIndex.has(kw));
       if (k && !isOfficialFor(brand, info)) {
         // Sign-in words make it a warning, unless the name sits in a long article-style segment ("how-do-i-log-in-to-my-paypal-account").
         const segment = pathLower.split('/').find((seg) => seg.includes(k)) ?? '';
-        const article = segment.split(/[^a-z0-9]+/).filter((w) => w.length > 0).length >= 5 && !/.(?:php|html?|aspx?|jsp|cgi)$/.test(pathLower);
+        const article = segment.split(/[^a-z0-9]+/).filter((w) => w.length > 0).length >= 5 && !/\.(?:php|html?|aspx?|jsp|cgi)$/.test(pathLower);
         b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) && !article ? 'medium' : 'low', params: bp(b, brand, { domain }), evidence: url.pathname.slice(0, 120) });
         brandFound = true;
         break;
@@ -563,7 +566,7 @@ function checkRedirects(b: VerdictBuilder, url: URL, info: HostInfo, depth: numb
   }
   // A whole link inside the path: "/go/https://example.net/x" (also written "https:/" after path clean-up).
   const inPath = /\/(https?):\/{1,2}([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?(?:[/?#][^\s]*)?)$/i.exec(url.pathname.length <= 2000 ? url.pathname : '');
-  if (inPath) return follow(`${(inPath[1] as string).toLowerCase()}://${inPath[2] as string}${url.search}`, undefined, false);
+  if (inPath) return follow(`${(inPath[1] as string).toLowerCase()}://${inPath[2] as string}${url.search}`, undefined, ARCHIVE_HOSTS.some((h) => hostMatches(host, h)));
   let count = 0;
   for (const [, value] of url.searchParams) {
     if (count++ >= MAX_REDIRECT_PARAMS) break;

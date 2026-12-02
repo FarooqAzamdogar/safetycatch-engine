@@ -38,14 +38,13 @@ See README "Limitations" and the `known` entries in `test/corpus.ts`.
 
 ## From the benchmarks (see BENCHMARKS.md)
 
-Done in 0.1.3 and 0.1.4 (2026-12-03): PhreshPhish and CredData by script; stricter password and connection-string rules; official Google, Microsoft, Amazon, Citi and Capital One domains with sources; e-mail address and link inside a link; `secret.generic-key`; held-out ClickFix payloads (931), 2026 phishing links and legitimate e-mail links; a first set of legitimate install commands.
+Done in 0.1.3 to 0.1.5 (2026-12-03): PhreshPhish and CredData by script; stricter password and connection-string rules; official Google, Microsoft, Amazon, Citi, Capital One and Santander domains with sources; e-mail address and link inside a link; `secret.generic-key`; held-out ClickFix payloads (931, split by template), 2026 phishing links and legitimate e-mail links; two sets of legitimate install commands and 69 known installers; three command rules from missed ClickFix templates; web-archive links.
 
 Open:
 
-- **Legitimate installers:** 19 of 60 honest install commands are flagged. Decide how a paste guard should treat `curl … | sh` from a well-known installer host (lower level, different wording, or an allow-list with a source per host) and grow the set beyond 60.
-- **ClickFix templates never flagged:** 26 of 76 templates in the held-out payloads. Take a new slice (ClickFix Observer after 2026-12-02) as the next held-out set before reading the misses of this one.
+- **Legitimate installers:** 39 of 50 unseen honest install commands were flagged (0.1.4 rules). A list cannot keep up. Give `curl … | sh` from an unknown but plain HTTPS host its own wording and level ("downloads and runs a script from <host>") instead of the attack wording, and collect a third set before measuring again.
+- **ClickFix templates never flagged:** 11 of 44 in the unread half. Take a new slice (ClickFix Observer after 2026-12-02) as the next held-out set before reading these.
 - `secret.generic-key` on the CredData test half adds 7 points of recall, not the 45 of the dev half: look at Token (48%), API (36%), Password (37%) and UUID (9%) there, tuning on the dev half only.
-- Domains still without a source: `google.org`, `santanderbank.com`, `adobedtm.com`, `behance.net` (see `UNVERIFIED_BRAND_DOMAINS`).
-- `web.archive.org/web/…/https://brand.example/signin` is reported as a brand name in the path: treat known archive and proxy wrappers like the redirect wrappers.
+- Domains still without a source: `adobedtm.com`, `behance.net` (see `UNVERIFIED_BRAND_DOMAINS`).
 - Perturbation suite for SMS (homoglyphs, invisible characters) and multilingual scam sets for per-language results.
 - The legitimate e-mail links are from 2002–2003; a current source of newsletter and sign-in links is still missing.

@@ -21,7 +21,7 @@ import { parseArgs } from 'node:util';
 import { analyzeCommand, analyzeMessage, analyzeUrl, ENGINE_VERSION, isAtLeast } from '../src/index.ts';
 import type { Verdict } from '../src/types.ts';
 import { readManifest } from './data.ts';
-import { legitInstallers, loadSamples, nearKey, type Sample, type Split } from './load.ts';
+import { legitInstallers, loadSamples, nearKey, type Sample, type Split, templateKey } from './load.ts';
 import { ci, type Metrics, metrics, pct, type Scored } from './metrics.ts';
 
 const { values } = parseArgs({ options: { split: { type: 'string', default: 'dev' }, json: { type: 'string' }, misses: { type: 'string' } } });
@@ -73,10 +73,10 @@ if (split === 'holdout') {
   // Payloads that were already in ClickGrab's dev or test split are not new evidence.
   const old = new Set((all.get('clickgrab') ?? []).filter((s) => s.split !== 'holdout').map((s) => nearKey(s.text)));
   const fresh = (name: string): Sample[] => take(name).filter((s) => !old.has(nearKey(s.text)));
-  add('ClickFix Observer report payloads, 2026-11-09 to 2026-12-02, vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-observer'), ...benign]);
+  add('ClickFix Observer report payloads, 2026-11-09 to 2026-12-02, unread half of the templates, vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-observer'), ...benign]);
   add('ClickFix Command Catalog (vendor reports) vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-catalog'), ...benign]);
   add('ClickGrab ClickFix clipboard payloads after 2026-02 vs NL2Bash + tldr (test split)', 'command', [...take('clickgrab'), ...benign]);
-  add('Legitimate paste-to-install commands (benign, hand-collected)', 'command', legitInstallers());
+  add('Legitimate paste-to-install commands, second set (benign, hand-collected)', 'command', legitInstallers(2));
   add('OpenPhish feed 2026 (phishing) vs SpamAssassin ham links + Tranco (test split)', 'url', [...take('openphish'), ...take('spamassassin-ham', undefined, 'test'), ...take('tranco', undefined, 'test')]);
 } else {
 add('PhiUSIIL (phishing vs legitimate URLs)', 'url', take('phiusiil'));
@@ -88,6 +88,10 @@ add('Mishra & Soni (spam only)', 'message', take('mishra-soni', (s) => s.slice =
 const benignCommands = [...take('nl2bash'), ...take('tldr')];
 add('ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr', 'command', [...take('clickgrab'), ...benignCommands]);
 add('Atomic Red Team commands vs NL2Bash + tldr', 'command', [...take('atomic-red-team'), ...benignCommands]);
+if (split === 'dev') {
+  add('ClickFix Observer report payloads, dev half of the templates, vs NL2Bash + tldr', 'command', [...take('clickfix-observer'), ...benignCommands]);
+  add('Legitimate paste-to-install commands, first set (benign, hand-collected)', 'command', legitInstallers(1));
+}
 add('NL2Bash (benign)', 'command', take('nl2bash'));
 add('tldr-pages (benign)', 'command', take('tldr'));
 }
@@ -116,6 +120,22 @@ for (const [name, m] of Object.entries(summary)) {
 out.push('', '#### Slices (positives of one slice against all negatives of the dataset)', '', '| Dataset | Slice | Positives | Recall (95% CI) |', '|---|---|---:|---|');
 for (const [name, m] of Object.entries(summary)) {
   for (const [s, sm] of Object.entries(m.slices ?? {})) if (sm.positives > 0) out.push(`| ${name} | ${s} | ${sm.positives} | ${ci(sm.recall)} |`);
+}
+// ClickFix Observer payloads are campaign variants: also count them by template.
+const observer = evals.find((e) => e.name.startsWith('ClickFix Observer'));
+if (observer) {
+  const groups = new Map<string, [number, number]>();
+  observer.samples.forEach((smp, i) => {
+    if (smp.label !== 1) return;
+    const k = templateKey(smp.text);
+    const g = groups.get(k) ?? groups.set(k, [0, 0]).get(k)!;
+    g[0]++;
+    if (observer.rows[i]?.flagged) g[1]++;
+  });
+  const g = [...groups.values()];
+  const templates = { total: g.length, allFlagged: g.filter(([n, f]) => f === n).length, noneFlagged: g.filter(([, f]) => f === 0).length };
+  results['clickfixObserverTemplates'] = templates;
+  out.push('', `ClickFix Observer by template (addresses, numbers and ids blanked): ${templates.total} templates, ${templates.allFlagged} with every payload flagged, ${templates.noneFlagged} with none flagged.`);
 }
 const totalChecks = evals.reduce((s, e) => s + e.rows.length, 0);
 out.push('', `${totalChecks} checks; loading and decoding the data took ${(loadMs / 1000).toFixed(1)} s; heap grew ${heapMiB.toFixed(1)} MiB while scoring (includes the loaded data). Machine: ${results['machine'] as string}.`);

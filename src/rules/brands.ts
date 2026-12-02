@@ -114,6 +114,8 @@ export const BRANDS: readonly Brand[] = [
       'googleblog.com', 'google-analytics.com', 'googletagmanager.com', 'googlesyndication.com', 'googleadservices.com',
       'doubleclick.net', 'youtube-nocookie.com', 'chromium.org', 'chrome.com', 'gvt1.com', 'ggpht.com',
       ...GOOGLE_SEARCH_DOMAINS,
+      // Served by Google's own name servers (ns1-ns4.google.com), public DNS read 2026-12-03.
+      'google.org',
     ],
     brandTlds: ['google', 'youtube', 'gmail', 'android', 'chrome', 'goog'],
     ccTldVariants: true,
@@ -407,7 +409,7 @@ export const BRANDS: readonly Brand[] = [
   { id: 'hsbc', name: 'HSBC', domains: ['hsbc.co.uk', 'hsbc.com', 'hsbc.com.hk'], brandTlds: ['hsbc'], ccTldVariants: true, keywords: [], tokens: ['hsbc'], category: 'bank' },
   { id: 'lloyds', name: 'Lloyds Bank', domains: ['lloydsbank.com', 'lloydsbank.co.uk', 'lloydsbankinggroup.com'], keywords: ['lloydsbank'], tokens: ['lloyds'], category: 'bank', region: 'gb' },
   { id: 'natwest', name: 'NatWest', domains: ['natwest.com'], keywords: ['natwest'], category: 'bank', region: 'gb' },
-  { id: 'santander', name: 'Santander', domains: ['santander.co.uk', 'santander.com', 'santander.com.br', 'santander.es'], ccTldVariants: true, keywords: ['santander'], category: 'bank' },
+  { id: 'santander', name: 'Santander', domains: ['santander.co.uk', 'santander.com', 'santander.com.br', 'santander.es', 'santanderbank.com' /* linked as Santander US from https://www.santander.com/en/about-us/where-we-are, read 2026-12-03 */], ccTldVariants: true, keywords: ['santander'], category: 'bank' },
   { id: 'halifax', name: 'Halifax', domains: ['halifax.co.uk'], keywords: ['halifax'], category: 'bank', region: 'gb' },
   { id: 'monzo', name: 'Monzo', domains: ['monzo.com', 'monzo.me'], keywords: [], tokens: ['monzo'], category: 'bank', region: 'gb' },
   { id: 'revolut', name: 'Revolut', domains: ['revolut.com', 'revolut.me'], keywords: ['revolut'], notWithin: ['revolution'], category: 'bank' },
@@ -464,8 +466,6 @@ export const BRANDS: readonly Brand[] = [
  */
 export const UNVERIFIED_BRAND_DOMAINS: Readonly<Record<string, readonly string[]>> = {
   // Registrant hidden in RDAP on 2026-12-03 and no vendor list found: left out until there is a source.
-  google: ['google.org'],
-  santander: ['santanderbank.com'],
   adobe: ['adobedtm.com', 'behance.net'],
   sbi: ['sbi.bank.in'],
   hdfc: ['hdfc.bank.in'],

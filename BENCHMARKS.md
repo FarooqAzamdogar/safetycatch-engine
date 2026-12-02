@@ -4,6 +4,41 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.5 (2026-12-03): installers and missed ClickFix templates
+
+### Legitimate install commands: the list does not generalise
+
+A second set of 50 honest paste-to-install commands (`bench/legit-installers-2.json`, each checked against its project's install page) was collected after 0.1.4 and run once with the 0.1.4 rules.
+
+| Set | Rules | Flagged |
+|---|---|---:|
+| First set, 60 commands (used for tuning) | 0.1.4 | 19 (31.7%) |
+| First set | 0.1.5 | 8 (13.3%) |
+| **Second set, 50 commands, held out** | **0.1.4** | **39 (78.0%)** |
+| Second set, after its hosts were added to the list | 0.1.5 | 1 (2.0%) |
+
+- **78% is the honest figure for an installer the engine has not seen.** `curl … | sh` and `irm … | iex` from an honest project read exactly like a ClickFix payload; only the address tells them apart, and the engine knows an address only if it is on its list. The first set looked better (32%) because it holds the most famous installers, which were already listed.
+- The 0.1.5 figures (8 of 60, 1 of 50) are after tuning on those same commands. They show that the list works for what is on it, nothing more. The list now has 69 projects.
+- For a paste guard this means: a question before running an unknown `… | sh` is the correct behaviour, and the wording should say "this downloads and runs a script from <host>" rather than "attack". A third installer set is needed before the next claim.
+
+### ClickFix Observer, split by template
+
+The 931 payloads of 0.1.4 were split in two by template (addresses, numbers and ids blanked, then hashed). The misses in one half were read and used for the new command rules; the other half was not read.
+
+| Half | Payloads | 0.1.4 | 0.1.5 | Templates with every payload flagged |
+|---|---:|---:|---:|---|
+| Used for tuning | 532 | – | 526 (98.9%) | – |
+| **Unread** | 399 | 353 (88.5%) | **356 (89.2%, 85.8–91.9)** | 30 → 33 of 44 (11 with none flagged) |
+
+- The new rules carry over only a little: three more payloads and three more templates in the unread half. The templates that are still missed are different tricks from the ones in the tuning half, so reading more misses helps one campaign at a time.
+- False alarms on honest commands (NL2Bash + tldr, test split) are unchanged at 53 of 21,102 (0.25%).
+
+### Earlier test sets with 0.1.5
+
+PhiUSIIL 3,482 flagged / 47 false alarms, Tranco 190, SpamAssassin ham 3, ClickFix Command Catalog 42 of 52, OpenPhish 2026 3,330 of 17,801: all unchanged. PhreshPhish test split: 5,722 flagged, false alarms 98 → 96.
+
+Raw numbers: `bench/results/holdout-0.1.5.json`, `test-0.1.5.json`, `phreshphish-0.1.5.json`.
+
 ## 0.1.4 (2026-12-03): fresh held-out data, then new rules
 
 ### Held-out data, run before any rule was changed

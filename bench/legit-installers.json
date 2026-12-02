@@ -1,65 +1,305 @@
 {
   "$comment": "Legitimate paste-to-install commands, collected by hand from each project's own install page (source). Benign by label: they are what a paste guard meets on honest sites. They are NOT harmless by nature (most download and run a script), so a guard may still ask before running them. Version numbers inside commands may lag the project's page. Never used for tuning.",
   "commands": [
-    { "source": "https://rustup.rs/", "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh" },
-    { "source": "https://brew.sh/", "command": "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"" },
-    { "source": "https://github.com/nvm-sh/nvm#installing-and-updating", "command": "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash" },
-    { "source": "https://bun.sh/docs/installation", "command": "curl -fsSL https://bun.sh/install | bash" },
-    { "source": "https://bun.sh/docs/installation", "command": "powershell -c \"irm bun.sh/install.ps1 | iex\"" },
-    { "source": "https://docs.deno.com/runtime/getting_started/installation/", "command": "curl -fsSL https://deno.land/install.sh | sh" },
-    { "source": "https://docs.deno.com/runtime/getting_started/installation/", "command": "irm https://deno.land/install.ps1 | iex" },
-    { "source": "https://pnpm.io/installation", "command": "curl -fsSL https://get.pnpm.io/install.sh | sh -" },
-    { "source": "https://pnpm.io/installation", "command": "Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression" },
-    { "source": "https://docs.astral.sh/uv/getting-started/installation/", "command": "curl -LsSf https://astral.sh/uv/install.sh | sh" },
-    { "source": "https://docs.astral.sh/uv/getting-started/installation/", "command": "powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"" },
-    { "source": "https://ollama.com/download/linux", "command": "curl -fsSL https://ollama.com/install.sh | sh" },
-    { "source": "https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script", "command": "curl -fsSL https://get.docker.com -o get-docker.sh\nsudo sh get-docker.sh" },
-    { "source": "https://ohmyz.sh/#install", "command": "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)\"" },
-    { "source": "https://chocolatey.org/install", "command": "Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))" },
-    { "source": "https://scoop.sh/", "command": "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser\nInvoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression" },
-    { "source": "https://docs.claude.com/en/docs/claude-code/setup", "command": "curl -fsSL https://claude.ai/install.sh | bash" },
-    { "source": "https://docs.claude.com/en/docs/claude-code/setup", "command": "irm https://claude.ai/install.ps1 | iex" },
-    { "source": "https://starship.rs/guide/", "command": "curl -sS https://starship.rs/install.sh | sh" },
-    { "source": "https://nixos.org/download/", "command": "sh <(curl -L https://nixos.org/nix/install) --daemon" },
-    { "source": "https://determinate.systems/nix-installer/", "command": "curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install" },
-    { "source": "https://tailscale.com/download/linux", "command": "curl -fsSL https://tailscale.com/install.sh | sh" },
-    { "source": "https://docs.k3s.io/quick-start", "command": "curl -sfL https://get.k3s.io | sh -" },
-    { "source": "https://helm.sh/docs/intro/install/", "command": "curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash" },
-    { "source": "https://python-poetry.org/docs/#installing-with-the-official-installer", "command": "curl -sSL https://install.python-poetry.org | python3 -" },
-    { "source": "https://python-poetry.org/docs/#installing-with-the-official-installer", "command": "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | py -" },
-    { "source": "https://github.com/Schniz/fnm#installation", "command": "curl -fsSL https://fnm.vercel.app/install | bash" },
-    { "source": "https://volta.sh/", "command": "curl https://get.volta.sh | bash" },
-    { "source": "https://sdkman.io/install/", "command": "curl -s \"https://get.sdkman.io\" | bash" },
-    { "source": "https://github.com/pyenv/pyenv#installation", "command": "curl -fsSL https://pyenv.run | bash" },
-    { "source": "https://mise.jdx.dev/getting-started.html", "command": "curl https://mise.run | sh" },
-    { "source": "https://github.com/ajeetdsouza/zoxide#installation", "command": "curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh" },
-    { "source": "https://docs.atuin.sh/guide/installation/", "command": "curl --proto '=https' --tlsv1.2 -LsSf https://setup.atuin.sh | sh" },
-    { "source": "https://docs.pi-hole.net/main/basic-install/", "command": "curl -sSL https://install.pi-hole.net | bash" },
-    { "source": "https://docs.meteor.com/about/install.html", "command": "curl https://install.meteor.com/ | sh" },
-    { "source": "https://getfoundry.sh/", "command": "curl -L https://foundry.paradigm.xyz | bash" },
-    { "source": "https://docs.anza.xyz/cli/install", "command": "sh -c \"$(curl -sSfL https://release.anza.xyz/stable/install)\"" },
-    { "source": "https://www.haskell.org/ghcup/", "command": "curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh" },
-    { "source": "https://julialang.org/install/", "command": "curl -fsSL https://install.julialang.org | sh" },
-    { "source": "https://learn.netdata.cloud/docs/netdata-agent/installation/linux", "command": "wget -O /tmp/netdata-kickstart.sh https://get.netdata.cloud/kickstart.sh && sh /tmp/netdata-kickstart.sh" },
-    { "source": "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows", "command": "iex \"& { $(irm https://aka.ms/install-powershell.ps1) } -UseMSI\"" },
-    { "source": "https://learn.microsoft.com/cli/azure/install-azure-cli-linux", "command": "curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash" },
-    { "source": "https://learn.microsoft.com/cli/azure/install-azure-cli-windows", "command": "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri https://aka.ms/installazurecliwindows -OutFile .\\AzureCLI.msi; Start-Process msiexec.exe -Wait -ArgumentList '/I AzureCLI.msi /quiet'; Remove-Item .\\AzureCLI.msi" },
-    { "source": "https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script", "command": "curl -sSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin --channel LTS" },
-    { "source": "https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script", "command": "powershell -NoProfile -ExecutionPolicy unrestricted -Command \"[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; &([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://dot.net/v1/dotnet-install.ps1'))) -Channel LTS\"" },
-    { "source": "https://github.com/nodesource/distributions", "command": "curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -" },
-    { "source": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/", "command": "curl -LO \"https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl\"" },
-    { "source": "https://developer.hashicorp.com/terraform/install", "command": "wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg" },
-    { "source": "https://opencode.ai/docs/", "command": "curl -fsSL https://opencode.ai/install | bash" },
-    { "source": "https://zed.dev/docs/linux", "command": "curl -f https://zed.dev/install.sh | sh" },
-    { "source": "https://rclone.org/install/", "command": "sudo -v ; curl https://rclone.org/install.sh | sudo bash" },
-    { "source": "https://fly.io/docs/flyctl/install/", "command": "curl -L https://fly.io/install.sh | sh" },
-    { "source": "https://fly.io/docs/flyctl/install/", "command": "pwsh -Command \"iwr https://fly.io/install.ps1 -useb | iex\"" },
-    { "source": "https://docs.turso.tech/cli/installation", "command": "curl -sSfL https://get.tur.so/install.sh | bash" },
-    { "source": "https://git-scm.com/downloads/win", "command": "winget install --id Git.Git -e --source winget" },
-    { "source": "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows", "command": "winget install --id Microsoft.PowerShell --source winget" },
-    { "source": "https://docs.claude.com/en/docs/claude-code/setup", "command": "npm install -g @anthropic-ai/claude-code" },
-    { "source": "https://nodejs.org/en/download", "command": "brew install node" },
-    { "source": "https://docs.astral.sh/uv/getting-started/installation/", "command": "pip install uv" },
-    { "source": "https://docs.docker.com/engine/install/ubuntu/", "command": "sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io" }
+    {
+      "source": "https://rustup.rs/",
+      "command": "curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs | sh",
+      "verified": true
+    },
+    {
+      "source": "https://brew.sh/",
+      "command": "/bin/bash -c \"$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)\"",
+      "verified": true
+    },
+    {
+      "source": "https://github.com/nvm-sh/nvm#installing-and-updating",
+      "command": "curl -o- https://raw.githubusercontent.com/nvm-sh/nvm/v0.40.3/install.sh | bash",
+      "verified": false
+    },
+    {
+      "source": "https://bun.sh/docs/installation",
+      "command": "curl -fsSL https://bun.sh/install | bash",
+      "verified": true
+    },
+    {
+      "source": "https://bun.sh/docs/installation",
+      "command": "powershell -c \"irm bun.sh/install.ps1 | iex\"",
+      "verified": true
+    },
+    {
+      "source": "https://docs.deno.com/runtime/getting_started/installation/",
+      "command": "curl -fsSL https://deno.land/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://docs.deno.com/runtime/getting_started/installation/",
+      "command": "irm https://deno.land/install.ps1 | iex",
+      "verified": true
+    },
+    {
+      "source": "https://pnpm.io/installation",
+      "command": "curl -fsSL https://get.pnpm.io/install.sh | sh -",
+      "verified": true
+    },
+    {
+      "source": "https://pnpm.io/installation",
+      "command": "Invoke-WebRequest https://get.pnpm.io/install.ps1 -UseBasicParsing | Invoke-Expression",
+      "verified": true
+    },
+    {
+      "source": "https://docs.astral.sh/uv/getting-started/installation/",
+      "command": "curl -LsSf https://astral.sh/uv/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://docs.astral.sh/uv/getting-started/installation/",
+      "command": "powershell -ExecutionPolicy ByPass -c \"irm https://astral.sh/uv/install.ps1 | iex\"",
+      "verified": true
+    },
+    {
+      "source": "https://ollama.com/download/linux",
+      "command": "curl -fsSL https://ollama.com/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://docs.docker.com/engine/install/ubuntu/#install-using-the-convenience-script",
+      "command": "curl -fsSL https://get.docker.com -o get-docker.sh\nsudo sh get-docker.sh",
+      "verified": true
+    },
+    {
+      "source": "https://ohmyz.sh/#install",
+      "command": "sh -c \"$(curl -fsSL https://raw.githubusercontent.com/ohmyzsh/ohmyzsh/master/tools/install.sh)\"",
+      "verified": true
+    },
+    {
+      "source": "https://chocolatey.org/install",
+      "command": "Set-ExecutionPolicy Bypass -Scope Process -Force; [System.Net.ServicePointManager]::SecurityProtocol = [System.Net.ServicePointManager]::SecurityProtocol -bor 3072; iex ((New-Object System.Net.WebClient).DownloadString('https://community.chocolatey.org/install.ps1'))",
+      "verified": false
+    },
+    {
+      "source": "https://scoop.sh/",
+      "command": "Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser\nInvoke-RestMethod -Uri https://get.scoop.sh | Invoke-Expression",
+      "verified": false
+    },
+    {
+      "source": "https://docs.claude.com/en/docs/claude-code/setup",
+      "command": "curl -fsSL https://claude.ai/install.sh | bash",
+      "verified": true
+    },
+    {
+      "source": "https://docs.claude.com/en/docs/claude-code/setup",
+      "command": "irm https://claude.ai/install.ps1 | iex",
+      "verified": true
+    },
+    {
+      "source": "https://starship.rs/guide/",
+      "command": "curl -sS https://starship.rs/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://nixos.org/download/",
+      "command": "sh <(curl -L https://nixos.org/nix/install) --daemon",
+      "verified": true
+    },
+    {
+      "source": "https://determinate.systems/nix-installer/",
+      "command": "curl --proto '=https' --tlsv1.2 -sSf -L https://install.determinate.systems/nix | sh -s -- install",
+      "verified": true
+    },
+    {
+      "source": "https://tailscale.com/download/linux",
+      "command": "curl -fsSL https://tailscale.com/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://docs.k3s.io/quick-start",
+      "command": "curl -sfL https://get.k3s.io | sh -",
+      "verified": true
+    },
+    {
+      "source": "https://helm.sh/docs/intro/install/",
+      "command": "curl https://raw.githubusercontent.com/helm/helm/main/scripts/get-helm-3 | bash",
+      "verified": false
+    },
+    {
+      "source": "https://python-poetry.org/docs/#installing-with-the-official-installer",
+      "command": "curl -sSL https://install.python-poetry.org | python3 -",
+      "verified": true
+    },
+    {
+      "source": "https://python-poetry.org/docs/#installing-with-the-official-installer",
+      "command": "(Invoke-WebRequest -Uri https://install.python-poetry.org -UseBasicParsing).Content | py -",
+      "verified": true
+    },
+    {
+      "source": "https://github.com/Schniz/fnm#installation",
+      "command": "curl -fsSL https://fnm.vercel.app/install | bash",
+      "verified": true
+    },
+    {
+      "source": "https://volta.sh/",
+      "command": "curl https://get.volta.sh | bash",
+      "verified": true
+    },
+    {
+      "source": "https://sdkman.io/install/",
+      "command": "curl -s \"https://get.sdkman.io\" | bash",
+      "verified": true
+    },
+    {
+      "source": "https://github.com/pyenv/pyenv#installation",
+      "command": "curl -fsSL https://pyenv.run | bash",
+      "verified": true
+    },
+    {
+      "source": "https://mise.jdx.dev/getting-started.html",
+      "command": "curl https://mise.run | sh",
+      "verified": true
+    },
+    {
+      "source": "https://github.com/ajeetdsouza/zoxide#installation",
+      "command": "curl -sSfL https://raw.githubusercontent.com/ajeetdsouza/zoxide/main/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://docs.atuin.sh/guide/installation/",
+      "command": "curl --proto '=https' --tlsv1.2 -LsSf https://setup.atuin.sh | sh",
+      "verified": false
+    },
+    {
+      "source": "https://docs.pi-hole.net/main/basic-install/",
+      "command": "curl -sSL https://install.pi-hole.net | bash",
+      "verified": true
+    },
+    {
+      "source": "https://docs.meteor.com/about/install.html",
+      "command": "curl https://install.meteor.com/ | sh",
+      "verified": true
+    },
+    {
+      "source": "https://getfoundry.sh/",
+      "command": "curl -L https://foundry.paradigm.xyz | bash",
+      "verified": true
+    },
+    {
+      "source": "https://docs.anza.xyz/cli/install",
+      "command": "sh -c \"$(curl -sSfL https://release.anza.xyz/stable/install)\"",
+      "verified": false
+    },
+    {
+      "source": "https://www.haskell.org/ghcup/",
+      "command": "curl --proto '=https' --tlsv1.2 -sSf https://get-ghcup.haskell.org | sh",
+      "verified": true
+    },
+    {
+      "source": "https://julialang.org/install/",
+      "command": "curl -fsSL https://install.julialang.org | sh",
+      "verified": false
+    },
+    {
+      "source": "https://learn.netdata.cloud/docs/netdata-agent/installation/linux",
+      "command": "wget -O /tmp/netdata-kickstart.sh https://get.netdata.cloud/kickstart.sh && sh /tmp/netdata-kickstart.sh",
+      "verified": true
+    },
+    {
+      "source": "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows",
+      "command": "iex \"& { $(irm https://aka.ms/install-powershell.ps1) } -UseMSI\"",
+      "verified": false
+    },
+    {
+      "source": "https://learn.microsoft.com/cli/azure/install-azure-cli-linux",
+      "command": "curl -sL https://aka.ms/InstallAzureCLIDeb | sudo bash",
+      "verified": false
+    },
+    {
+      "source": "https://learn.microsoft.com/cli/azure/install-azure-cli-windows",
+      "command": "$ProgressPreference = 'SilentlyContinue'; Invoke-WebRequest -Uri https://aka.ms/installazurecliwindows -OutFile .\\AzureCLI.msi; Start-Process msiexec.exe -Wait -ArgumentList '/I AzureCLI.msi /quiet'; Remove-Item .\\AzureCLI.msi",
+      "verified": true
+    },
+    {
+      "source": "https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script",
+      "command": "curl -sSL https://dot.net/v1/dotnet-install.sh | bash /dev/stdin --channel LTS",
+      "verified": true
+    },
+    {
+      "source": "https://learn.microsoft.com/dotnet/core/tools/dotnet-install-script",
+      "command": "powershell -NoProfile -ExecutionPolicy unrestricted -Command \"[Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12; &([scriptblock]::Create((Invoke-WebRequest -UseBasicParsing 'https://dot.net/v1/dotnet-install.ps1'))) -Channel LTS\"",
+      "verified": false
+    },
+    {
+      "source": "https://github.com/nodesource/distributions",
+      "command": "curl -fsSL https://deb.nodesource.com/setup_lts.x | sudo -E bash -",
+      "verified": false
+    },
+    {
+      "source": "https://kubernetes.io/docs/tasks/tools/install-kubectl-linux/",
+      "command": "curl -LO \"https://dl.k8s.io/release/$(curl -L -s https://dl.k8s.io/release/stable.txt)/bin/linux/amd64/kubectl\"",
+      "verified": true
+    },
+    {
+      "source": "https://developer.hashicorp.com/terraform/install",
+      "command": "wget -O - https://apt.releases.hashicorp.com/gpg | sudo gpg --dearmor -o /usr/share/keyrings/hashicorp-archive-keyring.gpg",
+      "verified": true
+    },
+    {
+      "source": "https://opencode.ai/docs/",
+      "command": "curl -fsSL https://opencode.ai/install | bash",
+      "verified": false
+    },
+    {
+      "source": "https://zed.dev/docs/linux",
+      "command": "curl -f https://zed.dev/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://rclone.org/install/",
+      "command": "sudo -v ; curl https://rclone.org/install.sh | sudo bash",
+      "verified": true
+    },
+    {
+      "source": "https://fly.io/docs/flyctl/install/",
+      "command": "curl -L https://fly.io/install.sh | sh",
+      "verified": true
+    },
+    {
+      "source": "https://fly.io/docs/flyctl/install/",
+      "command": "pwsh -Command \"iwr https://fly.io/install.ps1 -useb | iex\"",
+      "verified": true
+    },
+    {
+      "source": "https://docs.turso.tech/cli/installation",
+      "command": "curl -sSfL https://get.tur.so/install.sh | bash",
+      "verified": true
+    },
+    {
+      "source": "https://git-scm.com/downloads/win",
+      "command": "winget install --id Git.Git -e --source winget",
+      "verified": false
+    },
+    {
+      "source": "https://learn.microsoft.com/powershell/scripting/install/installing-powershell-on-windows",
+      "command": "winget install --id Microsoft.PowerShell --source winget",
+      "verified": true
+    },
+    {
+      "source": "https://docs.claude.com/en/docs/claude-code/setup",
+      "command": "npm install -g @anthropic-ai/claude-code",
+      "verified": true
+    },
+    {
+      "source": "https://nodejs.org/en/download",
+      "command": "brew install node",
+      "verified": true
+    },
+    {
+      "source": "https://docs.astral.sh/uv/getting-started/installation/",
+      "command": "pip install uv",
+      "verified": true
+    },
+    {
+      "source": "https://docs.docker.com/engine/install/ubuntu/",
+      "command": "sudo apt-get update && sudo apt-get install -y docker-ce docker-ce-cli containerd.io",
+      "verified": false
+    }
   ]
 }

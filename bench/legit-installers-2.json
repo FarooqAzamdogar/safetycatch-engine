@@ -1,0 +1,205 @@
+{
+  "$comment": "Second set of legitimate paste-to-install commands, collected on 2026-12-03 after the first set (legit-installers.json) had been used to extend the engine's installer list. Only entries whose download address was found on the project's own page (source) by an automatic check are kept. Held out: never used for tuning.",
+  "commands": [
+    {
+      "source": "https://pixi.sh/latest/installation/",
+      "command": "curl -fsSL https://pixi.sh/install.sh | sh"
+    },
+    {
+      "source": "https://pixi.sh/latest/installation/",
+      "command": "powershell -ExecutionPolicy ByPass -c \"irm -useb https://pixi.sh/install.ps1 | iex\""
+    },
+    {
+      "source": "https://coolify.io/docs/get-started/installation",
+      "command": "curl -fsSL https://cdn.coollabs.io/coolify/install.sh | sudo bash"
+    },
+    {
+      "source": "https://casaos.zimaspace.com/",
+      "command": "curl -fsSL https://get.casaos.io | sudo bash"
+    },
+    {
+      "source": "https://docs.k0sproject.io/stable/install/",
+      "command": "curl --proto '=https' --tlsv1.2 -sSf https://get.k0s.sh | sudo sh"
+    },
+    {
+      "source": "https://docs.rke2.io/install/quickstart",
+      "command": "curl -sfL https://get.rke2.io | sh -"
+    },
+    {
+      "source": "https://linkerd.io/2-edge/getting-started/",
+      "command": "curl --proto '=https' --tlsv1.2 -sSfL https://run.linkerd.io/install-edge | sh"
+    },
+    {
+      "source": "https://istio.io/latest/docs/setup/additional-setup/download-istio-release/",
+      "command": "curl -L https://istio.io/downloadIstio | sh -"
+    },
+    {
+      "source": "https://fluxcd.io/flux/installation/",
+      "command": "curl -s https://fluxcd.io/install.sh | sudo bash"
+    },
+    {
+      "source": "https://www.pulumi.com/docs/iac/download-install/",
+      "command": "curl -fsSL https://get.pulumi.com | sh"
+    },
+    {
+      "source": "https://docs.dapr.io/getting-started/install-dapr-cli/",
+      "command": "wget -q https://raw.githubusercontent.com/dapr/cli/master/install/install.sh -O - | /bin/bash"
+    },
+    {
+      "source": "https://docs.dapr.io/getting-started/install-dapr-cli/",
+      "command": "powershell -Command \"iwr -useb https://raw.githubusercontent.com/dapr/cli/master/install/install.ps1 | iex\""
+    },
+    {
+      "source": "https://devcenter.heroku.com/articles/heroku-cli",
+      "command": "curl https://cli-assets.heroku.com/install.sh | sh"
+    },
+    {
+      "source": "https://taskfile.dev/docs/installation",
+      "command": "sh -c \"$(curl --location https://taskfile.dev/install.sh)\" -- -d"
+    },
+    {
+      "source": "https://zellij.dev/documentation/installation.html",
+      "command": "bash <(curl -L https://zellij.dev/launch)"
+    },
+    {
+      "source": "https://ohmyposh.dev/docs/installation/linux",
+      "command": "curl -s https://ohmyposh.dev/install.sh | bash -s"
+    },
+    {
+      "source": "https://www.chezmoi.io/install/",
+      "command": "sh -c \"$(curl -fsLS get.chezmoi.io)\""
+    },
+    {
+      "source": "https://docs.pkgx.sh/",
+      "command": "curl -fsS https://pkgx.sh | sh"
+    },
+    {
+      "source": "https://moonrepo.dev/docs/proto/install",
+      "command": "bash <(curl -fsSL https://moonrepo.dev/install/proto.sh)"
+    },
+    {
+      "source": "https://lean-lang.org/install/manual/",
+      "command": "curl https://elan.lean-lang.org/elan-init.sh -sSf | sh"
+    },
+    {
+      "source": "https://opam.ocaml.org/doc/Install.html",
+      "command": "bash -c \"sh <(curl -fsSL https://opam.ocaml.org/install.sh)\""
+    },
+    {
+      "source": "https://docs.haskellstack.org/en/stable/install_and_upgrade/",
+      "command": "curl -sSL https://get.haskellstack.org/ | sh"
+    },
+    {
+      "source": "https://crystal-lang.org/install/",
+      "command": "curl -fsSL https://crystal-lang.org/install.sh | sudo bash"
+    },
+    {
+      "source": "https://symfony.com/download",
+      "command": "curl -sS https://get.symfony.com/cli/installer | bash"
+    },
+    {
+      "source": "https://docs.wasmtime.dev/cli-install.html",
+      "command": "curl https://wasmtime.dev/install.sh -sSf | bash"
+    },
+    {
+      "source": "https://docs.wasmer.io/install",
+      "command": "curl https://get.wasmer.io -sSfL | sh"
+    },
+    {
+      "source": "https://docs.wasmer.io/install",
+      "command": "iwr https://win.wasmer.io -useb | iex"
+    },
+    {
+      "source": "https://sw.kovidgoyal.net/kitty/binary/",
+      "command": "curl -L https://sw.kovidgoyal.net/kitty/installer.sh | sh /dev/stdin"
+    },
+    {
+      "source": "https://calibre-ebook.com/download_linux",
+      "command": "sudo -v && wget -nv -O- https://download.calibre-ebook.com/linux-installer.sh | sudo sh /dev/stdin"
+    },
+    {
+      "source": "https://www.zerotier.com/download/",
+      "command": "curl -s https://install.zerotier.com | sudo bash"
+    },
+    {
+      "source": "https://docs.sentry.io/cli/installation/",
+      "command": "curl -sL https://sentry.io/get-cli/ | sh"
+    },
+    {
+      "source": "https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html",
+      "command": "curl \"https://awscli.amazonaws.com/awscli-exe-linux-x86_64.zip\" -o \"awscliv2.zip\"\nunzip awscliv2.zip\nsudo ./aws/install"
+    },
+    {
+      "source": "https://cloud.google.com/sdk/docs/downloads-interactive",
+      "command": "curl https://sdk.cloud.google.com | bash"
+    },
+    {
+      "source": "https://aider.chat/docs/install.html",
+      "command": "curl -LsSf https://aider.chat/install.sh | sh"
+    },
+    {
+      "source": "https://aider.chat/docs/install.html",
+      "command": "powershell -ExecutionPolicy ByPass -c \"irm https://aider.chat/install.ps1 | iex\""
+    },
+    {
+      "source": "https://www.pulumi.com/docs/iac/download-install/",
+      "command": "iex ((New-Object System.Net.WebClient).DownloadString('https://get.pulumi.com/install.ps1'))"
+    },
+    {
+      "source": "https://ohmyposh.dev/docs/installation/windows",
+      "command": "Set-ExecutionPolicy Bypass -Scope Process -Force; Invoke-Expression ((New-Object System.Net.WebClient).DownloadString('https://ohmyposh.dev/install.ps1'))"
+    },
+    {
+      "source": "https://minikube.sigs.k8s.io/docs/start/",
+      "command": "curl -LO https://github.com/kubernetes/minikube/releases/latest/download/minikube-linux-amd64"
+    },
+    {
+      "source": "https://just.systems/man/en/pre-built-binaries.html",
+      "command": "curl --proto '=https' --tlsv1.2 -sSf https://just.systems/install.sh | bash -s -- --to DEST"
+    },
+    {
+      "source": "https://direnv.net/docs/installation.html",
+      "command": "curl -sfL https://direnv.net/install.sh | bash"
+    },
+    {
+      "source": "https://docs.gradle.org/current/userguide/installation.html",
+      "command": "sdk install gradle"
+    },
+    {
+      "source": "https://tauri.app/start/prerequisites/",
+      "command": "curl --proto '=https' --tlsv1.2 https://sh.rustup.rs -sSf | sh"
+    },
+    {
+      "source": "https://ghostty.org/docs/install/binary",
+      "command": "brew install --cask ghostty"
+    },
+    {
+      "source": "https://ollama.com/download/windows",
+      "command": "irm https://ollama.com/install.ps1 | iex"
+    },
+    {
+      "source": "https://supabase.com/docs/guides/local-development/cli/getting-started",
+      "command": "brew install supabase/tap/supabase"
+    },
+    {
+      "source": "https://docs.n8n.io/hosting/installation/npm/",
+      "command": "npm install n8n -g"
+    },
+    {
+      "source": "https://tailscale.com/kb/1031/install-linux",
+      "command": "curl -fsSL https://tailscale.com/install.sh | sh"
+    },
+    {
+      "source": "https://vector.dev/docs/setup/installation/",
+      "command": "curl --proto '=https' --tlsv1.2 -sSfL https://sh.vector.dev | bash"
+    },
+    {
+      "source": "https://www.kcl-lang.io/docs/user_docs/getting-started/install",
+      "command": "wget -q https://kcl-lang.io/script/install-cli.sh -O - | /bin/bash"
+    },
+    {
+      "source": "https://docs.astral.sh/ruff/installation/",
+      "command": "curl -LsSf https://astral.sh/ruff/install.sh | sh"
+    }
+  ]
+}
