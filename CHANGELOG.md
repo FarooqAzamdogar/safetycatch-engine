@@ -2,6 +2,15 @@
 
 All notable changes to this project are documented here. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Added (benchmarks only; no change to the engine or its verdicts)
+
+- **PhreshPhish** benchmark (`bench/phreshphish.ts`): the official test split (168,060 URLs) read by column over HTTP range requests, without the page HTML. Link-only recall 8.4% at a 0.26% false-positive rate; average precision 0.541 on the 24% benchmark and 0.007 at a 0.05% phishing rate.
+- **CredData** benchmark for `scanSecrets` (`bench/creddata.ts`): all 337 repositories, 11,030 labelled files, 17.0 million lines, fetched with blob-less git requests. Precision 41.3%, recall 27.9%, F1 0.333; fixed-format secrets are found with about 95% precision, `secret.password-assignment` and `secret.connection-string` cause 98% of the false alarms.
+- Both were run once with the rules frozen at 0.1.2 (`src/` SHA-256 unchanged). Results and limits are in BENCHMARKS.md.
+- Dev dependency `hyparquet` (Parquet reader, MIT, no dependencies) for the PhreshPhish fetch.
+
 ## [0.1.2] - 2026-11-26
 
 Low-resource and honest-benchmark release. The public API is unchanged (additive only); verdicts are unchanged except for the three SMS rule changes below, which are recorded in the golden outputs.

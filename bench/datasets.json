@@ -219,16 +219,32 @@
       ]
     }
   ],
-  "notFetched": [
+  "standalone": [
     {
-      "name": "PhreshPhish",
-      "reason": "URLs are only in ~48 GB of Parquet files that also hold page HTML; reading the url column alone needs a Parquet reader (next step). The benchmark subsets in benchmark/*.txt are SHA-256 id lists.",
-      "page": "https://huggingface.co/datasets/phreshphish/phreshphish"
+      "name": "phreshphish",
+      "title": "PhreshPhish v1.0.1 (Dalton et al., 2025), official test split, URL column only",
+      "script": "bench/phreshphish.ts",
+      "revision": "eca603e0ecd4f698f8d4d226c088659e72681239",
+      "licence": "CC BY 4.0; for anti-phishing research only",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "Dalton, T. et al. (2025). PhreshPhish: A Real-World, High-Quality, Large-Scale Phishing Website Dataset and Benchmark. arXiv:2507.10854.",
+      "page": "https://huggingface.co/datasets/phreshphish/phreshphish",
+      "notes": "Only the sha256, url, label, target, date and lang columns of the test split are read (HTTP range requests); the page HTML is never downloaded. The train split is not fetched: it is the tuning set for later releases.",
+      "derived": {
+        "rows": "7553a0ffb371ec2ed3395d4d8a85cef8897c16c983338dc42015c501a0d209a6",
+        "benchmarks": "56110a6f3bff0803ead03d951a729170f3b47a63b64d1d3e013db99453070845"
+      }
     },
     {
-      "name": "CredData",
-      "reason": "Its download script clones about 300 repositories at pinned commits (hours and gigabytes); next step.",
-      "page": "https://github.com/Samsung/CredData"
+      "name": "creddata",
+      "title": "CredData (Samsung), labels and snapshot at one commit",
+      "script": "bench/creddata.ts",
+      "revision": "79d882f1f5a2b96d8fcef7bdce235f0957d241a0",
+      "licence": "Labels and scripts Apache-2.0; each source file under the licence of its repository; fetched for evaluation only, never redistributed",
+      "licenceUrl": "https://github.com/Samsung/CredData/blob/main/LICENSE",
+      "attribution": "Yun, J. et al. (2021). Project CredData: A Dataset of Credentials for Research. https://github.com/Samsung/CredData",
+      "page": "https://github.com/Samsung/CredData",
+      "notes": "The labelled files are fetched from each repository at the commit pinned in snapshot.json (git object ids are the integrity check). Original file contents are scanned, not CredData's obfuscated copies."
     }
   ]
 }

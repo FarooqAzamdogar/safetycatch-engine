@@ -54,6 +54,8 @@
     "bench:perf": "node bench/perf.ts",
     "bench:fetch": "node bench/fetch.ts",
     "bench:public": "node bench/public.ts",
+    "bench:phreshphish": "node bench/phreshphish.ts",
+    "bench:creddata": "node bench/creddata.ts",
     "perf": "node --test --test-concurrency=1 \"test/perf/*.perf.ts\""
   },
   "dependencies": {
@@ -62,6 +64,7 @@
   "devDependencies": {
     "@types/node": "24.19.4",
     "esbuild": "0.28.2",
+    "hyparquet": "1.33.1",
     "typescript": "7.0.2"
   },
   "packageManager": "pnpm@11.29.0"

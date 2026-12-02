@@ -6,7 +6,7 @@ It is a pure TypeScript library with one small runtime dependency. The same buil
 
 - **Who it is for:** the SafetyCatch browser extension, phone PWA, desktop clipboard guard and AI-agent CLI, and anyone building protective tools for ordinary people.
 - **Status:** 0.1.2, not yet published to npm. API is stable within 0.x (additive changes only).
-- **Measured accuracy:** on public data, held out and run once after the rules were frozen, warnings are rarely wrong (false-positive rates 0.1-0.5%) but most attacks are not warned about (for example 24% of smishing texts, 8% of phishing links from the link alone). Full results, method and limits: [BENCHMARKS.md](BENCHMARKS.md). Speed and size on a low-end-class laptop: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- **Measured accuracy:** on public data, held out and run once after the rules were frozen, warnings are rarely wrong (false-positive rates 0.1-0.5%) but most attacks are not warned about (for example 24% of smishing texts, 8% of phishing links from the link alone, 28% of the credentials labelled in CredData source files, where two loose rules also bring precision down to 41%). Full results, method and limits: [BENCHMARKS.md](BENCHMARKS.md). Speed and size on a low-end-class laptop: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Install
 
@@ -131,6 +131,8 @@ pnpm run knip             # unused files, exports and dependencies
 pnpm run perf             # timing budgets: per-check speed and cold start in a fresh process (idle machine)
 pnpm run bench:perf       # cost report for docs/PERFORMANCE.md (cold start, p95, regex bait, bundle sizes, memory)
 pnpm run bench:fetch      # download the public benchmark data (bench/datasets.json) into bench/.data/
+pnpm run bench:phreshphish -- fetch && pnpm run bench:phreshphish   # PhreshPhish test URLs (about 22 MiB)
+pnpm run bench:creddata -- fetch && pnpm run bench:creddata         # CredData labelled files (needs git, about 134 MB)
 pnpm run bench:public     # detection on public data, dev split (add -- --split test only for a release)
 pnpm run bench            # self-written corpus (regression set only, not an accuracy claim)
 ```
@@ -169,7 +171,7 @@ Checks: `url | cmd | page | auth | qr | secrets | download | message`. Input is 
 - **Languages:** page and message phrases outside English are machine-written and flagged "needs native review"; translations of UI strings are machine translations and partial (English fallback).
 - **Secrets:** pattern-based. Generic high-entropy secrets without a known prefix or `key=` assignment are not detected; seed-phrase detection is a heuristic without the BIP-39 word list.
 - **OAuth:** the permissions an app was pre-configured with (`.default`, Microsoft v1 `resource=`) are not visible in the link.
-- **Low recall from a single string.** On public data most phishing links (92% of PhiUSIIL phishing URLs) and most scam texts (76% of smishing) are not warned about, because the engine sees one string without reputation, page content or sender history; see [BENCHMARKS.md](BENCHMARKS.md). Pair it with blocklists and page signals.
+- **Low recall from a single string.** On public data most phishing links (92% of PhiUSIIL and of PhreshPhish phishing URLs) and most scam texts (76% of smishing) are not warned about, because the engine sees one string without reputation, page content or sender history; see [BENCHMARKS.md](BENCHMARKS.md). Pair it with blocklists and page signals.
 
 ## Dependencies
 

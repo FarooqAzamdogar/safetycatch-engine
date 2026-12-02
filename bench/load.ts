@@ -22,12 +22,12 @@ export interface Sample {
 }
 
 /** Deterministic split from a grouping key: equal keys always land in the same split. */
-const splitOf = (key: string): Split => (Number.parseInt(sha256(Buffer.from(key, 'utf8')).slice(0, 2), 16) % 2 === 0 ? 'dev' : 'test');
+export const splitOf = (key: string): Split => (Number.parseInt(sha256(Buffer.from(key, 'utf8')).slice(0, 2), 16) % 2 === 0 ? 'dev' : 'test');
 /** Normalised form used to drop near-duplicates (case, digits and spacing ignored). */
 const normal = (s: string): string => s.toLowerCase().replace(/\d/g, '0').replace(/\s+/g, ' ').trim();
 
 /** RFC 4180 CSV parser (quoted fields, doubled quotes, CRLF), yielding rows as string arrays. */
-function* csvRows(text: string): Generator<string[]> {
+export function* csvRows(text: string): Generator<string[]> {
   let row: string[] = [];
   let field = '';
   let quoted = false;

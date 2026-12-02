@@ -31,9 +31,25 @@ export interface Dataset {
   files: DataFile[];
 }
 
+export interface Standalone {
+  name: string;
+  title: string;
+  script: string;
+  /** Upstream revision (commit) the data is read at. */
+  revision: string;
+  licence: string;
+  licenceUrl: string;
+  attribution: string;
+  page: string;
+  notes: string;
+  /** SHA-256 of files extracted from the upstream data, by name. */
+  derived?: Record<string, string | null>;
+}
+
 export interface Manifest {
   datasets: Dataset[];
-  notFetched: Array<{ name: string; reason: string; page: string }>;
+  /** Datasets with their own script (`script`), pinned to an upstream revision. */
+  standalone: Standalone[];
 }
 
 export const MANIFEST_FILE = fileURLToPath(new URL('./datasets.json', import.meta.url));

@@ -1,6 +1,6 @@
 # Benchmarks on public data
 
-Results of `safetycatch-engine` **0.1.2** on public, permissively licensed datasets, measured 2026-11-26. This replaces the earlier headline ("99.2% precision, 98.4% recall" on ~235 samples we wrote ourselves), which measured agreement with the rule author, not detection in the wild. That corpus (`test/corpus.ts`, `pnpm run bench`) is now only a regression set.
+Results of `safetycatch-engine` **0.1.2** on public, permissively licensed datasets, measured 2026-11-26; PhreshPhish and CredData were added on 2026-12-02 with the same frozen rules. This replaces the earlier headline ("99.2% precision, 98.4% recall" on ~235 samples we wrote ourselves), which measured agreement with the rule author, not detection in the wild. That corpus (`test/corpus.ts`, `pnpm run bench`) is now only a regression set.
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. All numbers below come from the test split, run once after the rules were frozen.
 
@@ -12,7 +12,7 @@ Results of `safetycatch-engine` **0.1.2** on public, permissively licensed datas
 4. **Freeze**, then run the test split **once**: rules frozen at commit `d58f59a3137e7f0848cbd22fbd91f8f833d083cb` (the 0.1.2 work; `src/` SHA-256 `2b04492a53391ee601026f33e84b1dbf3903132365e09b43699878b7ae17e0a3`, recompute with `node bench/freeze-hash.ts`). No rule was changed after the test run. The next published result must use a new held-out slice (for example ClickGrab reports after 2026-02).
 5. **Report** per dataset, never pooled: confusion counts; precision, recall and false-positive rate with Wilson 95% intervals; F1; the detection rate (TPR) when the 0–100 score threshold keeps the false-positive rate at or below 1% and 0.1%; precision recomputed for 5%, 1% and 0.1% prevalence; slices; cost per check. "Flagged" means level **medium or above**, the level at which SafetyCatch apps warn.
 
-Raw numbers: `bench/results/test-0.1.2.json` and `bench/results/dev-0.1.2.json` (aggregates only, no sample text). Reproduce with `pnpm run bench:fetch && pnpm run bench:public -- --split test`.
+Raw numbers: `bench/results/test-0.1.2.json` and `bench/results/dev-0.1.2.json` (aggregates only, no sample text). Reproduce with `pnpm run bench:fetch && pnpm run bench:public -- --split test`. PhreshPhish and CredData have their own scripts and result files (see their sections).
 
 ## Test split (run once, rules frozen)
 
@@ -55,6 +55,72 @@ Atomic Red Team recall by executor: PowerShell 19.1% (15.1–23.9, n = 303), cmd
 
 Test is slightly below dev everywhere, as expected after tuning on dev.
 
+## PhreshPhish: real browsing data (added 2026-12-02)
+
+[PhreshPhish](https://huggingface.co/datasets/phreshphish/phreshphish) v1.0.1 pairs page URLs with page HTML, collected from real traffic up to December 2025. Only the URL is used here: `bench/phreshphish.ts` reads the small columns of the official **test** split with HTTP range requests (21.5 MiB instead of 48 GB; the HTML is never downloaded). The rules were already frozen at 0.1.2 and had never been run on this data, so the whole test split is held out; it was run once. The official train split has not been fetched or looked at and is the tuning set for later releases.
+
+| Set | Phishing | Benign | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | FPR (95% CI) | F1 | Average precision | TPR at FPR ≤ 1% | TPR at FPR ≤ 0.1% |
+|---|---:|---:|---:|---:|---:|---|---|---|---:|---:|---:|---:|
+| Test split, all samples | 76,800 | 91,260 | 6,472 | 241 | 70,328 | 96.4% (95.9–96.8) | 8.4% (8.2–8.6) | 0.26% (0.23–0.30) | 0.155 | 0.700 | 14.7% (score ≥ 16) | 3.7% (score ≥ 36) |
+| Full benchmark (`benign.txt` + `phish.txt`, 24% phishing) | 28,476 | 90,262 | 1,355 | 240 | 27,121 | 85.0% (83.1–86.6) | 4.8% (4.5–5.0) | 0.27% (0.23–0.30) | 0.090 | 0.541 | 7.3% (score ≥ 16) | 3.2% (score ≥ 36) |
+
+The dataset's own base-rate benchmarks (the same 90,262 benign pages plus a small sample of phishing pages; mean over all benchmarks of a rate, 95% bootstrap interval):
+
+| Phishing base rate | Benchmarks | Phishing pages each | Average precision | Precision of a warning | Recall |
+|---|---:|---:|---|---|---|
+| 0.05% | 586 | 45 | 0.007 (0.006–0.007) | 0.9% (0.8–0.9) | 4.8% (4.5–5.0) |
+| 0.1% | 296 | 90 | 0.011 (0.011–0.012) | 1.8% (1.7–1.8) | 4.8% (4.5–5.0) |
+| 0.5% | 59 | 453 | 0.046 (0.045–0.048) | 8.2% (7.9–8.6) | 4.8% (4.6–5.0) |
+| 1% | 29 | 911 | 0.084 (0.082–0.086) | 15.3% (14.7–15.9) | 4.8% (4.6–5.0) |
+| 5% | 5 | 4,751 | 0.263 (0.258–0.267) | 48.4% (47.5–49.5) | 4.7% (4.6–4.9) |
+
+Recall by detected page language (phishing pages / benign pages of that language): English 9.3% (FPR 0.27%), Spanish 15.5%, French 12.5%, Dutch 3.7%, German 2.0%, Danish 1.3%, Japanese 1.2%, Italian 0.5%. Benign pages are 89% English, so the false-positive intervals of the other languages are wide (for example French 0.14–1.16%).
+
+Cost: 168,060 checks in 43 s on one core, mean / p95 253 / 481 µs per URL. Raw numbers: `bench/results/phreshphish-0.1.2.json`. Reproduce with `pnpm run bench:phreshphish -- fetch && pnpm run bench:phreshphish`.
+
+What it shows:
+
+- **From the link alone, SafetyCatch warns about 1 phishing page in 12 on the test split and 1 in 21 on the dataset's harder benchmark set.** Half of the missed phishing URLs (38,240 of 70,328) carry no finding at all; most of the rest have only a weak one (a free hosting platform, plain `http`, a risky TLD).
+- **At realistic base rates a link-only warning is usually wrong.** With 1 phishing page in 1,000, fewer than 2 warnings in 100 are right; with 1 in 20, about half are. The 0.27% false-positive rate is small, but real traffic is almost all benign. This is the measured form of the "precision at realistic prevalence" estimate above and it is worse than the PhiUSIIL estimate suggested (5.9% at 0.1%).
+- **The 0–100 score is a poor ranking signal for phishing.** The shortcut seen on PhiUSIIL (any finding at all catches 85% at ≤ 1% FPR) does not exist here: 14.7%. Average precision on the 24% benchmark is 0.541 against 0.92–0.98 for the paper's models, which also read the page HTML.
+- False alarms on benign pages come mostly from links to executable files (`url.executable-path`, about 77 of 241) and from brand names in domains that the curated official-domain list does not know (`url.brand-in-domain`, about 69).
+
+## CredData: secrets in source files (added 2026-12-02)
+
+[CredData](https://github.com/Samsung/CredData) (Samsung) lists 337 public repositories at fixed commits and labels every suspected credential line in 11,030 of their files by hand. `bench/creddata.ts` fetches only those files with git (a file list per repository, then exactly the labelled files: 134 MB on disk instead of 337 full clones), with complete coverage: 337 of 337 repositories, 11,030 of 11,030 files, all 68,100 label rows. `scanSecrets` was run on every line of at least 7 characters, one line at a time, once, with the 0.1.2 rules that had never seen this data. A line is flagged when a credential rule of severity medium or above fires (email, phone, card and identity-number rules are not counted: CredData does not label them). A labelled-true location counts as found when a flagged line falls inside its line range; every other flagged line is a false alarm.
+
+| Set | Repos | Lines scanned | True locations | TP | FP lines | FN | Precision (95% CI) | Recall (95% CI) | FPR per line | F1 |
+|---|---:|---:|---:|---:|---:|---:|---|---|---:|---:|
+| All repositories | 337 | 16,974,491 | 15,284 | 4,260 | 6,056 | 11,024 | 41.3% (40.3–42.2) | 27.9% (27.2–28.6) | 0.036% | 0.333 |
+| Test half (repository id hash odd) | 169 | 2,228,525 | 4,803 | 1,918 | 2,687 | 2,885 | 41.7% (40.2–43.1) | 39.9% (38.6–41.3) | 0.121% | 0.408 |
+| Dev half (repository id hash even) | 168 | 14,745,966 | 10,481 | 2,342 | 3,369 | 8,139 | 41.0% (39.7–42.3) | 22.3% (21.6–23.2) | 0.023% | 0.289 |
+
+Neither half was used for tuning in 0.1.2, so all three rows are held out. From now on only the dev half may be used for tuning; the two halves differ a lot in content (the dev half holds most of the large JSON files), so they are not interchangeable.
+
+Recall by CredData category (true locations):
+
+| Found well | Found partly | Mostly missed |
+|---|---|---|
+| PEM private key 100% (1,193 of 1,193) | Bearer authorization 62.6% | Generic "Key" 4.1% (175 of 4,311) |
+| JSON Web Token 98.9% (179 of 181) | Auth 56.2% | UUID 0.8% (20 of 2,441) |
+| Azure access token 100% (23 of 23) | Password 49.5% (1,356 of 2,737) | Token 16.0% (181 of 1,134) |
+| AWS multi 100% (34 of 34) | URL credentials 47.3% | Secret 20.4% (325 of 1,593) |
+| Basic authorization 83.8% (580 of 692) | API 27.7% | NTLM, Salt, JWK, PASETO, PASERK, NKEY, Twilio, Firebase 0% |
+| AWS client ID 74.2% (158 of 213) | | |
+
+By rule (flagged lines on a true location / elsewhere): `secret.password-assignment` 1,818 / 5,553 (24.7% on true locations), `secret.private-key` 1,193 / 90, `secret.bearer-token` 766 / 3, `secret.connection-string` 107 / 389 (21.6%), `secret.aws-access-key` 158 / 19, `secret.jwt` 156 / 2; the token-format rules for Google, Slack, AWS secret keys, Azure storage, GitHub and Anthropic together fired 35 times with one false alarm.
+
+Cost: 16,974,491 lines in 440 s on one core (26 µs per line). Raw numbers: `bench/results/creddata-0.1.2.json` (counts only, no file content). Reproduce with `pnpm run bench:creddata -- fetch && pnpm run bench:creddata` (needs git).
+
+What it shows:
+
+- **Fixed-format secrets are found reliably and with few false alarms**: private keys, JWTs, Authorization headers and cloud keys. Without the two loose rules below, 95% of flagged lines are on true locations (2,307 against 115 elsewhere).
+- **Two rules cause 98% of the false alarms.** `secret.password-assignment` (`password = …`, `secret: …`, `api_key=…`) is right one time in four in source code, and `secret.connection-string` one time in five. Of the 6,056 false alarms, 4,669 are on lines CredData's reviewers looked at and judged not a credential (test values in code, variable names, example addresses). In a paste guard, where the question is "are you about to paste a password into a chat", these are often still worth a notice; as a source-code secret scanner they are noise.
+- **Nearly three in four labelled credentials are missed**, mostly values with no recognisable format: generic keys (4.1%), UUIDs used as secrets (0.8%), tokens and secrets assigned to names the rules do not know. CredData's best scanner (CredSweeper) uses a trained model for exactly these.
+- Speed is fine for whole files: about 38,000 lines per second on one core of an 8th-generation laptop CPU.
+
+Caveats: the original file contents were scanned, not CredData's obfuscated copies, so results are close to but not identical with what CredData's own benchmark script would give; scoring is by line range, while CredData's current script also matches the rule category and value position; a multi-line secret is found only if one of its lines is flagged on its own.
+
 ## What the numbers say
 
 - **Warnings are rarely wrong; most attacks are not warned about.** At the warning level, false-positive rates are 0.1–0.5% and precision on balanced data 93–98%, but recall is low: 8% of PhiUSIIL phishing links, 24% of smishing texts, 14% of Atomic Red Team commands.
@@ -67,17 +133,19 @@ Test is slightly below dev everywhere, as expected after tuning on dev.
 
 | Domain | System and data | Published result | Why not comparable |
 |---|---|---|---|
-| URLs | PhreshPhish baselines on real browsing data (arXiv 2507.10854): linear, FFN, fine-tuned GTE (BERT-family), Gemini 2.5 Pro | Average precision 0.92–0.98 at a 24% phishing rate; 0.10–0.61 at 0.05%; precision at 90% recall below 9% at 0.05% | Different data (PhreshPhish not run here, see below); models read URL **and** page HTML; AP vs a fixed operating point |
+| URLs | PhreshPhish baselines on real browsing data (arXiv 2507.10854): linear, FFN, fine-tuned GTE (BERT-family), Gemini 2.5 Pro | Average precision 0.92–0.98 at a 24% phishing rate; 0.10–0.61 at 0.05%; precision at 90% recall below 9% at 0.05% | Same benchmark design (SafetyCatch: 0.541 and 0.007), but the models read URL **and** page HTML and are trained on the train split; the paper used v1.0.0, this run v1.0.1 |
 | URLs | URL-string models on CIC-Trap4Phish (built partly from PhiUSIIL) (arXiv 2602.09015): BERT-Tiny, DeBERTa-v3, ModernBERT | F1 0.986–0.993 | Trained on a split of related data; overlapping sources inflate scores |
 | SMS | Commercial SMS filters, Super SMS dataset (arXiv 2609.01171) | 52–94% accuracy on a balanced set; about 40–46% on homoglyph or invisible-character spam | Different, non-public data; accuracy on balanced data |
 | Commands | Microsoft AMSI PowerShell model (arXiv 1905.09538) | about 90% TPR at < 0.1% FPR | Private data, full scripts rather than pasted one-liners |
-| Secrets | CredData table, 2022 (Samsung/CredData) | F1: CredSweeper 0.86, gitleaks 0.33, truffleHog3 0.24, detect-secrets 0.21 | Not run here (see below) |
+| Secrets | CredData table, April 2022 (Samsung/CredData) | F1: CredSweeper 0.86, gitleaks 0.33, truffleHog3 0.24, detect-secrets 0.21, wraith 0.21, shhgit 0.13 | Same dataset family (SafetyCatch: F1 0.333, precision 41%, recall 28%), but the 2022 table used 297 repositories with 4,583 true lines and obfuscated values; this run 337 repositories with 15,284 true locations and original values; tool versions from 2022 |
 
 ## Datasets and caveats
 
 | Dataset | Licence | Size used | Caveat |
 |---|---|---|---|
 | [PhiUSIIL](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset) (Prasad & Chandra, 2024) | CC BY 4.0 | 235,795 URLs (URL column only) | Labels inverted (1 = legitimate); legitimate URLs are mostly `https` home pages, phishing often `http` with paths, so scheme and path rules look better than they are |
+| [PhreshPhish](https://huggingface.co/datasets/phreshphish/phreshphish) v1.0.1 (Dalton et al., 2025), official test split | CC BY 4.0; anti-phishing research only | 168,060 URLs (URL column only) | Page HTML ignored, so models that read the page are not comparable; language is the page language, not the URL |
+| [CredData](https://github.com/Samsung/CredData) at commit `79d882f1` | labels Apache-2.0; each file under its repository's licence; fetched, not redistributed | 11,030 files, 16,974,491 lines, 15,284 true locations | Labels come from reviewing what earlier scanners reported, so secrets no scanner found are unlabelled; credentials in test folders count as true |
 | [Tranco](https://tranco-list.eu/) list 947P2, top 100,000 | no licence stated for the list; fetched, not redistributed | 100,000 domains | Home pages only; easy negatives |
 | [UCI SMS Spam Collection](https://archive.ics.uci.edu/dataset/228/sms+spam+collection) | CC BY 4.0 | 5,574 messages (deduplicated) | About 2011; spam from a UK forum, ham mostly from Singapore students |
 | [Mishra & Soni SMS phishing](https://data.mendeley.com/datasets/f45bkkt8pr/1) | CC BY 4.0 | 5,971 messages | English only; shares material with UCI |
@@ -88,4 +156,4 @@ Test is slightly below dev everywhere, as expected after tuning on dev.
 
 Per-language results: all message sets are English only, so no per-language figures are given; the command sets are sliced by executor instead.
 
-**Not run yet (next steps):** PhreshPhish (its URLs sit in about 48 GB of Parquet together with page HTML; reading only the `url` column needs a Parquet reader; the benchmark id lists are available), CredData for secrets (its script clones about 300 repositories), multilingual and perturbed (homoglyph, invisible-character) SMS sets, a labelled set of legitimate paste-to-install one-liners, and prompt-injection sets.
+**Not run yet (next steps):** multilingual and perturbed (homoglyph, invisible-character) SMS sets, a labelled set of legitimate paste-to-install one-liners, and prompt-injection sets.

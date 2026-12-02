@@ -18,6 +18,9 @@ importers:
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      hyparquet:
+        specifier: 1.33.1
+        version: 1.33.1
       typescript:
         specifier: 7.0.2
         version: 7.0.2
@@ -308,6 +311,9 @@ packages:
     engines: {node: '>=18'}
     hasBin: true
 
+  hyparquet@1.33.1:
+    resolution: {integrity: sha512-D623q+KpogNTsmb0sdWXKsi1zrgQTFf2A6MX0vKZChuG7kjA/O+ps7DDfSgGf0rs8SfFP7UqrsDYypxVmmgqZA==}
+
   tldts-core@7.6.0:
     resolution: {integrity: sha512-0By9U6fw2hNzfJAbBMuo1bsX/OyVlsj0wjGyMPV50RZKoLCRwXBOX0FQqgZDaMo2WjjaEW/ZGyVXicLUFTmXqQ==}
 
@@ -495,6 +501,8 @@ snapshots:
       '@esbuild/win32-arm64': 0.28.2
       '@esbuild/win32-ia32': 0.28.2
       '@esbuild/win32-x64': 0.28.2
+
+  hyparquet@1.33.1: {}
 
   tldts-core@7.6.0: {}
 
