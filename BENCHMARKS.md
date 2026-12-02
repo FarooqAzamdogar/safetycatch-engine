@@ -1,15 +1,47 @@
 # Benchmarks on public data
 
-Results of `safetycatch-engine` **0.1.2** on public, permissively licensed datasets, measured 2026-11-26; PhreshPhish and CredData were added on 2026-12-02 with the same frozen rules. This replaces the earlier headline ("99.2% precision, 98.4% recall" on ~235 samples we wrote ourselves), which measured agreement with the rule author, not detection in the wild. That corpus (`test/corpus.ts`, `pnpm run bench`) is now only a regression set.
+Results of `safetycatch-engine` on public, permissively licensed datasets. The main tables are the **0.1.2** run of 2026-11-26 (PhreshPhish and CredData added on 2026-12-02 with the same frozen rules), which is the only run on data the rules had never been checked against. The **0.1.3** numbers are in the next section. This replaces the earlier headline ("99.2% precision, 98.4% recall" on ~235 samples we wrote ourselves), which measured agreement with the rule author, not detection in the wild. That corpus (`test/corpus.ts`, `pnpm run bench`) is now only a regression set.
 
-**Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. All numbers below come from the test split, run once after the rules were frozen.
+**Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
+
+## 0.1.3 against 0.1.2 (2026-12-03)
+
+0.1.3 fixes false alarms that the 0.1.2 run showed. **These are not fresh held-out results:** the test sets had been run once for 0.1.2, and the false-alarm lists of that run (Tranco, PhreshPhish, CredData rule totals) are what pointed at the rules to fix. The fixes themselves were tuned only on data kept for tuning: the public dev split, the PhreshPhish **train** split (498,255 URLs) and the CredData **dev half** (repository id hash even). After the last change each test set was run once more.
+
+| Test set | Measure | 0.1.2 | 0.1.3 |
+|---|---|---:|---:|
+| Tranco top-100k home pages (50,052 benign) | False alarms | 258 (0.52%) | 191 (0.38%) |
+| PhiUSIIL URLs (45,229 phishing, 67,062 legitimate) | False alarms | 83 (0.12%) | 47 (0.07%) |
+| | Phishing links flagged | 3,520 (7.8%) | 3,342 (7.4%) |
+| | Precision | 97.7% | 98.6% |
+| PhreshPhish test split (76,800 phishing, 91,260 benign) | False alarms | 241 (0.26%) | 102 (0.11%) |
+| | Phishing links flagged | 6,472 (8.4%) | 5,262 (6.9%) |
+| | Precision | 96.4% | 98.1% |
+| | Precision of a warning at a 5% / 1% / 0.05% phishing rate | 48.4% / 15.3% / 0.9% | 62.2% / 24.0% / 1.5% |
+| | Average precision, 24% benchmark | 0.541 | 0.540 |
+| CredData, all 337 repositories (15,284 true locations) | Wrongly flagged lines | 6,056 | 1,457 |
+| | True locations found | 4,260 (27.9%) | 3,821 (25.0%) |
+| | Precision / F1 | 41.3% / 0.333 | 72.4% / 0.372 |
+| CredData test half (4,803 true locations) | Precision / recall / F1 | 41.7% / 39.9% / 0.408 | 71.1% / 33.9% / 0.459 |
+
+SMS and command results are unchanged (no rule of theirs was touched), except one benign tldr example fewer flagged (54 → 53).
+
+What changed and what it cost:
+
+- **False alarms fell by 26% (Tranco), 43% (PhiUSIIL), 58% (PhreshPhish) and 76% (CredData lines).** A warning is right more often: on PhreshPhish at a 5% phishing rate, 62 of 100 warnings instead of 48.
+- **Fewer phishing links are flagged on PhreshPhish (8.4% → 6.9%), and almost all of that loss is one rule.** `url.executable-path` no longer treats a path ending in `.com` as a program file: on the train split such paths were 189 benign review and coupon pages (`trustpilot.com/review/shop.example.com`) against 106 phishing pages. The test split, collected later, holds campaigns the train split does not: about 1,180 of the 1,210 lost detections were made by this rule, most of them on links whose path ends in an e-mail address (`…/$name@gmail.com`) or in a second link (`…/l0/https://bucket.s3.amazonaws.com`). 0.1.2 flagged them for the wrong reason. Rules for the right reason (an e-mail address or a full link inside a link) are on the roadmap; on the train split an e-mail address in the fragment was 0 benign / 763 phishing and in the query 0 / 510, but PhreshPhish's benign pages are browsed pages, not newsletter links, so that needs a second benign source first.
+- **Other link fixes** (all link fixes together on the train split: 737 → 348 false alarms, 17,449 → 17,250 detections, measured before the last small change): official Google country domains from Google's own list and Microsoft cloud domains from Microsoft's endpoint lists; `cloud.com`, `yastatic.net` and similar no longer look like a brand; brand keywords inside ordinary words (`revolution`, `teleamazonas`, `openaire`) and on fan, download and review sites are ignored; a brand name in the path of a long article-style address stays a low finding.
+- **Secrets:** `secret.password-assignment` no longer flags code on the right-hand side (`password: String`, `self.password = new_password`), stand-in words (`"foobar"`, `'my-secret'`) or short names where a private key was expected; `secret.connection-string` skips documentation logins (`user:password@`). Lines flagged on a true location / elsewhere: password-assignment 1,818 / 5,553 → 1,443 / 1,239; connection-string 107 / 389 → 42 / 103. Recall fell from 27.9% to 25.0%: some real passwords are plain words and are now skipped.
+- The weak link findings (free hosting platform, shortener, risky ending) were **not** raised to a warning although 99% of the PhreshPhish URLs that carry them are phishing: benign pages on such platforms are rare in this dataset, so this would be a shortcut of the data, as on PhiUSIIL.
+
+Raw numbers: `bench/results/test-0.1.3.json`, `phreshphish-0.1.3.json`, `creddata-0.1.3.json`. The tuning tools are in the benchmark scripts: `bench:phreshphish -- --split train --misses 20` and `bench:creddata -- --samples 50` (dev half only).
 
 ## Protocol
 
 1. **Data** (`bench/datasets.json`, fetched by `pnpm run bench:fetch` into the git-ignored `bench/.data/`, SHA-256 pinned, stored gzip + Base64 and decoded only in memory; URLs are analysed as strings and never opened).
 2. **Split** every dataset into dev and test before any tuning: by SHA-256 of the registrable domain (URLs), of the normalised text (messages, near-duplicates removed), of the command, tldr page or ATT&CK technique (commands), and **by date** for ClickGrab (2025 reports = dev, 2026 = test, test payloads whose normalised form occurs in dev removed).
 3. **Tune on dev only.** Dev results showed three general gaps in the SMS rules; fixed in 0.1.2 with per-rule tests and a deliberate golden-output update (see CHANGELOG): prize lures that ask you to call or text to claim, "card de-activated / account will block" scares, and account scares that ask you to phone a number (new `msg.callback-number` signal and `msg.combo.threat-callback`). Dev smishing recall rose from 11.8% to 28.0% and UCI spam recall from 5.1% to 11.7% with no new false alarms (2 of 2,434 and 2 of 2,268 ham before and after).
-4. **Freeze**, then run the test split **once**: rules frozen at commit `d58f59a3137e7f0848cbd22fbd91f8f833d083cb` (the 0.1.2 work; `src/` SHA-256 `2b04492a53391ee601026f33e84b1dbf3903132365e09b43699878b7ae17e0a3`, recompute with `node bench/freeze-hash.ts`). No rule was changed after the test run. The next published result must use a new held-out slice (for example ClickGrab reports after 2026-02).
+4. **Freeze**, then run the test split **once**: rules frozen at commit `d58f59a3137e7f0848cbd22fbd91f8f833d083cb` (the 0.1.2 work; `src/` SHA-256 `2b04492a53391ee601026f33e84b1dbf3903132365e09b43699878b7ae17e0a3`, recompute with `node bench/freeze-hash.ts`). No rule was changed after the test run. The next published result must use a new held-out slice (for example ClickGrab reports after 2026-02). 0.1.3 is reported separately above, as a second run on the same test data.
 5. **Report** per dataset, never pooled: confusion counts; precision, recall and false-positive rate with Wilson 95% intervals; F1; the detection rate (TPR) when the 0–100 score threshold keeps the false-positive rate at or below 1% and 0.1%; precision recomputed for 5%, 1% and 0.1% prevalence; slices; cost per check. "Flagged" means level **medium or above**, the level at which SafetyCatch apps warn.
 
 Raw numbers: `bench/results/test-0.1.2.json` and `bench/results/dev-0.1.2.json` (aggregates only, no sample text). Reproduce with `pnpm run bench:fetch && pnpm run bench:public -- --split test`. PhreshPhish and CredData have their own scripts and result files (see their sections).

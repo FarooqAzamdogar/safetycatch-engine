@@ -97,6 +97,8 @@ export const es: Catalog = {
   'msg.combo.fee-link.detail': 'El mensaje combina una historia de paquete, peaje, impuestos o premio con un enlace a un sitio que no es la empresa real. Así roban datos de tarjetas las campañas masivas de "smishing".',
   'msg.combo.family-impersonation.title': 'Estafa de "Hola mamá, este es mi número nuevo"',
   'msg.combo.family-impersonation.detail': 'Alguien dice ser un familiar con un número nuevo y pide ayuda o dinero. Llama a tu familiar a su número anterior antes de hacer nada.',
+  'msg.combo.threat-callback.title': 'Alarma sobre tu cuenta más un número al que llamar',
+  'msg.combo.threat-callback.detail': 'El mensaje dice que tu cuenta o tarjeta tiene un problema y te pide llamar a un número que él mismo da. Los estafadores atienden esas llamadas y piden los datos de tu tarjeta o tus códigos.',
   'msg.otp-request.title': 'Te pide compartir un código de un solo uso',
   'msg.otp-request.detail': 'El mensaje te pide enviar o leer en voz alta un código de verificación. Ese código es la llave de tu cuenta; ninguna empresa ni amigo de verdad lo necesita.',
   'msg.gift-card.title': 'Pide el pago con tarjetas de regalo',

@@ -132,7 +132,50 @@ function findSeedPhrase(text: string, keywordIndex: number): { start: number; en
   return { start, end: start + m[1].length };
 }
 
-function validate(rule: SecretRule, value: string, text: string, index: number): { start: number; end: number } | true | false {
+/** Words that show a value is a stand-in ("my-secret", "testpassword", "foobar"), when the value has letters only. */
+const DUMMY_WORD_RE = /pass(?:word|wd)?|secret|example|sample|dummy|fake|foo|bar|baz|test|changeme|token|apikey|some|your/;
+/** Unquoted values that are code, not a secret: keywords, type names and the usual variable names. */
+const CODE_WORDS: ReadonlySet<string> = new Set([
+  'string', 'str', 'text', 'varchar', 'char', 'bytes', 'int', 'integer', 'bool', 'boolean', 'object', 'any', 'option', 'optional', 'required', 'nullable',
+  'nil', 'null', 'none', 'undefined', 'true', 'false', 'self', 'this', 'new', 'typeof', 'function', 'return', 'await', 'value', 'val', 'key', 'token', 'pass',
+  'pwd', 'passwd', 'password', 'secret', 'args', 'opts', 'options', 'config', 'conf', 'cfg', 'input', 'data', 'user', 'req', 'request', 'params', 'env', 'props', 'state',
+]);
+
+/**
+ * True when the value of a `name = value` match is clearly not a real secret:
+ * code on the right-hand side (a variable, a call, a type), a stand-in word, or a
+ * label where a long random key was expected.
+ */
+function notASecretValue(name: string, v: string, quoted: boolean, text: string, index: number): boolean {
+  const lettersOnly = /^[A-Za-z][A-Za-z _-]*$/.test(v);
+  // "foobar", "my-secret", "bad password", "too short": words, not a secret. A value with a digit or symbol is kept.
+  if (lettersOnly && (DUMMY_WORD_RE.test(v.toLowerCase()) || (v.includes(' ') && v.split(' ').length <= 3))) return true;
+  // A private key is long; "PrivateKey=BOB_secp128r2" names one.
+  if (/^private[_-]?key$/i.test(name) && v.length < 40) return true;
+  if (quoted) return false;
+  // Unquoted: code on the right-hand side.
+  if (/^[&@*?!([{]|^(?:new|await|typeof)\b/.test(v)) return true;
+  if (/[(){}[\]<>]|->|::|=>|\?\?/.test(v)) return true;
+  const word = /^[A-Za-z_$][\w$]*/.exec(v)?.[0] ?? '';
+  if (word.length > 0) {
+    const rest = v.slice(word.length);
+    if (rest.startsWith('.')) return true; // config.apiKey, self.password
+    if (rest === '' || /^[,;:)]*$/.test(rest)) {
+      if (CODE_WORDS.has(word.toLowerCase())) return true;
+      // camelCase, PascalCase, snake_case or CONSTANT without digits: an identifier ("SecretKey", "new_password", "DOCKER_PASSWORD").
+      if (!/\d/.test(word) && (/[a-z][A-Z]/.test(word) || /^[A-Z][a-z]+$/.test(word) || word.includes('_') || /^[A-Z]{4,}$/.test(word))) return true;
+    }
+  }
+  // "self.password = x", "ntlm->identity.Password = x", "$this->secret = x": a member being assigned in code.
+  const before = text[index - 1];
+  if (before === '.' || before === '>' || before === '$' || before === '@') return true;
+  return false;
+}
+
+/** "user:password@" stand-ins in example addresses. */
+const DUMMY_LOGIN_RE = /^(?:pass(?:word|wd)?|pwd|pw|secret|foo|bar|baz|yeah|xxx+|\*+|user(?:name)?|test|example|changeme|my ?pass(?:word)?|<[^>]*>|\$\{?\w+\}?|:\w+'?|%\w+%?)$/i;
+
+function validate(rule: SecretRule, value: string, text: string, index: number, m?: RegExpExecArray): { start: number; end: number } | true | false {
   switch (rule.validate) {
     case 'luhn': {
       const d = value.replace(/\D/g, '');
@@ -152,7 +195,21 @@ function validate(rule: SecretRule, value: string, text: string, index: number):
     }
     case 'placeholder': {
       const v = value.replace(/^["']|["']$/g, '');
-      return v.length >= 4 && !PLACEHOLDER_RE.test(v) && !/^(.)\1+$/.test(v) && !/^[a-z_][a-z0-9_]*\(\)?$/i.test(v) && !/^\$|^\{\{|^%|^<|^\[/.test(v);
+      if (!(v.length >= 4 && !PLACEHOLDER_RE.test(v) && !/^(.)\1+$/.test(v) && !/^[a-z_][a-z0-9_]*\(\)?$/i.test(v) && !/^\$|^\{\{|^%|^<|^\[/.test(v))) return false;
+      if (m && rule.id === 'secret.password-assignment') return !notASecretValue(m[1] ?? '', v, m[2] !== undefined || m[3] !== undefined, text, index);
+      return true;
+    }
+    case 'connection': {
+      // scheme://user:password@host — skip documentation examples such as "ftp://username:password@host".
+      const login = /:\/\/([^\s:/@]*):([^\s@/]*)@/.exec(value);
+      if (!login) return true;
+      let pw = login[2] ?? '';
+      try {
+        pw = decodeURIComponent(pw);
+      } catch {
+        // keep the raw text
+      }
+      return !DUMMY_LOGIN_RE.test(pw) && !PLACEHOLDER_RE.test(pw) && !/^(.)\1+$/.test(pw) && pw.toLowerCase() !== (login[1] ?? '').toLowerCase();
     }
     case 'phone': {
       const d = value.replace(/\D/g, '');
@@ -240,7 +297,7 @@ function scanSecretsInternal(input: unknown, options: ScanSecretsOptions): Secre
         const offset = groupIndex !== undefined ? m[0].lastIndexOf(value) : 0;
         let start = m.index + Math.max(0, offset);
         let end = start + value.length;
-        const ok = validate(rule, value, text, m.index);
+        const ok = validate(rule, value, text, m.index, m);
         if (ok === false) continue;
         let shown = value;
         if (ok !== true) {

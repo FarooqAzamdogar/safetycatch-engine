@@ -8,6 +8,8 @@
 //                                           commit, then, for every repository in its
 //                                           snapshot, the labelled files at the pinned commit
 //   node bench/creddata.ts [--json <file>]  scan every line once and report
+//   ... --samples <n>                       tuning aid, dev half only: also print every n-th
+//                                           false-alarm line (a line not labelled as a credential)
 //
 // CredData's own script clones every repository in full. This one asks git for
 // the file list only (a blob-less fetch of one commit) and then for exactly the
@@ -244,7 +246,9 @@ interface Location {
   hit: boolean;
 }
 
-async function report(jsonFile: string | undefined): Promise<void> {
+async function report(jsonFile: string | undefined, sampleEvery: number): Promise<void> {
+  const samples: string[] = [];
+  let falseAlarms = 0;
   const revision = pinnedRevision();
   const repos = await readCredData(revision);
   const warnLevels = new Set(['medium', 'high', 'critical']);
@@ -323,6 +327,7 @@ async function report(jsonFile: string | undefined): Promise<void> {
           }
           if (trueHere.length === 0) {
             tally.fp++;
+            if (sampleEvery > 0 && splitOf(repo.id) === 'dev' && falseAlarms++ % sampleEvery === 0) samples.push(`${fired.join('+')} [${here.length > 0 ? 'F' : '-'}] ${line.trim().slice(0, 150)}`);
             if (here.length > 0) tally.fpLabelledFalse++;
             else tally.fpUnlabelled++;
             if (fired.includes('secret.private-key') && [i, i + 2].some((l) => (onLine.get(l) ?? []).some((x) => x.truth))) keyHeaderNextToTrue++;
@@ -389,6 +394,7 @@ async function report(jsonFile: string | undefined): Promise<void> {
   const machine = `${os.cpus()[0]?.model.trim()}, Node ${process.version}`;
   out.push('', `${all.lines} lines in ${(all.scanMs / 1000).toFixed(0)} s of scanning. Machine: ${machine}.`);
   console.log(out.join('\n'));
+  if (samples.length > 0) console.log(`\n#### Dev half: sampled false alarms (rule, F = labelled not a credential, line)\n${samples.join('\n')}`);
   if (jsonFile) {
     writeFileSync(
       jsonFile,
@@ -397,6 +403,6 @@ async function report(jsonFile: string | undefined): Promise<void> {
   }
 }
 
-const { values, positionals } = parseArgs({ options: { json: { type: 'string' }, only: { type: 'string' } }, allowPositionals: true });
+const { values, positionals } = parseArgs({ options: { json: { type: 'string' }, only: { type: 'string' }, samples: { type: 'string' } }, allowPositionals: true });
 if (positionals[0] === 'fetch') await fetchData(values.only);
-else await report(values.json);
+else await report(values.json, Number(values.samples ?? 0));

@@ -6,6 +6,7 @@ import {
   brandInLabel,
   brandsInTitle,
   isOfficialFor,
+  keywordInLabel,
   labelsOf,
   officialBrandOf,
   platformOf,
@@ -34,7 +35,7 @@ const APP_HANDLER_SCHEMES = new Set([
   'its', 'ms-its', 'hcp', 'ms-cxh', 'ms-cxh-full', 'ldap', 'ms-settings-cloudstorage', 'microsoft-edge',
 ]);
 const WEB_SCHEMES = new Set(['http', 'https', 'ftp', 'ws', 'wss']);
-const EXECUTABLE_EXT_RE = /\.(exe|msi|msix|appx|scr|bat|cmd|com|pif|ps1|vbs|vbe|jse|wsf|hta|lnk|cpl|jar|apk|xapk|dmg|pkg|iso|img|vhdx?|reg|appinstaller|application|mobileconfig)$/i;
+const EXECUTABLE_EXT_RE = /\.(exe|msi|msix|appx|scr|bat|cmd|pif|ps1|vbs|vbe|jse|wsf|hta|lnk|cpl|jar|apk|xapk|dmg|pkg|iso|img|vhdx?|reg|appinstaller|application|mobileconfig)$/i;
 const CREDENTIAL_PATH_RE = /\b(?:log-?in|sign-?in|logon|verify|verification|account|secure|update|wallet|password|auth|session|recover|unlock|billing|payment)\b/i;
 const EMAIL_RE = /[a-z0-9._%+-]{1,64}@[a-z0-9-]{1,63}(?:\.[a-z0-9-]{1,63}){0,6}\.[a-z]{2,24}/i;
 const HOST_CREDENTIAL_WORDS = ['login', 'signin', 'logon', 'verify', 'verification', 'secure', 'account', 'update', 'wallet', 'auth', 'recovery', 'unlock', 'webscr', 'banking'];
@@ -49,6 +50,8 @@ const GENERIC_LABELS: ReadonlySet<string> = new Set([
   'chase', 'ledger', 'zoom', 'grab', 'meta', 'citi', 'halifax', 'santander', 'lloyds', 'adobe', 'amazon', 'yahoo',
   'twitter', 'dropbox', 'discord', 'monzo', 'correios', 'acrobat', 'revolut', 'fortnite',
 ]);
+/** Sites whose sub-domains are named after the product they are about (wikis, download catalogues, review pages). */
+const BRAND_TOPIC_SITES: ReadonlySet<string> = new Set(['fandom.com', 'softonic.com', 'uptodown.com', 'pissedconsumer.com']);
 const LOOSE_KINDS: ReadonlySet<string> = new Set(['omission', 'insertion', 'adjacent-key', 'two-edits']);
 const CLAIM_CACHE = new Map<string, RegExp>();
 
@@ -334,6 +337,9 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
       if (!hostIndex.has(d)) continue;
       const idx = info.host.indexOf(d);
       if (idx < 0 || info.host === d) continue;
+      // "google.com.tw": the brand domain runs into the registrable domain itself (a name on a
+      // country suffix such as com.tw), so it is judged as that domain below, not as a sub-domain trick.
+      if (idx >= info.host.length - domain.length) continue;
       const before = idx === 0 ? '.' : info.host[idx - 1];
       const after = info.host[idx + d.length];
       if ((before === '.' || before === '-') && (after === '.' || after === '-')) {
@@ -361,15 +367,15 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
         brandFound = true;
         break;
       }
-      const plainKeyword = brand.keywords.find((k) => label.includes(k));
-      const leetKeyword = plainKeyword ? undefined : brand.keywords.find((k) => k.length >= 5 && leetOnly.some((v) => v.includes(k)));
+      const plainKeyword = keywordInLabel(brand, label);
+      const leetKeyword = plainKeyword ? undefined : leetOnly.map((v) => keywordInLabel(brand, v)).find((k) => k !== undefined && k.length >= 5 && !label.includes(k));
       if (leetKeyword) {
         b.add('url.lookalike-domain', { params: bp(b, brand, { domain, kind: 'lookalike-chars', kindText: 'look-alike characters' }), evidence: domain });
         brandFound = true;
         break;
       }
       const tokenHit = (brand.tokens ?? []).find((t) => tokens.includes(t));
-      if (plainKeyword || (tokenHit && action)) {
+      if ((plainKeyword && (action || !brand.genericKeywords?.includes(plainKeyword))) || (tokenHit && action)) {
         b.add('url.brand-in-domain', { severity: action ? 'high' : 'medium', params: bp(b, brand, { domain }), evidence: domain });
         brandFound = true;
         break;
@@ -379,6 +385,8 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
       const leet = variants.slice(1);
       for (const brand of BRANDS) {
         if (brand.notTyposquats?.includes(label)) continue;
+        // A label that holds the brand's keyword inside another word ("revolution", "hicloud") was judged above: it is not a typo either.
+        if (brand.keywords.some((k) => variants.some((v) => v.includes(k)))) continue;
         for (const bl of labelsOf(brand)) {
           if (Math.abs(bl.length - label.length) > 2 && !leet.some((v) => v.length === bl.length)) continue;
           const kind = classifyTyposquat(label, bl, leet);
@@ -395,7 +403,7 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
   }
 
   // c) Sub-domain labels (paypal.secure-login.example, microsoft-verify.pages.dev).
-  if (!brandFound) {
+  if (!brandFound && !BRAND_TOPIC_SITES.has(domain)) {
     const subLabels = platformName
       ? (info.tenantDomain ?? info.host).split('.').slice(0, 1).concat(info.subdomain ? info.subdomain.split('.') : [])
       : info.subdomain
@@ -433,7 +441,10 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
     for (const brand of BRANDS) {
       const k = brand.keywords.find((kw) => kw.length >= 6 && pathIndex.has(kw));
       if (k && !isOfficialFor(brand, info)) {
-        b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) ? 'medium' : 'low', params: bp(b, brand, { domain }), evidence: url.pathname.slice(0, 120) });
+        // Sign-in words make it a warning, unless the name sits in a long article-style segment ("how-do-i-log-in-to-my-paypal-account").
+        const segment = pathLower.split('/').find((seg) => seg.includes(k)) ?? '';
+        const article = segment.split(/[^a-z0-9]+/).filter((w) => w.length > 0).length >= 5 && !/.(?:php|html?|aspx?|jsp|cgi)$/.test(pathLower);
+        b.add('url.brand-in-path', { severity: CREDENTIAL_PATH_RE.test(pathLower) && !article ? 'medium' : 'low', params: bp(b, brand, { domain }), evidence: url.pathname.slice(0, 120) });
         brandFound = true;
         break;
       }

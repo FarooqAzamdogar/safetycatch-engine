@@ -9,9 +9,12 @@
 //                                              files, about 25 MiB instead of 48 GB) and the
 //                                              benchmark id lists into bench/.data/
 //   node bench/phreshphish.ts [--json <file>]  score every URL once and report
+//   ... --split train                          the same for the official train split, the
+//                                              tuning set (no benchmark lists); with
+//                                              --misses <n> the report lists the benign
+//                                              sites behind the n most common false alarms
 //
-// The official train split is not fetched or looked at: it is the tuning set for
-// later releases. The data is pinned to one dataset revision, and the SHA-256 of
+// Rules are tuned on the train split only; the test split is for release results. The data is pinned to one dataset revision, and the SHA-256 of
 // the extracted file is pinned in bench/datasets.json. URLs are analysed as
 // strings and never opened.
 
@@ -20,12 +23,14 @@ import os from 'node:os';
 import { parseArgs } from 'node:util';
 import { gunzipSync, gzipSync, zstdDecompressSync } from 'node:zlib';
 import { asyncBufferFromUrl, parquetMetadataAsync, parquetReadObjects } from 'hyparquet';
-import { analyzeUrl, ENGINE_VERSION, isAtLeast } from '../src/index.ts';
+import { analyzeUrl, ENGINE_VERSION, isAtLeast, registrableDomain } from '../src/index.ts';
 import { DATA_DIR, MANIFEST_FILE, readManifest, sha256 } from './data.ts';
 import { averagePrecision, bootstrapMean, ci, histogram, metrics, pct, type Rate, type Scored } from './metrics.ts';
 
 const NAME = 'phreshphish';
-const ROWS_FILE = `${DATA_DIR}phreshphish-test.json.gz.b64`;
+type Split = 'train' | 'test';
+const rowsFile = (split: Split): string => `${DATA_DIR}phreshphish-${split}.json.gz.b64`;
+const rowsKey = (split: Split): string => (split === 'test' ? 'rows' : 'trainRows');
 const BENCH_FILE = `${DATA_DIR}phreshphish-benchmarks.json.gz.b64`;
 const HEADERS = { 'user-agent': 'safetycatch-engine-benchmark' };
 
@@ -90,7 +95,7 @@ async function pool<T, R>(items: readonly T[], width: number, task: (item: T) =>
   return out;
 }
 
-async function fetchData(pin: boolean): Promise<void> {
+async function fetchData(pin: boolean, split: Split): Promise<void> {
   const { revision, derived } = entry();
   const base = `https://huggingface.co/datasets/phreshphish/phreshphish/resolve/${revision}`;
   /** Entries of one folder: files, or sub-folders with `type = 'directory'`. */
@@ -107,8 +112,8 @@ async function fetchData(pin: boolean): Promise<void> {
   };
   mkdirSync(DATA_DIR, { recursive: true });
 
-  const parquet = (await tree('data')).filter((p) => /\/test-\d+\.parquet$/.test(p)).sort();
-  if (parquet.length === 0) throw new Error('no test Parquet files found');
+  const parquet = (await tree('data')).filter((p) => new RegExp(`/${split}-\\d+\\.parquet$`).test(p)).sort();
+  if (parquet.length === 0) throw new Error(`no ${split} Parquet files found`);
   const rows: Rows = { sha256: [], url: [], label: [], target: [], date: [], lang: [] };
   let bytes = 0;
   for (const path of parquet) {
@@ -143,6 +148,17 @@ async function fetchData(pin: boolean): Promise<void> {
   }
   console.log(`${rows.url.length} rows from ${parquet.length} files, ${(bytes / 1048576).toFixed(1)} MiB transferred (page HTML not downloaded)`);
 
+  const hashes: Record<string, string> = {};
+  const check = (key: string, hash: string): void => {
+    if (derived[key] && derived[key] !== hash) throw new Error(`${key}: SHA-256 ${hash} differs from bench/datasets.json (${derived[key]}); the dataset revision or the extraction changed`);
+    if (!derived[key] && !pin) throw new Error(`${key}: no pinned SHA-256 in bench/datasets.json (run with --pin to record ${hash})`);
+    hashes[key] = hash;
+  };
+  const packedRows = pack(rows);
+  check(rowsKey(split), packedRows.hash);
+  writeFileSync(rowsFile(split), packedRows.text);
+
+  if (split === 'test') {
   const index = new Map(rows.sha256.map((h, i) => [h, i]));
   const ids = async (path: string): Promise<number[]> =>
     (await getText(`${base}/${path}`))
@@ -161,29 +177,24 @@ async function fetchData(pin: boolean): Promise<void> {
     console.log(`read     benchmark/${dir}: ${files.length} benchmarks`);
   }
 
-  const packedRows = pack(rows);
   const packedBench = pack(benchmarks);
-  const hashes: Record<string, string> = { rows: packedRows.hash, benchmarks: packedBench.hash };
-  for (const [k, h] of Object.entries(hashes)) {
-    if (derived[k] && derived[k] !== h) throw new Error(`${k}: SHA-256 ${h} differs from bench/datasets.json (${derived[k]}); the dataset revision or the extraction changed`);
-    if (!derived[k] && !pin) throw new Error(`${k}: no pinned SHA-256 in bench/datasets.json (run with --pin to record ${h})`);
-  }
-  writeFileSync(ROWS_FILE, packedRows.text);
+  check('benchmarks', packedBench.hash);
   writeFileSync(BENCH_FILE, packedBench.text);
-  if (pin && (derived['rows'] !== hashes['rows'] || derived['benchmarks'] !== hashes['benchmarks'])) {
+  }
+  if (pin && Object.entries(hashes).some(([k, h]) => derived[k] !== h)) {
     const manifest = readManifest();
     const e = manifest.standalone.find((d) => d.name === NAME);
-    if (e) e.derived = hashes;
+    if (e) e.derived = { ...e.derived, ...hashes };
     writeFileSync(MANIFEST_FILE, `${JSON.stringify(manifest, null, 2)}\n`);
     console.log('pinned new hashes in bench/datasets.json');
   }
   console.log('done');
 }
 
-function report(jsonFile: string | undefined): void {
+function report(jsonFile: string | undefined, split: Split, misses: number): void {
   const { revision, derived } = entry();
-  const rows = unpack<Rows>(ROWS_FILE, derived['rows']);
-  const bench = unpack<Benchmarks>(BENCH_FILE, derived['benchmarks']);
+  const rows = unpack<Rows>(rowsFile(split), derived[rowsKey(split)]);
+  const bench: Benchmarks = split === 'test' ? unpack<Benchmarks>(BENCH_FILE, derived['benchmarks']) : { benign: [], full: [], rates: {} };
   const n = rows.url.length;
 
   const t0 = performance.now();
@@ -199,14 +210,17 @@ function report(jsonFile: string | undefined): void {
   const ap = (pos: readonly Scored[], neg: readonly Scored[]): number => averagePrecision(histogram(pos.map((r) => r.score)), histogram(neg.map((r) => r.score)));
 
   const out: string[] = [];
-  out.push(`SafetyCatch engine ${ENGINE_VERSION} on PhreshPhish (official test split, revision ${revision.slice(0, 12)}), ${new Date().toISOString().slice(0, 10)}. URL string only; flagged = level medium or above.`, '');
+  out.push(`SafetyCatch engine ${ENGINE_VERSION} on PhreshPhish (official ${split} split, revision ${revision.slice(0, 12)}), ${new Date().toISOString().slice(0, 10)}. URL string only; flagged = level medium or above.`, '');
   out.push('| Set | Positives | Negatives | TP | FP | FN | Precision (95% CI) | Recall (95% CI) | FPR (95% CI) | F1 | Average precision | TPR at FPR ≤1% | TPR at FPR ≤0.1% |');
   out.push('|---|---:|---:|---:|---:|---:|---|---|---|---:|---:|---:|---:|');
   const benign = pick(bench.benign);
-  const sets: Array<[string, Scored[]]> = [
-    ['Test split, all samples', scored],
-    ['Full benchmark (benign.txt + phish.txt)', [...benign, ...pick(bench.full)]],
-  ];
+  const sets: Array<[string, Scored[]]> =
+    split === 'test'
+      ? [
+          ['Test split, all samples', scored],
+          ['Full benchmark (benign.txt + phish.txt)', [...benign, ...pick(bench.full)]],
+        ]
+      : [['Train split (tuning set), all samples', scored]];
   const summary: Record<string, unknown> = {};
   for (const [name, set] of sets) {
     const m = metrics(set);
@@ -219,8 +233,8 @@ function report(jsonFile: string | undefined): void {
   // Base-rate benchmarks: the same benign set plus one small list of phishing pages each.
   const negHist = histogram(benign.map((r) => r.score));
   const fp = benign.filter((r) => r.flagged).length;
-  out.push('', '#### Benchmarks at a fixed phishing base rate (mean over the benchmarks of a folder, 95% bootstrap interval)', '');
-  out.push('| Base rate | Benchmarks | Phishing pages each | Average precision | Precision of a warning | Recall |', '|---|---:|---:|---|---|---|');
+  if (split === 'test') out.push('', '#### Benchmarks at a fixed phishing base rate (mean over the benchmarks of a folder, 95% bootstrap interval)', '');
+  if (split === 'test') out.push('| Base rate | Benchmarks | Phishing pages each | Average precision | Precision of a warning | Recall |', '|---|---:|---:|---|---|---|');
   const rates: Record<string, unknown> = {};
   const span = (v: Rate, d = 3): string => `${v[0].toFixed(d)} (${v[1].toFixed(d)}–${v[2].toFixed(d)})`;
   for (const dir of Object.keys(bench.rates).sort()) {
@@ -270,15 +284,46 @@ function report(jsonFile: string | undefined): void {
   };
   out.push('', '#### Most common rule sets (rule ids only)', '- missed phishing pages:', ...tally(scored.filter((r) => r.label === 1 && !r.flagged)), '- false alarms on benign pages:', ...tally(scored.filter((r) => r.label === 0 && r.flagged)));
 
+  if (split === 'train' && misses > 0) {
+    // Tuning aid: benign sites behind the false alarms, per rule (benign host names only).
+    const byRule = new Map<string, Map<string, number>>();
+    scored.forEach((r, i) => {
+      if (r.label !== 0 || !r.flagged) return;
+      const site = registrableDomain(rows.url[i] as string) ?? '(no domain)';
+      for (const rule of new Set(r.rules)) {
+        let m = byRule.get(rule);
+        if (!m) byRule.set(rule, (m = new Map()));
+        m.set(site, (m.get(site) ?? 0) + 1);
+      }
+    });
+    const sets = new Map<string, [number, number]>();
+    for (const r of scored) {
+      const key = r.rules.length > 0 ? [...new Set(r.rules)].sort().join(' ') : '(no finding)';
+      let c = sets.get(key);
+      if (!c) sets.set(key, (c = [0, 0]));
+      c[r.label]++;
+    }
+    out.push('', '#### Train split: rule sets by how often they are phishing (benign / phishing)');
+    for (const [k, [b, ph]] of [...sets].sort((x, y) => y[1][0] + y[1][1] - (x[1][0] + x[1][1])).slice(0, misses)) out.push(`- ${b} / ${ph} (${pct(ph / (b + ph))} phishing): ${k}`);
+    out.push('', '#### Train split: benign sites behind false alarms, by rule');
+    for (const [rule, m] of [...byRule].sort((a, b) => b[1].size - a[1].size)) {
+      out.push(`- ${rule} (${m.size} sites): ${[...m].sort((a, b) => b[1] - a[1]).slice(0, misses).map(([k, c]) => (c > 1 ? `${k} ×${c}` : k)).join(', ')}`);
+    }
+  }
+
   const all = metrics(scored);
   const machine = `${os.cpus()[0]?.model.trim()}, Node ${process.version}`;
   out.push('', `${n} checks in ${seconds.toFixed(1)} s; mean / p95 per check ${all.costUs.mean.toFixed(0)} / ${all.costUs.p95.toFixed(0)} µs. Machine: ${machine}.`);
   console.log(out.join('\n'));
   if (jsonFile) {
-    writeFileSync(jsonFile, `${JSON.stringify({ dataset: 'PhreshPhish', revision, split: 'official test', engine: ENGINE_VERSION, date: new Date().toISOString(), machine, summary, baseRates: rates, languages: slices }, null, 2)}\n`);
+    writeFileSync(jsonFile, `${JSON.stringify({ dataset: 'PhreshPhish', revision, split: `official ${split}`, engine: ENGINE_VERSION, date: new Date().toISOString(), machine, summary, baseRates: rates, languages: slices }, null, 2)}\n`);
   }
 }
 
-const { values, positionals } = parseArgs({ options: { json: { type: 'string' }, pin: { type: 'boolean', default: false } }, allowPositionals: true });
-if (positionals[0] === 'fetch') await fetchData(values.pin);
-else report(values.json);
+const { values, positionals } = parseArgs({
+  options: { json: { type: 'string' }, pin: { type: 'boolean', default: false }, split: { type: 'string', default: 'test' }, misses: { type: 'string' } },
+  allowPositionals: true,
+});
+if (values.split !== 'train' && values.split !== 'test') throw new Error('--split must be train or test');
+if (positionals[0] === 'fetch') await fetchData(values.pin, values.split);
+else report(values.json, values.split, Number(values.misses ?? 0));

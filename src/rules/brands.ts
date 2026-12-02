@@ -30,12 +30,61 @@ export interface Brand {
    * office.example.com). Only flagged in a host when combined with words such as "login" or "verify".
    */
   readonly weakKeywords?: readonly string[];
+  /**
+   * Keywords that are also ordinary words or product types ("messenger", "appstore").
+   * In a host name they count only next to a sign-in word, like `weakKeywords`.
+   */
+  readonly genericKeywords?: readonly string[];
+  /** Keywords that must start a word in a host label: "icloud" in "icloud-login", not in "hicloud" or "huaweicloud". */
+  readonly boundaryKeywords?: readonly string[];
+  /** Ordinary words that contain a keyword ("revolution" for "revolut"); a keyword inside one of them is not a brand mention. */
+  readonly notWithin?: readonly string[];
   /** Real labels that look like typos of this brand but are something else. */
   readonly notTyposquats?: readonly string[];
   readonly category: 'tech' | 'email' | 'social' | 'shopping' | 'payments' | 'bank' | 'crypto' | 'delivery' | 'gaming' | 'media' | 'gov';
   /** ISO region code for regional brands; absent for global ones. */
   readonly region?: string;
 }
+
+/**
+ * Google Search country domains, from Google's own list
+ * (https://www.google.com/supported_domains, read 2026-12-02).
+ */
+const GOOGLE_SEARCH_DOMAINS: readonly string[] = [
+  'google.ad', 'google.ae', 'google.com.af', 'google.com.ag', 'google.al', 'google.am', 'google.co.ao', 'google.com.ar', 'google.as', 'google.at',
+  'google.com.au', 'google.az', 'google.ba', 'google.com.bd', 'google.be', 'google.bf', 'google.bg', 'google.com.bh', 'google.bi', 'google.bj',
+  'google.com.bn', 'google.com.bo', 'google.com.br', 'google.bs', 'google.bt', 'google.co.bw', 'google.by', 'google.com.bz', 'google.ca', 'google.cd',
+  'google.cf', 'google.cg', 'google.ch', 'google.ci', 'google.co.ck', 'google.cl', 'google.cm', 'google.cn', 'google.com.co', 'google.co.cr',
+  'google.com.cu', 'google.cv', 'google.com.cy', 'google.cz', 'google.de', 'google.dj', 'google.dk', 'google.dm', 'google.com.do', 'google.dz',
+  'google.com.ec', 'google.ee', 'google.com.eg', 'google.es', 'google.com.et', 'google.fi', 'google.com.fj', 'google.fm', 'google.fr', 'google.ga',
+  'google.ge', 'google.gg', 'google.com.gh', 'google.com.gi', 'google.gl', 'google.gm', 'google.gr', 'google.com.gt', 'google.gy', 'google.com.hk',
+  'google.hn', 'google.hr', 'google.ht', 'google.hu', 'google.co.id', 'google.ie', 'google.co.il', 'google.im', 'google.co.in', 'google.iq',
+  'google.is', 'google.it', 'google.je', 'google.com.jm', 'google.jo', 'google.co.jp', 'google.co.ke', 'google.com.kh', 'google.ki', 'google.kg',
+  'google.co.kr', 'google.com.kw', 'google.kz', 'google.la', 'google.com.lb', 'google.li', 'google.lk', 'google.co.ls', 'google.lt', 'google.lu',
+  'google.lv', 'google.com.ly', 'google.co.ma', 'google.md', 'google.me', 'google.mg', 'google.mk', 'google.ml', 'google.com.mm', 'google.mn',
+  'google.com.mt', 'google.mu', 'google.mv', 'google.mw', 'google.com.mx', 'google.com.my', 'google.co.mz', 'google.com.na', 'google.com.ng',
+  'google.com.ni', 'google.ne', 'google.nl', 'google.no', 'google.com.np', 'google.nr', 'google.nu', 'google.co.nz', 'google.com.om', 'google.com.pa',
+  'google.com.pe', 'google.com.pg', 'google.com.ph', 'google.com.pk', 'google.pl', 'google.pn', 'google.com.pr', 'google.ps', 'google.pt',
+  'google.com.py', 'google.com.qa', 'google.ro', 'google.ru', 'google.rw', 'google.com.sa', 'google.com.sb', 'google.sc', 'google.se',
+  'google.com.sg', 'google.sh', 'google.si', 'google.sk', 'google.com.sl', 'google.sn', 'google.so', 'google.sm', 'google.sr', 'google.st',
+  'google.com.sv', 'google.td', 'google.tg', 'google.co.th', 'google.com.tj', 'google.tl', 'google.tm', 'google.tn', 'google.to', 'google.com.tr',
+  'google.tt', 'google.com.tw', 'google.co.tz', 'google.com.ua', 'google.co.ug', 'google.co.uk', 'google.com.uy', 'google.co.uz', 'google.com.vc',
+  'google.co.ve', 'google.co.vi', 'google.com.vn', 'google.vu', 'google.ws', 'google.rs', 'google.co.za', 'google.co.zm', 'google.co.zw',
+  'google.cat',
+];
+
+/**
+ * Microsoft 365 and Azure domains named in Microsoft's endpoint lists for the
+ * worldwide, US Government (GCC High, DoD) and China (21Vianet) clouds
+ * (https://learn.microsoft.com/microsoft-365/enterprise/urls-and-ip-address-ranges and the
+ * endpoints.office.com web service, read 2026-12-02). Domains that host customer
+ * content under their own names (windows.net, azureedge.net, powerapps.com) are left out.
+ */
+const MICROSOFT_CLOUD_DOMAINS: readonly string[] = [
+  'onmicrosoft.com', 'azure.net', 'microsoftonline-p.net', 'msftauthimages.net', 'msocdn.com', 'lync.com', 'onenote.com', 'svc.ms',
+  'office365.us', 'microsoft.us', 'microsoftonline.us', 'sharepoint-mil.us', 'office365-net.us', 'azure.us',
+  'azure.cn', 'microsoftonline.cn', 'sharepoint.cn', 'office365.cn', 'outlook.cn', 'onmschina.cn',
+];
 
 export const BRANDS: readonly Brand[] = [
   // ------------------------------------------------------------ global tech and email
@@ -47,6 +96,7 @@ export const BRANDS: readonly Brand[] = [
       'microsoft365.com', 'sharepoint.com', 'onedrive.com', '1drv.ms', 'aka.ms', 'azure.com', 'bing.com', 'msn.com',
       'skype.com', 'xbox.com', 'windows.com', 'windowsupdate.com', 'msauth.net', 'msftauth.net', 'visualstudio.com',
       'microsoftstore.com', 'cloud.microsoft', 'office.net', 'live.net', 'microsoftonline-p.com', 'microsoftazuread-sso.com', 'microsoftpersonalcontent.com', 'sharepointonline.com', 'microsoftstream.com', 'microsoftedgeinsider.com', 'hotmail.co.uk', 'hotmail.fr', 'hotmail.de', 'hotmail.it', 'hotmail.es',
+      ...MICROSOFT_CLOUD_DOMAINS,
     ],
     brandTlds: ['microsoft', 'xbox', 'bing', 'office', 'windows', 'azure', 'skype'],
     officialTenants: ['microsoft.github.io'],
@@ -63,6 +113,7 @@ export const BRANDS: readonly Brand[] = [
       'gstatic.com', 'googleusercontent.com', 'googlevideo.com', 'googlesource.com', 'googlecode.com', 'googledrive.com', 'googlegroups.com', 'googletagservices.com', 'youtubekids.com', 'ytimg.com', 'blogger.com', 'android.com', 'withgoogle.com',
       'googleblog.com', 'google-analytics.com', 'googletagmanager.com', 'googlesyndication.com', 'googleadservices.com',
       'doubleclick.net', 'youtube-nocookie.com', 'chromium.org', 'chrome.com', 'gvt1.com', 'ggpht.com',
+      ...GOOGLE_SEARCH_DOMAINS,
     ],
     brandTlds: ['google', 'youtube', 'gmail', 'android', 'chrome', 'goog'],
     ccTldVariants: true,
@@ -78,6 +129,8 @@ export const BRANDS: readonly Brand[] = [
     ccTldVariants: true,
     officialTenants: ['apple.github.io'],
     keywords: ['icloud', 'appleid', 'applepay', 'itunes', 'appstore'],
+    genericKeywords: ['appstore'],
+    boundaryKeywords: ['icloud'],
     tokens: ['apple', 'iphone', 'macbook'],
     notTyposquats: ['cloud'],
     category: 'tech',
@@ -95,6 +148,7 @@ export const BRANDS: readonly Brand[] = [
     brandTlds: ['amazon', 'aws'],
     ccTldVariants: true,
     keywords: ['amazon', 'primevideo', 'amazonprime', 'awsapps'],
+    notWithin: ['amazonas', 'amazonia'],
     tokens: ['amzn', 'aws'],
     category: 'shopping',
   },
@@ -119,6 +173,7 @@ export const BRANDS: readonly Brand[] = [
     domains: ['facebook.com', 'fb.com', 'fb.me', 'fbcdn.net', 'messenger.com', 'meta.com', 'facebook.net', 'facebookmail.com'],
     officialTenants: ['facebook.github.io'],
     keywords: ['facebook', 'messenger', 'metabusiness', 'facebookmail'],
+    genericKeywords: ['messenger'],
     tokens: ['meta', 'fb'],
     notTyposquats: ['facebank'],
     category: 'social',
@@ -192,6 +247,7 @@ export const BRANDS: readonly Brand[] = [
     name: 'OpenAI / ChatGPT',
     domains: ['openai.com', 'chatgpt.com', 'oaistatic.com'],
     keywords: ['chatgpt', 'openai'],
+    notWithin: ['openair'],
     category: 'tech',
   },
   {
@@ -350,7 +406,7 @@ export const BRANDS: readonly Brand[] = [
   { id: 'santander', name: 'Santander', domains: ['santander.co.uk', 'santander.com', 'santander.com.br', 'santander.es'], ccTldVariants: true, keywords: ['santander'], category: 'bank' },
   { id: 'halifax', name: 'Halifax', domains: ['halifax.co.uk'], keywords: ['halifax'], category: 'bank', region: 'gb' },
   { id: 'monzo', name: 'Monzo', domains: ['monzo.com', 'monzo.me'], keywords: [], tokens: ['monzo'], category: 'bank', region: 'gb' },
-  { id: 'revolut', name: 'Revolut', domains: ['revolut.com', 'revolut.me'], keywords: ['revolut'], category: 'bank' },
+  { id: 'revolut', name: 'Revolut', domains: ['revolut.com', 'revolut.me'], keywords: ['revolut'], notWithin: ['revolution'], category: 'bank' },
 
   // ------------------------------------------------------------ South Asia
   { id: 'phonepe', name: 'PhonePe', domains: ['phonepe.com'], keywords: ['phonepe'], category: 'payments', region: 'in' },
@@ -394,7 +450,7 @@ export const BRANDS: readonly Brand[] = [
     region: 'sea',
   },
   { id: 'gojek', name: 'Gojek', domains: ['gojek.com'], keywords: ['gojek'], category: 'payments', region: 'id' },
-  { id: 'gcash', name: 'GCash', domains: ['gcash.com'], keywords: ['gcash'], category: 'payments', region: 'ph' },
+  { id: 'gcash', name: 'GCash', domains: ['gcash.com'], keywords: ['gcash'], boundaryKeywords: ['gcash'], category: 'payments', region: 'ph' },
 ];
 
 /**

@@ -5,8 +5,8 @@ The shared, on-device detection engine of the **SafetyCatch** suite. It checks t
 It is a pure TypeScript library with one small runtime dependency. The same build runs unchanged in browser content scripts, Manifest V3 service workers, PWAs and Node.js. A small CLI (`safetycatch`) is included.
 
 - **Who it is for:** the SafetyCatch browser extension, phone PWA, desktop clipboard guard and AI-agent CLI, and anyone building protective tools for ordinary people.
-- **Status:** 0.1.2, not yet published to npm. API is stable within 0.x (additive changes only).
-- **Measured accuracy:** on public data, held out and run once after the rules were frozen, warnings are rarely wrong (false-positive rates 0.1-0.5%) but most attacks are not warned about (for example 24% of smishing texts, 8% of phishing links from the link alone, 28% of the credentials labelled in CredData source files, where two loose rules also bring precision down to 41%). Full results, method and limits: [BENCHMARKS.md](BENCHMARKS.md). Speed and size on a low-end-class laptop: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
+- **Status:** 0.1.3, not yet published to npm. API is stable within 0.x (additive changes only).
+- **Measured accuracy:** on public data, held out and run once after the rules were frozen, warnings are rarely wrong (false-positive rates 0.1-0.5%) but most attacks are not warned about (for example 24% of smishing texts, 8% of phishing links from the link alone, 28% of the credentials labelled in CredData source files, where two loose rules also brought precision down to 41%). 0.1.3 fixed false alarms found by that run (on a second run of the same data: PhreshPhish false alarms 0.26% → 0.11% with 7% of phishing links flagged; CredData precision 41% → 72% with 25% found). Full results, method and limits: [BENCHMARKS.md](BENCHMARKS.md). Speed and size on a low-end-class laptop: [docs/PERFORMANCE.md](docs/PERFORMANCE.md).
 
 ## Install
 
@@ -171,7 +171,7 @@ Checks: `url | cmd | page | auth | qr | secrets | download | message`. Input is 
 - **Languages:** page and message phrases outside English are machine-written and flagged "needs native review"; translations of UI strings are machine translations and partial (English fallback).
 - **Secrets:** pattern-based. Generic high-entropy secrets without a known prefix or `key=` assignment are not detected; seed-phrase detection is a heuristic without the BIP-39 word list.
 - **OAuth:** the permissions an app was pre-configured with (`.default`, Microsoft v1 `resource=`) are not visible in the link.
-- **Low recall from a single string.** On public data most phishing links (92% of PhiUSIIL and of PhreshPhish phishing URLs) and most scam texts (76% of smishing) are not warned about, because the engine sees one string without reputation, page content or sender history; see [BENCHMARKS.md](BENCHMARKS.md). Pair it with blocklists and page signals.
+- **Low recall from a single string.** On public data most phishing links (92-93% of PhiUSIIL and of PhreshPhish phishing URLs) and most scam texts (76% of smishing) are not warned about, because the engine sees one string without reputation, page content or sender history; see [BENCHMARKS.md](BENCHMARKS.md). Pair it with blocklists and page signals.
 
 ## Dependencies
 

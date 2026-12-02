@@ -4,6 +4,37 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.3] - 2026-12-03
+
+False-alarm release. The public API is unchanged. Verdicts change only as listed; every change has rule test cases and the golden outputs were updated on purpose. Tuned only on the public dev split, the PhreshPhish train split and the CredData dev half; before / after numbers are in BENCHMARKS.md.
+
+### Changed (links)
+
+- Official domains with a source: all Google search domains from `https://www.google.com/supported_domains` (`google.com.tw`, `google.am`, …) and Microsoft cloud domains from the Microsoft 365 endpoint lists (`onmicrosoft.com`, `azure.net`, `office365.us`, `sharepoint.cn`, …).
+- A brand keyword no longer counts inside an unrelated word (`amazonas`, `revolution`, `openair`), and `icloud` / `gcash` only at the start of a word (`huaweicloud`, `t1cloud` are fine). Generic keywords (`messenger`, `appstore`) need an action word such as "login" beside them.
+- Domains that are a brand's whole name on another ending (`cloud.com`) and infrastructure labels (`yastatic.net`) are no longer look-alikes. Google's own country domains are no longer "brand domain in a subdomain".
+- Brand names in subdomains of fan, download and review sites (`roblox.fandom.com`) are ignored.
+- `url.executable-path`: a path ending in `.com` is no longer a program file (it is nearly always a domain name on a review or coupon site).
+- `url.brand-in-path` stays low in a long article-style address unless the path ends in a script or HTML file.
+
+### Changed (secrets)
+
+- `secret.password-assignment` skips code on the right-hand side (types, variables, calls, member assignments), stand-in words and phrases, and short values where a private key is expected.
+- `secret.connection-string` skips documentation logins such as `user:password@` and `foo:bar@`.
+
+### Added
+
+- Translations of `msg.combo.threat-callback` in es, fr, pt, id, hi, ar and ur (machine translated, like the rest; native review still wanted).
+- Benchmark tooling: `bench:phreshphish -- --split train --misses <n>` and `bench:creddata -- --samples <n>` for tuning on the tuning halves only.
+- `.github/dependabot.yml`: monthly grouped updates with a 7-day cooldown.
+
+### Results
+
+- False alarms: Tranco 0.52% → 0.38%, PhiUSIIL 0.12% → 0.07%, PhreshPhish 0.26% → 0.11%; CredData wrongly flagged lines 6,056 → 1,457 (precision 41.3% → 72.4%).
+- Cost: PhreshPhish phishing links flagged 8.4% → 6.9% (links that 0.1.2 flagged only because their path ended in `.com`), CredData recall 27.9% → 25.0%.
+
+## [0.1.2-benchmarks] - 2026-12-02
+
 ### Added (benchmarks only; no change to the engine or its verdicts)
 
 - **PhreshPhish** benchmark (`bench/phreshphish.ts`): the official test split (168,060 URLs) read by column over HTTP range requests, without the page HTML. Link-only recall 8.4% at a 0.26% false-positive rate; average precision 0.541 on the 24% benchmark and 0.007 at a 0.05% phishing rate.

@@ -232,7 +232,8 @@
       "notes": "Only the sha256, url, label, target, date and lang columns of the test split are read (HTTP range requests); the page HTML is never downloaded. The train split is not fetched: it is the tuning set for later releases.",
       "derived": {
         "rows": "7553a0ffb371ec2ed3395d4d8a85cef8897c16c983338dc42015c501a0d209a6",
-        "benchmarks": "56110a6f3bff0803ead03d951a729170f3b47a63b64d1d3e013db99453070845"
+        "benchmarks": "56110a6f3bff0803ead03d951a729170f3b47a63b64d1d3e013db99453070845",
+        "trainRows": "7ef0abce9a67fe1cb35ac3731f215346d9586d3ed53864a1d7ec2e5e88aa65fc"
       }
     },
     {

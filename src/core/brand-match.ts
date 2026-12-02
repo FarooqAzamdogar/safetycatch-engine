@@ -22,12 +22,17 @@ function isCountryCodeSuffix(suffix: string | null): boolean {
   return /^[a-z]{2}$/.test(tld);
 }
 
+/** True for a domain under one of the brand's own TLDs ("cloud.microsoft"): its first label is not a brand name. */
+const onBrandTld = (brand: Brand, domain: string): boolean => brand.brandTlds?.includes(lastLabel(domain)) ?? false;
+/** Content-delivery names ("oaistatic", "fbcdn"): nobody is lured by a misspelling of them, and "<x>static" is a common pattern. */
+const INFRA_LABEL_RE = /(?:static|cdn|img|usercontent)$/;
+
 /** The label of each official domain ("paypal" for paypal.com), used for look-alike checks. */
 function brandLabels(brand: Brand): string[] {
   const labels = new Set<string>();
   for (const d of brand.domains) {
     const label = d.split('.')[0] ?? '';
-    if (label.length >= 4) labels.add(label);
+    if (label.length >= 4 && !onBrandTld(brand, d) && !INFRA_LABEL_RE.test(label)) labels.add(label);
   }
   for (const k of brand.keywords) if (k.length >= 5) labels.add(k);
   return [...labels];
@@ -41,7 +46,7 @@ export function labelsOf(brand: Brand): readonly string[] {
 }
 
 /** First label of each official domain ("paypal" for paypal.com), for the regional ccTLD check. */
-const DOMAIN_LABELS: ReadonlyMap<string, ReadonlySet<string>> = new Map(BRANDS.map((b) => [b.id, new Set(b.domains.map((d) => d.split('.')[0] ?? ''))]));
+const DOMAIN_LABELS: ReadonlyMap<string, ReadonlySet<string>> = new Map(BRANDS.map((b) => [b.id, new Set(b.domains.filter((d) => !onBrandTld(b, d)).map((d) => d.split('.')[0] ?? ''))]));
 const BY_ID: ReadonlyMap<string, Brand> = new Map(BRANDS.map((b) => [b.id, b]));
 
 function officialUncached(brand: Brand, info: HostInfo, tld: string): boolean {
@@ -109,6 +114,29 @@ export function actionWordIn(label: string): string | undefined {
   return undefined;
 }
 
+const isLetter = (ch: string | undefined): boolean => ch !== undefined && ch >= 'a' && ch <= 'z';
+
+/**
+ * A distinctive brand keyword inside a host label ("paypal-secure", "mypaypal",
+ * "securepaypallogin"). A keyword inside a listed ordinary word ("revolution",
+ * "teleamazonas") or, for `boundaryKeywords`, not at a word start ("hicloud") is
+ * not a mention. Keywords glued inside longer made-up words are kept: on the
+ * PhreshPhish train split those were phishing in all but one case.
+ */
+export function keywordInLabel(brand: Brand, label: string): string | undefined {
+  for (const k of brand.keywords) {
+    for (let idx = label.indexOf(k); idx >= 0; idx = label.indexOf(k, idx + 1)) {
+      if (brand.boundaryKeywords?.includes(k) && isLetter(label[idx - 1])) continue;
+      if (brand.notWithin?.some((w) => {
+        const at = label.indexOf(w, Math.max(0, idx - w.length));
+        return at >= 0 && at <= idx && at + w.length >= idx + k.length;
+      })) continue;
+      return k;
+    }
+  }
+  return undefined;
+}
+
 /** Result of {@link brandInLabel}. */
 export interface LabelBrandHit {
   brand: Brand;
@@ -123,7 +151,9 @@ export function brandInLabel(label: string): LabelBrandHit | undefined {
   const index = new TextIndex(label);
   for (const brand of BRANDS) {
     if (brand.notTyposquats?.includes(label)) continue;
-    for (const k of brand.keywords) if (index.has(k)) return { brand, via: 'keyword', term: k };
+    if (!brand.keywords.some((k) => index.has(k))) continue;
+    const k = keywordInLabel(brand, label);
+    if (k) return { brand, via: brand.genericKeywords?.includes(k) ? 'weak' : 'keyword', term: k };
   }
   for (const brand of BRANDS) {
     for (const t of brand.tokens ?? []) if (tokens.includes(t)) return { brand, via: 'token', term: t };

@@ -97,6 +97,8 @@ export const fr: Catalog = {
   'msg.combo.fee-link.detail': 'Le message associe une histoire de colis, de péage, d’impôts ou de gain à un lien vers un site qui n’est pas celui de la vraie entreprise. C’est ainsi que les campagnes massives de « smishing » volent des numéros de carte.',
   'msg.combo.family-impersonation.title': 'Arnaque « Salut maman, c’est mon nouveau numéro »',
   'msg.combo.family-impersonation.detail': 'Quelqu’un prétend être un membre de votre famille avec un nouveau numéro et demande de l’aide ou de l’argent. Appelez votre proche sur son ancien numéro avant de faire quoi que ce soit.',
+  'msg.combo.threat-callback.title': 'Alerte sur votre compte et numéro à appeler',
+  'msg.combo.threat-callback.detail': 'Le message affirme que votre compte ou votre carte a un problème et vous demande d’appeler un numéro qu’il fournit. Les escrocs répondent à ces appels et demandent vos données de carte ou vos codes.',
   'msg.otp-request.title': 'Vous demande de partager un code à usage unique',
   'msg.otp-request.detail': 'Le message vous demande d’envoyer ou de lire un code de vérification. Ce code est la clé de votre compte ; aucune vraie entreprise ni aucun ami n’en a besoin.',
   'msg.gift-card.title': 'Demande un paiement en cartes cadeaux',

@@ -36,10 +36,15 @@ Sources: github.com/uday-kasturi/clickfixed, github.com/CertainlyP/ClipGuard, gi
 
 See README "Limitations" and the `known` entries in `test/corpus.ts`.
 
-## From the 0.1.2 benchmark (see BENCHMARKS.md)
+## From the benchmarks (see BENCHMARKS.md)
 
-- Done 2026-12-02: PhreshPhish and CredData run by script (`bench/phreshphish.ts`, `bench/creddata.ts`). Follow-ups from their results: make `secret.password-assignment` and `secret.connection-string` stricter in source-code-like text (they cause 98% of the CredData false alarms; tune on the CredData dev half only); consider entropy-based detection of unformatted keys and tokens; review `url.executable-path` and unknown-brand-domain false alarms on PhreshPhish (tune on its train split only).
-- Add verified official infrastructure domains (with a source each) for the Tranco false alarms: `azure.net`, `onmicrosoft.com`, `office365.us`, `images-amazon.com`, `google.org` and Google country domains on `.tw`, `.co`, `.ai`, `.ly`.
+Done in 0.1.3 (2026-12-03): PhreshPhish and CredData run by script; stricter `secret.password-assignment` and `secret.connection-string`; `url.executable-path` and unknown-brand-domain false alarms; official Google and Microsoft domains with sources; translations of the 0.1.2 message rule.
+
+Open:
+
+- New link rules for an e-mail address inside a link (fragment, query, end of path) and a full link inside the path. PhreshPhish train split: fragment 0 benign / 763 phishing, query 0 / 510, path 13 / 55, link in path 0 / 11. Needs a benign source with newsletter, unsubscribe and sign-in links first (`login_hint=` and similar are normal), then a fresh held-out run.
+- Entropy-based detection of unformatted keys and tokens (CredData "Key" 4%, "Token" 16%, "Secret" 18% found).
+- More official domains, one source each: `images-amazon.com` and other Amazon and Adobe infrastructure, `google.org`, `santanderbank.com`, `citibankonline.com`, `capitaloneshopping.com`.
 - Collect a held-out ClickFix slice after 2026-02 (ClickGrab, URLhaus) and a labelled set of legitimate paste-to-install one-liners; six held-out payloads are too few.
 - Perturbation suite for SMS (homoglyphs, invisible characters) and multilingual scam sets for per-language results.
-- Translate the 0.1.2 message rules (`msg.callback-number`, `msg.combo.threat-callback`).
+- The next published accuracy numbers need data no rule has been checked against: the present test sets have now been run twice.

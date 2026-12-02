@@ -97,6 +97,8 @@ export const id: Catalog = {
   'msg.combo.fee-link.detail': 'Pesan ini menggabungkan cerita paket, tol, pajak, atau hadiah dengan tautan ke situs yang bukan milik perusahaan asli. Beginilah kampanye "smishing" massal mencuri data kartu.',
   'msg.combo.family-impersonation.title': 'Penipuan "Halo Ma, ini nomor baruku"',
   'msg.combo.family-impersonation.detail': 'Seseorang mengaku sebagai anggota keluarga dengan nomor baru dan meminta bantuan atau uang. Telepon kerabat Anda di nomor lamanya sebelum melakukan apa pun.',
+  'msg.combo.threat-callback.title': 'Peringatan soal akun ditambah nomor yang harus dihubungi',
+  'msg.combo.threat-callback.detail': 'Pesan ini mengatakan akun atau kartu Anda bermasalah dan meminta Anda menelepon nomor yang diberikannya. Penipu menjawab panggilan itu lalu meminta data kartu atau kode Anda.',
   'msg.otp-request.title': 'Meminta Anda membagikan kode sekali pakai',
   'msg.otp-request.detail': 'Pesan ini meminta Anda mengirim atau membacakan kode verifikasi. Kode itu adalah kunci akun Anda; tidak ada perusahaan atau teman sungguhan yang membutuhkannya.',
   'msg.gift-card.title': 'Meminta pembayaran dengan kartu hadiah',
