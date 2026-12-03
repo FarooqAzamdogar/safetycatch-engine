@@ -176,14 +176,14 @@
     {
       "name": "massive-short",
       "domain": "message",
-      "title": "Amazon MASSIVE 1.1, test part, Dutch, German, Italian and Portuguese (FitzGerald et al., 2022)",
+      "title": "Amazon MASSIVE 1.1, test part, Dutch, German, Italian, Portuguese, Spanish and French (FitzGerald et al., 2022)",
       "role": "dev+test",
       "split": "by SHA-256 of the normalised text, as for uci-sms",
       "licence": "CC BY 4.0",
       "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
       "attribution": "FitzGerald, J. et al. (2022). MASSIVE: A 1M-Example Multilingual Natural Language Understanding Dataset with 51 Typologically-Diverse Languages. Per-language copy in https://huggingface.co/datasets/mteb/amazon_massive_intent (revision 940fd47)",
       "page": "https://huggingface.co/datasets/AmazonScience/massive",
-      "notes": "A weak stand-in for honest messages: short everyday sentences (requests to a voice assistant about alarms, mail, music, payments, transport), written in each language by people. All honest. They are NOT text messages and contain no bank, parcel or one-time-code notices and no links, so they show only whether the patterns fire on ordinary short sentences. Used because no public set of honest SMS in Dutch, German or Italian was found.",
+      "notes": "A weak stand-in for honest messages: short everyday sentences (requests to a voice assistant about alarms, mail, music, payments, transport), written in each language by people. All honest. They are NOT text messages and contain no bank, parcel or one-time-code notices and no links, so they show only whether the patterns fire on ordinary short sentences. Used because no public set of honest SMS in Dutch, German, Italian, Spanish or French was found. Spanish and French were added in 0.1.13.",
       "files": [
         {
           "name": "massive-nl.jsonl.gz",
@@ -208,6 +208,18 @@
           "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/pt.json.gz",
           "sha256": "92bea54fdc61c83208c30adb8de51f916a94d0fc34683e27d6079c911b92f470",
           "bytes": 57631
+        },
+        {
+          "name": "massive-es.jsonl.gz",
+          "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/es.json.gz",
+          "sha256": "249959dae94bc7ec0d26bbdb0d60bc48c005ffecf2d4218e8a5e506181310d71",
+          "bytes": 58090
+        },
+        {
+          "name": "massive-fr.jsonl.gz",
+          "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/fr.json.gz",
+          "sha256": "e3540a7f7cec2936900b5458786afcb76d6698cf3fe0a804cd3ae64224abd277",
+          "bytes": 60443
         }
       ]
     },

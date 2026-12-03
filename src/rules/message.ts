@@ -66,10 +66,22 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('es', '\\bsi no (?:ha sido usted|has sido t[uú]|fuiste t[uú]|fue usted|reconoces?|realizaste|ha realizado|lo ha autorizado)\\b'),
       L('es', '\\b(?:acceso|intento de acceso|inicio de sesi[oó]n|cargo|pre-cargo|actividad|movimiento|compra|transferencia)\\b[^.!?]{0,25}\\b(?:sospechos[oa]|no autorizad[oa]|inusual|retenid[oa])\\b|\\bhemos retenido una transferencia\\b'),
       L('es', '\\b(?:cuenta|tarjeta|banca online|banca digital|acceso)\\b[^.!?]{0,50}\\b(?:suspendid[oa]|bloquead[oa]|desactivad[oa]|restringid[oa]|limitad[oa]|inhabilitad[oa])\\b'),
-      L('es', '\\b(?:reactivar(?:la|lo)?|activar (?:su|tu) (?:cuenta|tarjeta)|evitar (?:el |posibles? )?bloqueos?|verifi(?:que|car|ca) (?:su|tu|sus) (?:identidad|datos|tel[eé]fono|cuenta)|valide (?:sus )?datos|nuevo sistema de seguridad)\\b'),
+      L('es', '\\b(?:reactivar(?:la|lo)?|activar (?:su|tu) (?:cuenta|tarjeta)|evitar (?:el |posibles? )?bloqueos?|verifi(?:que|car|ca) (?:su|tu|sus) (?:identidad|datos|tel[eé]fono|cuenta)|valide (?:sus )?datos|nuev[oa] sistema de seguridad)\\b'),
+      // 0.1.13 (IMC25 Spanish dev): "un dispositivo no autorizado se ha conectado", "a partir del ... no podrá utilizar su
+      // cuenta", "si no lo reconoce verifique inmediatamente". "Si no la reconoces, llama al 900 ..." is how real banks
+      // end every card alert, so "if you do not recognise it" counts only when it asks you to verify or click.
+      L('es', '\\bdispositivo (?:no autorizado|desconocido)\\b|\\b(?:se ha|ha sido) (?:vinculado|conectado|registrado|a[nñ]adido) (?:un|otro) (?:nuevo )?dispositivo\\b|\\bnuevo dispositivo (?:vinculado|conectado|registrado)\\b'),
+      L('es', '\\bno (?:puedes|podr[aáà]s?|podr[aáà]n?) (?:utilizar|usar|operar con|acceder a) (?:su|tu|sus|tus) (?:cuenta|tarjeta|banca|tarjetas|productos)\\b'),
+      // Colombian "clave dinámica ... actívela de inmediato aquí", and "toque el enlace para cancelar" a payment.
+      L('es', '\\bclave din[aá]mica\\b[^!?\\n]{0,60}\\b(?:bloquead\\w*|activ\\w+|vencid\\w*|suspendid\\w*|desactivad\\w*)|\\bact[ií]v(?:ala|ela|e) (?:de inmediato|ahora|aqu[ií])\\b|\\b(?:toca|toque|pulsa|pulse) el enlace para (?:cancelar|anular)\\b|\\bpara anular realice\\b|\\bconfirme o niegue\\b|\\brechaza esta deducci[oó]n\\b'),
+      L('es', '\\bsi no (?:lo |la |le )?(?:reconoce|reconoces|reconoce este \\w+|reconoce esta \\w+)\\b[^.!?\\n]{0,30}\\b(?:verifi\\w+|valid\\w+|confirm\\w+|acced\\w+|ingres\\w+|haga clic|pulse|anule|cancele)\\b'),
       L('fr', '\\b(?:compte|carte|abonnement|espace client|acc[eè]s|services?)\\b[^.!?]{0,50}\\b(?:suspendue?|bloqu[ée]e?|restreinte?|interrompue?|d[ée]sactiv[ée]e?|suspension|expir[ée]e?|expiration)\\b'),
       L('fr', '\\b(?:mise? [aà] jour|mettre [aà] jour|mettez [aà] jour)\\b[^.!?]{0,40}\\b(?:informations?|coordonn[ée]es|espace client|carte vitale|facturation|dossier)\\b'),
       L('fr', '\\bcarte vitale\\b[^.!?]{0,60}\\b(?:disponible|expir\\w+|renouvel\\w+|nouvelle demande)\\b|\\bsi (?:vous n[\'’][eê]tes pas|ce n[\'’]est pas vous)\\b'),
+      // 0.1.13 (IMC25 French dev): "veuillez mettre vos informations à jour", "suspension de vos droits", "restriction
+      // sur votre compte", "votre dernier paiement a été refusé, vos services prendront fin".
+      L('fr', '\\b(?:mettre|mettez|actualiser|actualisez|confirmer|confirmez|v[ée]rifier|v[ée]rifiez|r[ée]gulariser|r[ée]gularisez)\\s+(?:vos|votre)\\s+(?:informations|coordonn[ée]es|donn[ée]es|dossier|situation|compte|identit[ée])\\b'),
+      L('fr', '\\bsuspension de (?:vos|votre) (?:droits|services?|ligne|compte|carte)\\b|\\b(?:une )?restriction sur votre compte\\b|\\bd[ée]bloquer votre (?:compte|carte|acc[eè]s)\\b|\\bservices? prendront fin\\b'),
       // Roman Urdu: "bank account ki BVS tasdeeq", "account band/block ho jaye ga".
       L('ur', '\\b(?:bank )?(?:account|ac|a\\/c|atm|card|sim)\\b[^.!?]{0,40}\\b(?:tasdeeq|tasdiq|band (?:kar|ho)|block (?:kar|ho))'),
       L('ur', '(?:تصدیق)[^.!?۔]{0,30}(?:کروائیں|کرائیں|کریں)'),
@@ -133,9 +145,14 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('fr', '\\b(?:colis|livraison)\\b[^.!?]{0,60}\\b(?:n[\'’]a pas pu|reprogrammer|frais|affranchissement insuffisant)\\b'),
       L('es', '\\b(?:paquete|envío|pedido)\\b[^.!?]{0,60}\\b(?:retenido|no pudo ser entregado|pendiente de pago)\\b'),
       L('es', '\\b(?:tasa|tarifa|gastos) de (?:envío|aduana|entrega)\\b'),
+      // 0.1.13 (IMC25 Spanish dev): plural "tasas de aduanas", "paquete temporalmente bloqueado", "no se pudo entregar".
+      L('es', '\\b(?:tasas|tarifas|aranceles) (?:de )?(?:env[ií]os?|aduanas?|entrega)\\b|\\b(?:paquete|env[ií]o|pedido)\\b[^!?\\n]{0,60}\\b(?:temporalmente bloqueado|bloqueado en|no (?:se )?pudo entregar|no podr[aá] entregarse|falta un n[uú]mero)'),
       L('pt', '\\b(?:encomenda|pacote|entrega|objeto)\\b[^.!?]{0,60}\\b(?:retid[oa]|não (?:pôde ser|foi) entregue|aguardando pagamento|taxad[oa])\\b'),
       L('pt', '\\btaxa (?:de )?(?:entrega|alfândega|importação|envio|reentrega)\\b'),
       L('fr', '\\b(?:colis|livraison|envoi)\\b[^.!?]{0,60}\\b(?:en attente|bloqué|retenu)\\b'),
+      // 0.1.13 (IMC25 French dev): Chronopost-style "problème d'acheminement", "aucun affranchissement", "livraison
+      // interrompue ... régularisez", "échec de livraison ... programmer votre livraison".
+      L('fr', '\\bprobl[eè]me d[\'’]acheminement\\b|\\baucun affranchissement\\b|\\baffranchissement (?:manquant|insuffisant)\\b|\\bne respecte pas le poids\\b|\\b(?:livraison|colis)\\b[^!?\\n]{0,40}\\b(?:interrompue?|en [ée]chec|a rencontr[ée] une erreur|rencontre une erreur)\\b|\\b[ée]chec de (?:la )?livraison\\b|\\bactualiser vos informations de livraison\\b|\\bconfirmer l[\'’]acheminement\\b'),
       L('fr', '\\bfrais (?:de (?:livraison|douane|réexpédition)|douaniers)\\b'),
       L('id', '\\b(?:paket|kiriman)\\b[^.!?]{0,60}\\b(?:ditahan|gagal dikirim|tertunda)\\b'),
       L('id', '\\bbiaya (?:pengiriman|bea cukai)\\b'),
@@ -166,6 +183,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:e-?zpass|fastrak|sunpass|txtag|i-?pass|peach pass|good to go|the ?toll ?roads|pikepass|ntta|dart charge)\\b'),
       // 0.1.8: French fine and unpaid-bill texts (ANTAI, Crit'Air).
       L('fr', '\\b(?:retard de paiement|paiement en retard|dossier d[\'’]infraction|amende (?:impay[ée]e|major[ée]e|non r[ée]gl[ée]e)|vignette (?:r[ée]glementaire|crit[\'’ ]?air))\\b'),
+      // 0.1.13 (IMC25 French dev): fake ANTAI fines, "vous avez une contravention à payer ... veuillez la régler via".
+      L('fr', '\\bcontravention (?:[àa] payer|impay[ée]e|en attente|rattach[ée]e)\\b|\\b(?:infraction|contravention|amende)\\b[^!?\\n]{0,60}\\b(?:en attente de r[èe]glement|r[ée]gler via|la r[ée]gler|r[èe]glement de votre)\\b'),
     ],
     refs: SMISHING_REFS,
   }),
@@ -208,8 +227,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     detail: 'The message says your card\'s reward points are about to expire and asks you to redeem them in cash or through a link. The link leads to a page that asks for your card details and one-time code. Check your points only in your bank\'s own app.',
     tags: ['prize'],
     patterns: [
-      L('en', '\\brewards? points?\\b[^!?\\n]{0,80}\\b(?:in cash|into cash)\\b'),
-      L('en', '\\brewards? points?\\b[^!?\\n]{0,60}\\b(?:expir\\w*|redeem\\w*)\\b[^!?\\n]{0,60}\\b(?:click|link|https?)\\b'),
+      // 0.1.13: also "credit card points worth INR", "rewards coins ... convert coins in cash", "redeem in cashback by clicking".
+      L('en', '\\b(?:rewards?|credit card|card) (?:points?|coins?)\\b[^!?\\n]{0,80}\\b(?:in cash|into cash|in cashback)\\b'),
+      L('en', '\\b(?:rewards?|credit card|card) (?:points?|coins?)\\b[^!?\\n]{0,60}\\b(?:expir\\w*|redeem\\w*)\\b[^!?\\n]{0,60}\\b(?:click\\w*|link|https?)\\b'),
     ],
     advice: ['advice.msg.dont-click'],
     refs: SMISHING_REFS,
@@ -226,9 +246,13 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:you are|you\'re) (?:eligible|entitled) (?:for|to) (?:a |an )?(?:tax )?(?:refund|rebate)\\b'),
       L('en', '\\b(?:pending|outstanding|approved) (?:tax )?refund\\b'),
       L('es', '\\b(?:devolución|reembolso) de impuestos\\b'),
+      // 0.1.13: "pulse aquí para recibir la devolución de 17844 €" (fake Agencia Tributaria).
+      L('es', '\\b(?:recibir|reclamar|cobrar) (?:la|su|tu) (?:devoluci[oó]n|reembolso)\\b'),
       L('pt', '\\brestituição (?:do|de) imposto\\b'),
       L('fr', '\\bremboursement (?:d\'impôts?|fiscal)\\b'),
       L('fr', '\\bremboursement\\b[^.!?]{0,40}\\b(?:en attente|ameli|sant[ée]|disponible)\\b'),
+      // 0.1.13 (IMC25 French dev): "vous avez droit à un remboursement", "remplir le formulaire de remboursement".
+      L('fr', '\\b(?:vous avez droit [àa] (?:un |au )?|b[ée]n[ée]ficier d[\'’]un |b[ée]n[ée]ficier du )remboursement\\b|\\bformulaire de remboursement\\b|\\bremboursement d[\'’]imp[oô]ts?\\b'),
       L('en', '\\b(?:unclaimed|overdue) (?:tax[- ])?refund\\b|\\b(?:we have|has) issued a payment of\\b'),
       L('hi', '(?:आयकर|इनकम टैक्स) (?:रिफंड|वापसी)'),
       // 0.1.9: Dutch "u ontvangt nog een teruggave", Italian INPS payment texts, German.
@@ -568,6 +592,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     patterns: [
       L('en', '\\b(?:confirm|verify|update|enter|provide|send|reply with|re-?enter|validate)\\b[^.!?]{0,20}\\byour (?:password|passcode|pin|card (?:number|details)|bank (?:details|account details)|login(?: details)?|cvv|cvc|security (?:code|question)|credentials|account (?:details|information)|online banking details|seed phrase|recovery phrase)\\b'),
       L('es', '\\b(?:confirme|verifique|actualice|ingrese)\\b[^.!?]{0,20}\\bsu (?:contraseña|clave|pin|tarjeta|datos bancarios)\\b'),
+      // 0.1.13: "Aviso de expiración de credenciales Office365 ... desbloquear su contraseña".
+      L('es', '\\bexpiraci[oó]n de (?:sus |las |tus )?credenciales\\b|\\bdesbloquear (?:su|tu) contrase[nñ]a\\b'),
       L('pt', '\\b(?:confirme|verifique|atualize|informe)\\b[^.!?]{0,20}\\b(?:sua|seus) (?:senha|dados bancários|cartão|token)\\b'),
       L('fr', '\\b(?:confirmez|vérifiez|mettez à jour)\\b[^.!?]{0,20}\\bvotre (?:mot de passe|code|carte|identifiant)\\b'),
       L('id', '\\b(?:konfirmasi|verifikasi|masukkan|perbarui)\\b[^.!?]{0,20}\\b(?:kata sandi|pin|data kartu|rekening)\\b'),

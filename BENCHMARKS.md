@@ -4,6 +4,23 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.13 (2026-12-03): French and Spanish
+
+French and Spanish were the next-largest IMC25 groups and had no honest data at all. 0.1.13 adds the Spanish and French parts of MASSIVE and 32 hand-written honest service messages (written before the rules), then adds patterns for the largest missed families seen in the dev half. Test half run once (`bench/results/test-0.1.13.json`).
+
+| | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| IMC25 French, warned, 0.1.12 → 0.1.13 | 20.1% → 33.0% of 437 | 22.5% → 35.9% (31.6–40.5) of 448 |
+| IMC25 Spanish | 25.1% → 30.1% of 1,624 | 23.3% → 27.6% (25.5–29.8) of 1,650 |
+| IMC25 English (reward-point variants) | 33.3% → 34.3% | 33.1% → 34.0% |
+| IMC25 all languages | 30.5% → 32.3% | 29.9% → 31.6% of 12,307 |
+| MASSIVE everyday sentences, six languages, warned | 0 of 8,851 | 0 of 8,744 |
+| Hand-written honest French and Spanish service messages | 3 of 32 before and after | dev only |
+
+- Most Spanish misses that remain are bank-security texts whose link IMC25 removed ("... verifique inmediatamente:" and nothing after). The new Spanish patterns are low on their own and need the link to warn, so on IMC25 they count only where the link survived; on real messages they would apply more often. That is a guess, not a measurement.
+- "Si no la reconoces, llama al 900 ..." is the last line of almost every genuine Spanish card alert, so 0.1.13 does not treat "if you do not recognise it" as a threat unless the message asks you to verify or click. The older patterns "si no has sido tú" and French "si ce n'est pas vous" still do, and with a phone number they still warn on genuine alerts (2 of the 32 hand-written messages).
+- Not measured: false alarms on real French and Spanish SMS. No public set with honest French or Spanish SMS was found.
+
 ## 0.1.12 (2026-12-03): Indian bank, electricity and reward-point scams
 
 The largest groups of English IMC25 dev texts that nothing warned on were Indian: "your SBI/YONO account is blocked, update PAN/KYC" (about 470), "electricity will be disconnected tonight, call the officer" (about 170) and "reward points worth Rs …, redeem in cash" (about 140). Many of them are missed only because IMC25 hides the phone number or link that the existing combos need, so the new rules look at the words alone. Tuned on the dev half; the test half was run once (`bench/results/test-0.1.12.json`).

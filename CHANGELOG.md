@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.13] - 2026-12-03
+
+More French and Spanish scam texts recognised, and the first false-alarm checks for those two languages. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Added (messages)
+
+- French: Chronopost-style parcel texts ("problème d'acheminement", "aucun affranchissement", "livraison interrompue", "échec de livraison"), fake ANTAI fines ("vous avez une contravention à payer ... veuillez la régler via"), refund lures ("vous avez droit à un remboursement", "formulaire de remboursement"), and the account signals "mettre vos informations à jour", "suspension de vos droits", "restriction sur votre compte", "vos services prendront fin".
+- Spanish: "un dispositivo no autorizado se ha conectado", "a partir del ... no podrá utilizar su cuenta", "nueva sistema de seguridad", Colombian "clave dinámica ... actívela de inmediato aquí", "toque el enlace para cancelar", Correos "tasas de aduanas" and "paquete temporalmente bloqueado", "recibir la devolución", "expiración de credenciales".
+- "Si no lo reconoce" counts only when the message then asks you to verify, confirm or click. "Si no la reconoces, llama al 900 ..." ends nearly every honest card alert in Spain and is left alone.
+- English: `msg.reward-points-cash` also covers "credit card points worth INR", "rewards coins ... convert in cash" and "redeem in cashback by clicking".
+- The new account signals are low on their own; they become a warning with a link or a number to call, through the existing combos.
+
+### Added (benchmark)
+
+- MASSIVE Spanish and French (the same CC BY 4.0 source as the other four languages).
+- 32 honest French and Spanish service messages written by hand before the rules (`bench/honest-service-sms.json`): parcel notices, card alerts that say "if this was not you, call ...", a rejected direct debit, a refund paid by the tax office, a planned power cut.
+
+### Measured
+
+Rules were changed on the dev halves only; the test halves were run once after the freeze (`bench/results/test-0.1.13.json`).
+
+| IMC25 scam texts warned | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| French, 0.1.12 → 0.1.13 | 20.1% → 33.0% of 437 | 22.5% → 35.9% (31.6–40.5) of 448 |
+| Spanish | 25.1% → 30.1% of 1,624 | 23.3% → 27.6% (25.5–29.8) of 1,650 |
+| English | 33.3% → 34.3% of 7,701 | 33.1% → 34.0% (33.0–35.1) of 7,739 |
+| All languages | 30.5% → 32.3% of 12,261 | 29.9% → 31.6% (30.7–32.4) of 12,307 (29.7% without the rows only the link rule flags) |
+
+| Honest messages warned | Dev half | Test half |
+|---|---:|---:|
+| MASSIVE everyday sentences, six languages | 0 of 8,851 | 0 of 8,744 |
+| Every other honest public set | no change | no change |
+| Hand-written French and Spanish service messages (32) | 3 with 0.1.12 rules, 3 with 0.1.13 | dev only |
+
+The three hand-written honest messages that are warned were warned before 0.1.13 too: two genuine card alerts that end with "if this was not you, call ..." (the scam says the same), and a La Poste "votre colis n'a pas pu être livré" notice, which `msg.delivery-fee` treats as it treats the English "could not be delivered".
+
 ## [0.1.12] - 2026-12-03
 
 Three scam families common in India, and three false alarms on honest Indian messages removed. The public API is unchanged; verdict changes are recorded in the golden outputs.

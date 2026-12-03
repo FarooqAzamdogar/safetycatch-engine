@@ -93,8 +93,8 @@ add('IMC25 reported smishing, 30+ languages (scam reports only, links masked)', 
 add('Rahmi & Wibisono Indonesian SMS (fraud vs normal)', 'message', take('rahmi-id-sms', (s) => s.slice !== 'promo'));
 add('Rahmi & Wibisono Indonesian SMS (promotions only, not fraud)', 'message', take('rahmi-id-sms', (s) => s.slice === 'promo'));
 add('MOZ-Smishing, Portuguese SMS from Mozambique (smishing vs legitimate)', 'message', take('moz-smishing'));
-add('MASSIVE short everyday sentences, Dutch, German, Italian, Portuguese (honest; not SMS)', 'message', take('massive-short'));
-if (split === 'dev') add('Honest service messages written by hand, Dutch, German, Italian, Portuguese (honest)', 'message', honestServiceSms());
+add('MASSIVE short everyday sentences, Dutch, German, Italian, Portuguese, Spanish, French (honest; not SMS)', 'message', take('massive-short'));
+if (split === 'dev') add('Honest service messages written by hand, Dutch, German, Italian, Portuguese, Indian English, Spanish, French (honest)', 'message', honestServiceSms());
 const benignCommands = [...take('nl2bash'), ...take('tldr')];
 add('ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr', 'command', [...take('clickgrab'), ...benignCommands]);
 add('Atomic Red Team commands vs NL2Bash + tldr', 'command', [...take('atomic-red-team'), ...benignCommands]);

@@ -404,6 +404,13 @@ export const RULE_CASES: Record<string, RuleCase> = {
       'BRADESCO: Evite o bloqueio de sua conta, realize seu cadastro',
       'voce tem um procedimento de atualizacao cadastral pendente',
       'عزيزي العميل لقد تم إيقاف حسابك البنكي لعدم التحديث',
+      // 0.1.13
+      'Un dispositivo no autorizado se ha conectado a su cuenta online',
+      'A partir del 12/03 no podrá utilizar su cuenta',
+      'Si no lo reconoce verifique inmediatamente',
+      'Bancolombia te informa que la Clave Dinamica fue bloqueada. Activala de inmediato aqui',
+      'Assurance Maladie : veuillez mettre vos informations à jour pour éviter une suspension de vos droits',
+      'Votre dernier paiement a été refusé. Vos services prendront fin automatiquement',
     ],
     neg: [
       'Your account settings were saved',
@@ -417,6 +424,8 @@ export const RULE_CASES: Record<string, RuleCase> = {
       'Paguei a conta de luz com o cartao',
       'A minha conta nova ja esta ativa',
       'حسابك الجديد جاهز',
+      'BBVA: Compra de 45,90 EUR en MERCADONA con tu tarjeta. Si no la reconoces, llama al 900 102 801.',
+      'Votre colis est arrivé dans votre point relais',
     ],
   },
   'msg.callback-number': { pos: ['please call customer care on +1 555 555 0100', 'to activate call 555-555-0100 now'], neg: ['call me when you are free', 'your code is 55555501'] },
@@ -444,10 +453,10 @@ export const RULE_CASES: Record<string, RuleCase> = {
     neg: ['Your account statement is ready. View it at https://link.example/a', 'Your account has been suspended. Sign in at https://www.paypal.com/', 'Su cuenta de ahorro tiene un nuevo extracto: https://link.example/a'],
   },
   'msg.delivery-fee': {
-    pos: ['Your parcel is on hold, pay the redelivery fee', 'Evri: Your order is at your local depot since nobody answered', 'CORREOS: Su paquete esta listo para la entrega, confirme el pago de aduanas', 'DHL: Ihr Paket unterliegt einer Zollgebühr (2.99€) die Sie bezahlen müssen', 'PostNL: voor uw pakket zijn de verzendkosten nog niet betaald', 'Si prega di riprogrammare la consegna', 'DHL: seu pacote está preso em nosso centro de distribuição'],
-    neg: ['Your parcel was delivered', 'Tu pedido fue entregado ayer', 'Uw pakket is bezorgd bij de buren', 'Ihr Paket wurde zugestellt', 'Ihr Paket konnte nicht zugestellt werden und liegt ab morgen in der Filiale bereit', 'Il tuo pacco è stato consegnato', 'Sua encomenda foi entregue'],
+    pos: ['Your parcel is on hold, pay the redelivery fee', 'Evri: Your order is at your local depot since nobody answered', 'CORREOS: Su paquete esta listo para la entrega, confirme el pago de aduanas', 'DHL: Ihr Paket unterliegt einer Zollgebühr (2.99€) die Sie bezahlen müssen', 'PostNL: voor uw pakket zijn de verzendkosten nog niet betaald', 'Si prega di riprogrammare la consegna', 'DHL: seu pacote está preso em nosso centro de distribuição', 'Chronopost : votre colis rencontre un problème d\'acheminement', 'Nous avons essayé de livrer votre colis mais il n’y a aucun affranchissement', 'CORREOS: Su paquete no se pudo entregar porque no se han pagado las tasas de aduana'],
+    neg: ['Your parcel was delivered', 'Tu pedido fue entregado ayer', 'Uw pakket is bezorgd bij de buren', 'Ihr Paket wurde zugestellt', 'Ihr Paket konnte nicht zugestellt werden und liegt ab morgen in der Filiale bereit', 'Il tuo pacco è stato consegnato', 'Sua encomenda foi entregue', 'Correos: Tu envío será entregado hoy entre las 10:00 y las 14:00', 'Chronopost : votre colis sera livré demain entre 9h et 13h'],
   },
-  'msg.toll': { pos: ['You have an unpaid toll balance of $4.15', 'INFO ANTAI : vous avez un retard de paiement de 35 euros'], neg: ['Call our toll-free number', 'Le paiement de votre commande est confirmé', 'FASTag balance for vehicle MH12AB1234 is low (Rs 85). Recharge to avoid double toll charges.'] },
+  'msg.toll': { pos: ['You have an unpaid toll balance of $4.15', 'INFO ANTAI : vous avez un retard de paiement de 35 euros', 'INFO ANTAI : Vous avez une contravention à payer. Afin d\'éviter toute pénalité veuillez la régler via le lien'], neg: ['Call our toll-free number', 'Le paiement de votre commande est confirmé', 'FASTag balance for vehicle MH12AB1234 is low (Rs 85). Recharge to avoid double toll charges.'] },
   'msg.kyc-block': {
     pos: ['DEAR SBI YONO USER Your A/C has been BLOCKED today. Please update PAN CARD for EKYC through NETBANKING. click here.', 'Dear customer your account will be suspended, please update your KYC immediately'],
     neg: ['Dear Customer, KYC updation of your A/c XX1234 is due. Please submit your KYC documents at your home branch.', 'Your account XX9012 has been temporarily frozen as your KYC is not updated. Visit your nearest branch.', 'Your Debit Card XX9876 is blocked due to 3 wrong PIN attempts.'],
@@ -457,12 +466,12 @@ export const RULE_CASES: Record<string, RuleCase> = {
     neg: ['Power supply will be cut tomorrow from 9 AM to 1 PM in Sector 21 due to line maintenance.', 'Disconnection notice: electricity bill of Rs 3,210 is overdue. Supply will be disconnected after 7 days if not paid.', 'Pay your bill at the electricity office'],
   },
   'msg.reward-points-cash': {
-    pos: ['Dear Customer Your HDFC Credit Card Reward Point Worth Rs.4987 will expire today Kindly Redeem your point in Cash Click here', 'Your reward points expire today, redeem now: https://points-redeem.example'],
+    pos: ['Dear Customer Your HDFC Credit Card Reward Point Worth Rs.4987 will expire today Kindly Redeem your point in Cash Click here', 'Your reward points expire today, redeem now: https://points-redeem.example', 'Dear Customer HDFC CREDIT Card Rewards coins 5899 will expired today Please convert coins in cash here', 'Your Axis Credit Card Points Worth Rs.9288 Will Expire. Kindly Redeem Points In Cashback By Clicking the link'],
     neg: ['Your SBI Card reward points worth Rs 1,205 expire on 31/12/2026. Redeem them in the SBI Card app.', 'You have 4,820 Reward Points on your HDFC Bank Credit Card. 1,200 points expire on 31-Dec-26.'],
   },
   'msg.tax-refund': {
-    pos: ['You are eligible for a tax refund', 'U ontvangt nog een teruggave van 678,69 euro', 'INPS: Pagamento di 956 EURO fallito per mancanza di aggiornamento dati bancari'],
-    neg: ['File your taxes before April', 'INPS: il pagamento della pensione di dicembre sarà disponibile dal 1 dicembre', 'Ik moet mijn belastingaangifte nog doen', 'Domani vado all\'ufficio postale'],
+    pos: ['You are eligible for a tax refund', 'U ontvangt nog een teruggave van 678,69 euro', 'INPS: Pagamento di 956 EURO fallito per mancanza di aggiornamento dati bancari', 'Pulse aquí para recibir la devolución de 17844 EUR', 'Vous avez droit à un remboursement de 563 euros'],
+    neg: ['File your taxes before April', 'INPS: il pagamento della pensione di dicembre sarà disponibile dal 1 dicembre', 'Ik moet mijn belastingaangifte nog doen', 'Domani vado all\'ufficio postale', 'Agencia Tributaria: la devolución de tu declaración de la renta ha sido abonada en tu cuenta.'],
   },
   'msg.otp-request': { pos: ['Please send me the code you received', 'I sent you a code by mistake, can you forward the code to me'], neg:['Your code is 1234. Do not share this code with anyone.', 'Never share your OTP'] },
   'msg.gift-card': { pos: ['Buy two Google Play gift cards and send me the codes'], neg: ['Thanks for the gift card!'] },
@@ -518,7 +527,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
   },
   'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday', 'Your Aadhaar was used for authentication on 03-12-2026 at 10:15.'] },
   'msg.remote-access': { pos: ['Please install AnyDesk so I can help you'], neg: ['Please install the update'] },
-  'msg.credential-request': { pos: ['Reply with your password to confirm'], neg: ['Never share your password'] },
+  'msg.credential-request': { pos: ['Reply with your password to confirm', 'Aviso de expiración de credenciales Office365. Pinche en el enlace para desbloquear su contraseña'], neg: ['Never share your password'] },
   'msg.move-to-chat': { pos: ['Contact us on WhatsApp for details', 'Join our free Telegram group for daily picks'], neg: ['We use WhatsApp at home'] },
   'msg.withdrawal-fee': {
     pos: [
