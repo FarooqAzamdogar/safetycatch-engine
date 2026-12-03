@@ -4,6 +4,36 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.9 (2026-12-03): Dutch, German, Italian; the link judged with the words
+
+0.1.8 showed that Dutch, German, Italian, Portuguese and Arabic had almost no message rules. 0.1.9 adds them, written from the dev half of IMC25 only, and adds `msg.brand-link-mismatch` (the message speaks as a known company, the link goes elsewhere). The test half was run once after the rules were frozen (`bench/results/test-0.1.9.json`).
+
+| Data (scam messages) | 0.1.8, dev half | 0.1.9, dev half | 0.1.8, test half | 0.1.9, test half (95% interval) |
+|---|---:|---:|---:|---:|
+| IMC25, Dutch | 0 of 782 | 45.7% | 2 of 800 | 44.3% of 800 (40.8–47.7) |
+| IMC25, Italian | 0 of 272 | 32.4% | 1 of 265 | 30.6% of 265 (25.3–36.4) |
+| IMC25, Portuguese | 3 of 127 | 40.2% | 3 of 121 | 23.1% of 121 (16.5–31.4) |
+| IMC25, German | 2 of 311 | 26.0% | 2 of 284 | 20.4% of 284 (16.1–25.5) |
+| IMC25, Arabic | 3 of 29 | 5 of 29 | 0 of 26 | 0 of 26 |
+| IMC25, Indonesian | 4.9% | 9.3% | 8.1% | 12.8% of 172 |
+| IMC25, English | 25.4% | 26.8% | 25.4% | 26.7% of 7,739 (25.8–27.7) |
+| IMC25, Spanish | 22.4% | 24.9% | 20.5% | 23.2% of 1,650 (21.2–25.3) |
+| IMC25, French | 18.8% | 19.9% | 18.5% | 22.3% of 448 (18.7–26.4) |
+| IMC25, Hindi; Urdu | 11.7%; 11 of 34 | same | 10.7%; 13 of 37 | same |
+| IMC25, all languages | 20.0% | 26.1% | 19.8% | 25.5% of 12,307 (24.7–26.2) |
+| IMC25, all languages, without the rows only the new link rule flags | 20.0% | 24.7% | 19.8% | 24.0% (2,952 of 12,307) |
+| Rahmi & Wibisono, fraud | 30.3% | 42.1% | 30.1% | 44.8% of 183 (37.8–52.0) |
+
+False alarms on honest messages (test half) are unchanged from 0.1.8: UCI SMS 0.13% (3 of 2,249), Mishra & Soni 0.13% (3 of 2,399), Indonesian normal SMS 0.35% (1 of 283), Indonesian promotions 1 of 129. No URL or command result changed.
+
+How to read it:
+
+- **Dutch went from nothing to 44%**, Italian to 31%, German to 20%. These held from the dev half to the test half. Dutch scam texts are few templates sent many times (bank card "expires", bailiff, "Hi Mum"), which is why a small set of patterns goes far.
+- **Portuguese and Arabic did not hold.** Portuguese fell from 40% (dev) to 23% (test); Arabic is 0 of 26 on the test half again. Both have few rows; the patterns were fitted to them.
+- **No false-alarm number exists for the new languages.** The honest message sets are English and Indonesian. Until an honest Dutch, German, Italian or Portuguese SMS set is added, the precision of these patterns is known only from hand-written ordinary sentences in the unit tests.
+- **`msg.brand-link-mismatch` cannot be checked on IMC25.** The dataset hides every link; the loader puts back a neutral link that is never a company's own site. So the rule fires on every row that speaks as a known company and has a link, also on the genuine messages in the set (a real password-reset or parcel text whose real link was the company's own). 181 test rows are flagged by this rule alone; without them the rate is 24.0%, not 25.5%. On honest messages with links the rule is not measured at all.
+- **About three of four real scam texts still pass the message rules.** Largest remaining groups on the dev half: plain notices with a link from companies not in the brand list (PostNL, Rabobank, ING, Poste Italiane, Sparkasse), rows where the dataset's masking removed the link or the key words, and languages without rules (2.2% for "other languages").
+
 ## 0.1.8 (2026-12-03): real reported scam messages in many languages
 
 Until 0.1.8 the message rules had only been measured on two English SMS sets. Two more public sets were added: **IMC25 smishing** (33,869 SMS that people reported as scams, more than 30 languages, no honest class) and **Rahmi & Wibisono** (1,143 Indonesian SMS with honest, fraud and promotion labels). Each is split in two by hash. The 0.1.7 rules were measured on the dev half, new patterns were written from the dev half only, and the test half was run once afterwards (`bench/results/test-0.1.8.json`).

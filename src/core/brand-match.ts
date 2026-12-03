@@ -239,16 +239,23 @@ const CLAIM_TERMS: ReadonlyMap<string, readonly string[] | null> = new Map(
 );
 
 const CLAIM_CACHE = new Map<string, RegExp>();
-function claimRegex(b: Brand): RegExp {
-  let re = CLAIM_CACHE.get(b.id);
+/**
+ * The claim pattern of a brand. `strict` asks more of a name at the very start of the text: it must be
+ * followed by a separator the way a sender label is ("DHL: ...", "[PayPal] ...", "HSBC Alert - ..."),
+ * so that "Grab your gift" or "Apple pie recipe" is not read as a company speaking.
+ */
+function claimRegex(b: Brand, strict = false): RegExp {
+  const key = strict ? `${b.id}:strict` : b.id;
+  let re = CLAIM_CACHE.get(key);
   if (!re) {
     const terms = claimTerms(b).map((x) => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'));
     const alt = terms.join('|');
+    const lead = strict ? `^[^a-z0-9]{0,3}(?:${alt})(?: [a-z]{2,12}){0,2} ?[:\\]|>\\u2013-]` : `^[^a-z0-9]{0,3}(?:${alt})\\b`;
     re = new RegExp(
-      `^[^a-z0-9]{0,3}(?:${alt})\\b|\\byour (?:${alt}) (?:account|order|package|parcel|card|subscription|id|payment|wallet|membership|delivery|shipment|mailbox|password)\\b|\\b(?:${alt}) (?:team|support|security|customer (?:service|care)|account services?|billing|notification|alert|verification)\\b|\\bdear (?:${alt}) (?:customer|user|member|client)\\b|\\b(?:sign|log) ?in to (?:your )?(?:${alt})\\b`,
+      `${lead}|\\byour (?:${alt}) (?:account|order|package|parcel|card|subscription|id|payment|wallet|membership|delivery|shipment|mailbox|password)\\b|\\b(?:${alt}) (?:team|support|security|customer (?:service|care)|account services?|billing|notification|alert|verification)\\b|\\bdear (?:${alt}) (?:customer|user|member|client)\\b|\\b(?:sign|log) ?in to (?:your )?(?:${alt})\\b`,
       'i',
     );
-    CLAIM_CACHE.set(b.id, re);
+    CLAIM_CACHE.set(key, re);
   }
   return re;
 }
@@ -256,13 +263,14 @@ function claimRegex(b: Brand): RegExp {
 /**
  * Brands a text presents itself as: "PayPal: your account...", "your Amazon order",
  * "Microsoft security team", "sign in to your Netflix account". A bare mention is not enough.
+ * With `strict`, a name that only opens the text must look like a sender label (see {@link claimRegex}).
  */
-export function brandsClaimedInText(text: string): Brand[] {
+export function brandsClaimedInText(text: string, strict = false): Brand[] {
   const t = text.toLowerCase().slice(0, 5000);
   return BRANDS.filter((b) => {
     const terms = CLAIM_TERMS.get(b.id);
     if (terms && !terms.some((x) => t.includes(x))) return false;
-    return claimRegex(b).test(t);
+    return claimRegex(b, strict).test(t);
   });
 }
 

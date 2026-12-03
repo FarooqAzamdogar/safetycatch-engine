@@ -12,6 +12,8 @@ export interface Scored {
   us: number;
   slice: string | undefined;
   rules: string[];
+  /** Flagged, and `msg.brand-link-mismatch` is the only finding of level medium or above. */
+  brandLinkOnly?: boolean;
 }
 
 /** Wilson score interval (95%) for x successes out of n. */

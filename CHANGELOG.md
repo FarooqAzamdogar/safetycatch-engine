@@ -4,6 +4,53 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.9] - 2026-12-03
+
+Message rules for Dutch, German and Italian (new), more for Portuguese, Arabic and Indonesian, and a rule that judges the link together with the company a message says it is from. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Added (messages)
+
+- **Dutch, German and Italian** patterns, written from the dev half of IMC25, in `msg.account-threat`, `msg.delivery-fee`, `msg.tax-refund`, `msg.authority-threat`, `msg.new-number`, `msg.family-greeting`, `msg.prize`, `msg.urgency`, `msg.money-request`, `msg.job-scam` and `msg.callback-number`. The families they cover:
+  - Dutch: "uw betaalpas vervalt, vraag gratis een nieuwe aan", "voorkom blokkade", "in de quarantainezone geplaatst", fake bailiff and tax-debt texts ("openstaande schuld ... conservatoir beslag ... betaal via iDeal"), "u ontvangt nog een teruggave", "Hallo mama, mijn telefoon is kapot".
+  - German: "Ihr pushTAN-Verfahren läuft ab", "Konto eingeschränkt", "Zahlung abgelehnt", customs-fee parcel texts ("Zollgebühr"), "Hallo Mama, mein Handy ist kaputt".
+  - Italian: "risulta un'anomalia sul suo conto", "per evitare il blocco", "se non sei tu", INPS payment texts, "riprogrammare la consegna".
+- **Portuguese** (Brazil and Portugal, with and without accents): "evite o bloqueio", "atualizacao cadastral pendente", "compra aprovada ... caso nao reconheca", parcels held at the distribution centre. **Arabic**: account stopped "for not updating", extra-salary job texts. **Indonesian**: text-speak prize notices ("m-dptkan hadiah", "u/info klik").
+- `msg.brand-link-mismatch` (medium): the message speaks as a known company ("DHL: ...", "your Netflix account", "HSBC Alert - ...") and its link goes to a site that is not one of that company's. This is the first message rule that needs no scam wording at all, for texts such as "DHL: your parcel arrives today: <link>". It does not fire when the link goes to any known company's own site, when the link is a shortener (the destination is unknown), or when the message has no link. A company name that only opens the text must look like a sender label ("DHL:", "[PayPal]"), so "Grab your gift" and "Apple pie recipe" are not read as a company speaking.
+
+### Changed
+
+- `brandsClaimedInText` (internal) takes a `strict` flag for the sender-label form described above. The sender checks (`msg.sender-mismatch`, `msg.sender-freemail`) are unchanged.
+- `bench/public.ts` prints, for IMC25, how many flagged rows have `msg.brand-link-mismatch` as their only finding of level medium or above. IMC25 hides every link, so on that data the rule cannot be checked (see BENCHMARKS.md).
+
+### Measured
+
+Share of real reported scam messages that get a warning (level medium or above). Rules were written from the dev half only; the test half was run once after the rules were frozen (`bench/results/test-0.1.9.json`).
+
+| Data (scam messages) | 0.1.8, dev half | 0.1.9, dev half | 0.1.8, test half | 0.1.9, test half (95% interval) |
+|---|---:|---:|---:|---:|
+| IMC25, Dutch | 0 of 782 | 45.7% | 2 of 800 | 44.3% of 800 (40.8–47.7) |
+| IMC25, Italian | 0 of 272 | 32.4% | 1 of 265 | 30.6% of 265 (25.3–36.4) |
+| IMC25, Portuguese | 3 of 127 | 40.2% | 3 of 121 | 23.1% of 121 (16.5–31.4) |
+| IMC25, German | 2 of 311 | 26.0% | 2 of 284 | 20.4% of 284 (16.1–25.5) |
+| IMC25, Arabic | 3 of 29 | 5 of 29 | 0 of 26 | 0 of 26 |
+| IMC25, Indonesian | 4.9% | 9.3% | 8.1% | 12.8% of 172 |
+| IMC25, English | 25.4% | 26.8% | 25.4% | 26.7% of 7,739 (25.8–27.7) |
+| IMC25, Spanish | 22.4% | 24.9% | 20.5% | 23.2% of 1,650 (21.2–25.3) |
+| IMC25, French | 18.8% | 19.9% | 18.5% | 22.3% of 448 (18.7–26.4) |
+| IMC25, Hindi; Urdu | 11.7%; 11 of 34 | same | 10.7%; 13 of 37 | same |
+| IMC25, all languages | 20.0% | 26.1% | 19.8% | 25.5% of 12,307 (24.7–26.2) |
+| IMC25, all languages, without the rows only the new link rule flags | 20.0% | 24.7% | 19.8% | 24.0% (2,952 of 12,307) |
+| Rahmi & Wibisono, fraud | 30.3% | 42.1% | 30.1% | 44.8% of 183 (37.8–52.0) |
+
+False alarms on honest messages, test half, are the same rows as in 0.1.8: UCI SMS 3 of 2,249, Mishra & Soni 3 of 2,399, Indonesian normal SMS 1 of 283, Indonesian promotions 1 of 129. No URL or command result changed.
+
+What is **not** shown by these numbers:
+
+- **False alarms in Dutch, German, Italian and Portuguese are not measured.** There is no public set of honest SMS in these languages in the benchmark; the honest sets are English and Indonesian. The new patterns are checked only against hand-written ordinary sentences in `test/rule-cases.ts`.
+- **The link rule cannot be checked on IMC25.** The dataset hides every link and the loader puts a neutral one back, so the rule fires on every row that speaks as a known company and has a link, including genuine messages whose real link was the company's own. 181 test rows are flagged only by this rule; the table gives the rate with and without them. Its false-alarm rate on honest messages with links is not measured either (the honest SMS sets hold almost no links).
+- Portuguese fell from 40% on the dev half to 23% on the test half, and Arabic from 5 of 29 to 0 of 26: for those two the patterns were fitted to few messages.
+- The message rules alone still miss about three of four real scam texts.
+
 ## [0.1.8] - 2026-12-03
 
 First measurement of the message rules on real reported scam messages outside English, and a tuning round on what it showed. The public API is unchanged; verdict changes are recorded in the golden outputs.

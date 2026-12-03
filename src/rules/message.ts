@@ -31,6 +31,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '(?:तुरंत|24 घंटे के भीतर|अंतिम चेतावनी)'),
       L('ur', '(?:فوری طور پر|فوراً|24 گھنٹ\\S{1,3} (?:کے اندر|میں)|آخری (?:وارننگ|نوٹس|موقع|تنبیہ))'),
       L('ar', '(?:عاجل|فوراً|فورًا|خلال 24 ساعة|(?:التحذير|الإشعار|التنبيه) الأخير)'),
+      // 0.1.9: Dutch, German, Italian.
+      L('nl', '\\b(?:dringend|onmiddellijk|per direct|zo snel mogelijk|vandaag nog|binnen 24 uur|laatste (?:waarschuwing|herinnering|kans))\\b'),
+      L('de', '\\b(?:dringend|sofort|umgehend|unverzüglich|innerhalb von 24 stunden|letzte (?:mahnung|warnung|chance|möglichkeit|erinnerung))\\b'),
+      L('it', '\\b(?:urgente|urgentemente|immediatamente|entro 24 ore|ultimo avviso|secondo avviso)\\b'),
     ],
   }),
   m({
@@ -78,6 +82,32 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '\\b(?:aapka|apka) (?:account|khata|card|sim)\\b[^.!?]{0,30}\\b(?:band|block|suspend)'),
       L('ar', '(?:حسابك|بطاقتك)[^.!?]{0,30}(?:إيقاف|تعليق|حظر|قفل)'),
       L('ur', 'آپ کا (?:اکاؤنٹ|کارڈ|سم|شناختی کارڈ|اے ٹی ایم کارڈ)[^.!?۔]{0,30}(?:بند|بلاک|معطل)'),
+      // 0.1.9 (IMC25 dev split). Dutch: "uw betaalpas vervalt, vraag gratis een nieuwe aan", "voorkom blokkade",
+      // "in de quarantainezone geplaatst", "verdachte inlogpoging".
+      L('nl', '\\b(?:betaalpas|betaalspas|bankpas|pinpas|bankkaart|digipas|kaartlezer|simkaart|sim-kaart|betaalproducten|rabo scanner)\\b[^!?\\n]{0,70}\\b(?:vervalt|vervallen|verlopen|verloopt|verouderd|vervangen|gedeactiveerd|geblokkeerd|blokkeren)\\b'),
+      L('nl', '\\bvoorkom(?:en)?\\b[^.!?]{0,30}\\b(?:blokkades?|afsluiting|beperking|serviceonderbreking)\\b|\\bblokkades? (?:te )?voorkomen\\b|\\bquarantaine ?zone\\b|\\bquarantrainezone\\b|\\bin beperking\\b'),
+      L('nl', '\\b(?:rekening|account|toegang|abonnement|app|digid|authenticatie|registratie|omgeving|card|diensten)\\b[^!?\\n]{0,50}\\b(?:geblokkeerd|opgeschort|beperkt|gedeactiveerd|verloopt|verlopen|vervalt|vervallen|stopzetten)\\b'),
+      L('nl', '\\b(?:verdachte|vreemde|ongebruikelijke) (?:inlogpoging|activiteit(?:en)?|transactie)\\b|\\b(?:gegevens|registratie) bijwerken\\b|\\bverleng uw toegang\\b|\\bopnieuw (?:te )?(?:worden geverifieerd|verifi[eë]ren|activeren)\\b'),
+      L('nl', '\\bvraag\\b[^!?\\n]{0,40}\\b(?:betaalpas|betalpas|bankpas|pas|digipas|bankkaart|betaalproducten|simkaart|sim-kaart)\\b[^!?\\n]{0,40}\\baan\\b|\\b(?:nieuwe|vernieuwde|vervangende) (?:rabobank )?(?:betaalpas|betalpas|betaalspas|bankpas|digipas|bankkaart)\\b|\\bverouderde? (?:betaalpas|betaalproduct|versleuteling|kaartlezer)\\b'),
+      L('nl', '\\bblokkades?\\b|\\bblokkering\\b|\\bdeblokke(?:er|ren)\\b|\\btijdelijk onderbroken\\b|\\bverifieer (?:direct |nu )?uw\\b|\\b(?:onbekende|ongebruikelijke) (?:inlogpoging|locatie)\\b|\\bvan uw rekening af(?:geschreven| te schrijven)\\b|\\b(?:identificatie|organisatiegegevens)\\b[^!?\\n]{0,30}\\b(?:vervalt|vervallen)\\b'),
+      // German: "Ihr pushTAN-Verfahren läuft am ... ab", "Konto wurde eingeschränkt", "Zahlung wurde abgelehnt".
+      L('de', '\\b(?:konto|karte|zugang|zugriff|account|abonnement|vertrag|legitimation|registrierung|verfahren|app)\\b[^!?\\n]{0,50}\\b(?:gesperrt|eingeschränkt|eingefroren|gekündigt|abgelaufen|deaktiviert|endet am|läuft (?:am |bald |heute )?[^!?\\n]{0,24}\\bab)\\b'),
+      L('de', '(?:pushtan|phototan|securego|best ?sign)[^!?\\n]{0,80}(?:läuft|endet|aktualisier|umstell|umzustellen|erneuer|verlänger|aktivier|\\bum\\b)|\\bauf pushtan\\b'),
+      L('de', '\\b(?:ungewöhnliche|verdächtige|unregelmäßige|unbefugte) (?:aktivität(?:en)?|anmeldung|zugriffe?|transaktion)\\b|\\b(?:zahlung|lastschrift|abbuchung)\\b[^.!?]{0,30}\\b(?:abgelehnt|fehlgeschlagen)\\b'),
+      L('de', '\\b(?:aktualisieren|bestätigen|verifizieren|verlängern) sie ihre (?:daten|zahlungsinformationen|zahlungsdaten|identität|angaben|legitimation)\\b|\\b(?:persönlichen )?daten aktualisieren\\b|\\berneut (?:verifizieren|aktivieren)\\b|\\bum eine sperr\\w+ zu (?:vermeiden|umgehen)\\b|\\bkontoinformationen\\b[^.!?]{0,20}\\baktualisieren\\b|\\baktualisieren sie ihre kontoinformationen\\b'),
+      // Italian: "risulta un'anomalia sul suo conto", "per evitare il blocco", "se non sei tu".
+      L('it', '\\b(?:conto|carta|account|utenza|utenze|profilo|accesso)\\b[^.!?]{0,50}\\b(?:bloccat[oaie]|sospes[oaie]|limitat[oaie]|disattivat[oaie])\\b|\\bper evitare\\b[^.!?]{0,12}\\b(?:blocco|sospensione|sospeso|limitazione)\\b|\\bevitare il blocco\\b|\\bprocedura di (?:sblocco|verifica)\\b'),
+      L('it', '\\b(?:un\')?anomalia\\b|\\b(?:accesso|dispositivo|collegamento)\\b[^.!?]{0,40}\\b(?:anomal[oi]|non autorizzat[oi]|sospett[oi]|non certificato)\\b|\\bse non (?:sei tu|sei stato tu|[eè] stat[oa] lei|riconosc\\w+)\\b|\\brisulta (?:collegat[oa]|associat[oa]|conness[oa])\\b|\\bnuovo dispositivo\\b'),
+      L('it', '\\b(?:aggiorn\\w+|verific\\w+|conferm\\w+)\\b[^.!?]{0,20}\\b(?:i (?:suoi|tuoi) dati|dati bancari|la (?:sua|tua) identit[aà])\\b|\\baggiornamento (?:dei (?:suoi )?dati|dati)\\b|\\bmancat[oa] (?:aggiornamento|attivazione|sicurezza)\\b|\\bsicurezza web\\b'),
+      L('it', '\\b(?:sbloccar\\w*|riattiv\\w+|abbiamo bloccato)\\b|\\btemporaneamente (?:disabilitat[oa]|sospes[oa]|bloccat[oa])\\b|\\bsospeso (?:temporaneamente )?(?:il suo|la sua|le sue)\\b|\\btentativo di (?:accesso|bonifico)\\b|\\bnegare l[’\']operazione\\b|\\baltrimenti il tuo account\\b|\\bse non (?:è|e\'?) stat[oa]\\b'),
+      L('pt', '\\btoken\\b[^.!?]{0,30}\\bexpirou\\b|\\btentou abrir sua conta\\b|\\bdados (?:est[aã]o )?desatualizados\\b|\\bbloquear sua conta\\b|\\bpara cancelar\\b[^.!?]{0,30}\\b(?:avisa|acesse|digite|em:)'),
+      // Portuguese (Brazil and Portugal, usually typed without accents): "evite o bloqueio", "atualizacao cadastral pendente".
+      L('pt', '\\b(?:conta|cart[aã]o|acesso|utilizador|pin|senhas?|assinatura eletr[oô]nica)\\b[^.!?]{0,50}\\b(?:bloquead[oa]s?|suspens[oa]s?|desa[c]?tivad[oa]s?|expirad[oa]|expirou|cancelad[oa])\\b'),
+      L('pt', '\\bevit[ea]r?\\b[^.!?]{0,12}\\b(?:bloqueio|suspens[aã]o|cancelamento|multa|corte)\\b|\\batualiza[cç][aã]o cadastral\\b|\\batualiz\\w+ (?:agora )?(?:mesmo )?(?:os )?(?:seus |sua |seu )?(?:dados|cadastro)\\b|\\bregulariz\\w+'),
+      L('pt', '\\bcompra\\b[^!?\\n]{0,40}\\baprovada\\b[^!?\\n]{0,40}\\b(?:reconhe[cç]a|ligue|cancel\\w+)\\b|\\bse n[aã]o (?:foi voc[eê]|reconhec\\w+)\\b|\\b(?:compra|transa[cç][aã]o) suspeita\\b'),
+      // Arabic: the verb can come before the account ("تم ايقاف حسابك"), "محظورة", "لعدم التحديث".
+      L('ar', '(?:ايقاف|إيقاف|حظر|تعليق|تجميد|قفل)[^.!?]{0,20}(?:حساب|بطاق)|(?:حساب|بطاق)[^.!?]{0,40}(?:محظور|موقوف|مجمد)|لعدم التحديث|للتحديث الفوري'),
+      L('id', '\\b(?:akun|rekening|kartu)\\b[^.!?]{0,40}\\b(?:diblokir|terblokir|dibekukan|bermasalah)\\b|\\bverifikasi (?:akun|data)\\b'),
     ],
   }),
   m({
@@ -109,6 +139,12 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '(?:पार्सल|पैकेज|कूरियर)[^.!?]{0,60}(?:रोक|डिलीवर नहीं)'),
       L('ur', '(?:پارسل|کوریئر|پیکج)[^.!?۔]{0,60}(?:روک|ڈیلیور نہیں|ڈیلیوری فیس|پتہ نامکمل)'),
       L('ar', '(?:شحنتك|طردك|الطرد|الشحنة)[^.!?]{0,60}(?:معلق|معلّقة|تعذر|رسوم)'),
+      // 0.1.9: only a fee, a hold or a failed delivery counts; "your parcel is on its way" does not.
+      L('nl', '\\b(?:pakket|pakje|zending|parcel|bestelling)\\b[^!?\\n]{0,60}\\b(?:verzendkosten|invoerkosten|invoerrechten|douanekosten|niet (?:kunnen )?(?:afleveren|bezorgen)|wachten op een actie)\\b|\\b(?:verzendkosten|invoerkosten|douanekosten|inklaringskosten)\\b[^!?\\n]{0,40}\\b(?:betaal|betalen|voldoen|voldoe)\\b|\\bprobleem\\b[^.!?]{0,30}\\blevering\\b|\\buw pakket af te leveren\\b'),
+      L('de', '\\b(?:paket|sendung|lieferung|päckchen)\\b[^!?\\n]{0,60}\\b(?:zollgebühr\\w*|zusatzkosten|versandkosten|vom zoll (?:festgehalten|einbehalten)|nicht zugestellt|zurückgeschickt|zurückgesendet|nicht gültig)\\b|\\bzollgebühr\\w*|\\beinfuhrzölle\\b|\\bletzte (?:chance|möglichkeit) (?:es |sie )?abzuholen\\b|\\bzusatzkosten\\b[^!?\\n]{0,30}\\bbegleichen\\b|\\bvom zoll (?:festgehalten|einbehalten|zurückgehalten)\\b|\\bkein porto\\b|\\bzusätzlichen gebühren\\b'),
+      L('it', '\\b(?:pacco|spedizione|consegna|ordine)\\b[^!?\\n]{0,60}\\b(?:in sospeso|in giacenza|spese di spedizione|spese doganali|non (?:è stato possibile|siamo riusciti)|bloccat[oa]|trattenut[oa])\\b|\\briprogrammare la consegna\\b|\\bspese (?:doganali|di dogana)\\b'),
+      L('pt', '\\b(?:encomenda|pacote|entrega)\\b[^.!?]{0,60}\\b(?:pres[oa]|n[aã]o pode ser enviad[ao]|endere[cç]o n[aã]o confirmado)\\b|\\bn[aã]o havia ningu[eé]m em casa\\b|\\bremarcamos sua entrega\\b|\\bdireitos de importa[cç][aã]o\\b'),
+      L('ar', '(?:طلبك|شحن)[^.!?]{0,60}(?:رسوم|غير مدفوع)'),
     ],
     refs: SMISHING_REFS,
   }),
@@ -145,6 +181,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('fr', '\\bremboursement\\b[^.!?]{0,40}\\b(?:en attente|ameli|sant[ée]|disponible)\\b'),
       L('en', '\\b(?:unclaimed|overdue) (?:tax[- ])?refund\\b|\\b(?:we have|has) issued a payment of\\b'),
       L('hi', '(?:आयकर|इनकम टैक्स) (?:रिफंड|वापसी)'),
+      // 0.1.9: Dutch "u ontvangt nog een teruggave", Italian INPS payment texts, German.
+      L('nl', '\\b(?:belasting)?teruggave\\b|\\bclaim uw compensatie\\b|\\bterugbetaling\\b[^!?\\n]{0,60}\\b(?:bevestig|ontvang|claim|aanvragen)\\b'),
+      L('de', '\\b(?:steuererstattung|steuerrückerstattung)\\b|\\brückerstattung\\b[^.!?]{0,40}\\b(?:erhalten|beantragen|anspruch|ausstehend)\\b'),
+      L('it', '\\brimborso\\b[^.!?]{0,40}\\b(?:fiscale|inps|agenzia delle entrate|in attesa|disponibile)\\b|\\binps\\b[^!?\\n]{0,60}\\b(?:erogazione|pagamento|bonus|rimborso)\\b'),
     ],
   }),
   m({
@@ -239,6 +279,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '(?:मेरा|यह मेरा) नया नंबर'),
       L('ur', '(?:میرا|یہ میرا) نیا نمبر'),
       L('ar', '(?:رقمي الجديد|هذا رقمي الجديد)'),
+      // 0.1.9: "Hallo mama, mijn telefoon is kapot, dit is mijn nieuwe nummer", "Hallo Mama, mein Handy ist kaputt".
+      L('nl', '\\b(?:mijn|m\'n|mn) nieuwe? (?:mobiele |gsm ?)?(?:nummer|telefoonnummer|06)\\b|\\bik heb een nieuw nummer\\b|\\b(?:telefoon|mobiel|toestel|gsm)\\b[^.!?]{0,20}\\b(?:kwijt\\w*|kapot|gevallen|gestolen)\\b|\\bleentoestel\\b|\\b(?:deze|dit nummer) opslaan\\b'),
+      L('de', '\\bmeine neue (?:handynummer|nummer|telefonnummer)\\b|\\bmein handy ist (?:kaputt|weg|verloren|ins wasser gefallen)\\b|\\b(?:diese|die|dieser) nummer (?:ein)?speichern\\b'),
+      L('it', '\\bmio nuov[oi] numero\\b|\\bquesto nuovo numero\\b|\\bil mio telefono (?:è|e\'|e) (?:rotto|caduto|perso)\\b|\\bho (?:rotto|perso) il (?:telefono|cellulare)\\b'),
     ],
     advice: ['advice.msg.call-back'],
   }),
@@ -255,6 +299,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('pt', '\\boi (?:mãe|mae|pai|mainha)\\b'),
       L('fr', '\\bsalut (?:maman|papa)\\b'),
       L('id', '\\bhalo (?:ma|mah|pa|pah|bu|bunda|ayah)\\b'),
+      L('nl', '\\b(?:hoi|hey|hallo|hi|hee|dag) (?:mam|mama|mams|pap|papa|paps)\\b'),
+      L('de', '\\b(?:hallo|hi|hey) (?:mama|papa|mutti|vati)\\b'),
+      L('it', '\\b(?:ciao|ehi) (?:mamma|papà|papa)\\b'),
     ],
   }),
   m({
@@ -279,6 +326,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '\\b(?:paise|paisa|rupaye) (?:bhej|chahiye|transfer)'),
       L('hi', '(?:पैसे|रुपये) (?:भेज|चाहिए)'),
       L('ur', '(?:پیسے|روپے) (?:بھیج|چاہی)'),
+      L('nl', '\\bkun(?: je|t u| jij)\\b[^.!?]{0,30}\\b(?:overmaken|voorschieten|lenen)\\b'),
+      L('de', '\\bkannst du\\b[^.!?]{0,30}\\b(?:überweisen|leihen|auslegen)\\b'),
+      L('it', '\\b(?:puoi|potresti)\\b[^.!?]{0,30}\\b(?:bonifico|prestar\\w+|mandarmi dei soldi)\\b'),
     ],
   }),
   m({
@@ -305,6 +355,11 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('hi', '\\bghar baithe\\b'),
       L('ur', '(?:گھر بیٹھے|پارٹ ٹائم) (?:کام|جاب|کمائیں|کمائی|نوکری)'),
       L('ar', '(?:العمل من المنزل|دوام جزئي|عمل جزئي)'),
+      // 0.1.9: "راتب إضافي ... بدون ترك عملك" (an extra salary without leaving your job).
+      L('ar', '(?:راتب|دخل) (?:إضافي|اضافي)|(?:بدون|دون) ترك عملك'),
+      L('nl', '\\b(?:thuiswerk|vanuit huis werken|bijverdienste)\\b'),
+      L('de', '\\b(?:nebenjob|heimarbeit|von zu hause (?:aus )?arbeiten|nebenverdienst)\\b'),
+      L('it', '\\blavor\\w+ (?:da casa|part[- ]time)\\b'),
     ],
   }),
   m({
@@ -362,6 +417,13 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('ur', '\\b(?:jeeto pakistan|game show|lucky (?:number|draw|bumper|prize)|bumper prize)\\b'),
       L('ur', '\\b(?:cash|bike|gold|car|laptop|check|cheque|inaam|inam|prize)\\b[^.!?]{0,30}\\b(?:nikla|nikli|mubarak|jeet (?:chuke|chukey|gaye|gay))\\b'),
       L('ur', '\\b(?:bisp|benazir income|e?h?[ae]h?sa+s (?:program|emdad|imdad|kafa+lat)|hasas program|insaa?fi? imdad|imdad program|8171)\\b[^.!?]{0,120}\\b(?:call|cl|rabta|rabita|milne|manzoor|fund)\\b'),
+      // 0.1.9: Dutch, German, Italian, more Portuguese, Arabic and Indonesian text-speak ("m-dptkan hadiah", "u/info klik").
+      L('nl', '\\b(?:u heeft|je hebt|u hebt) gewonnen\\b|\\bgefeliciteerd\\b[^.!?]{0,60}\\b(?:gewonnen|winnaar|prijs|cadeau)\\b'),
+      L('de', '\\b(?:sie haben|du hast) gewonnen\\b|\\bglückwunsch\\b[^.!?]{0,60}\\b(?:gewonnen|gewinner|gewinn|preis|geschenk)\\b|\\bgewinnerliste\\b|\\bgratis punkte\\b|\\bauslosung\\b'),
+      L('it', '\\b(?:hai vinto|ha vinto|congratulazioni)\\b[^.!?]{0,60}\\b(?:premio|vincitore|fortunat[oa]|selezionat[oa])\\b|\\b(?:riscuoti|ritira) il (?:tuo )?premio\\b|\\bpremio non reclamato\\b|\\bvincitori di questa settimana\\b'),
+      L('pt', '\\b(?:acaba de ganhar|voc[eê] ganhou|pegar o seu pr[eê]mio|seu pr[eê]mio:)|\\b(?:pontos|pts|milhas)\\b[^!?\\n]{0,40}\\b(?:vencem|vencidos|expiram)\\b|\\bvencedores desta semana\\b|\\bpe[cç]a o seu pr[eê]mio\\b|\\blugar no (?:nosso )?sorteio\\b'),
+      L('ar', '(?:تهانينا|مبروك)[^.!?]{0,60}(?:ريال|دينار|درهم|\\$|جائزة)'),
+      L('id', '\\b(?:me?n?-?dpt\\w*|mendpt\\w*|meraihh?|terpilih dapat)\\b[^!?\\n]{0,50}\\b(?:hadiah|cek|rp|toyota|tabungan|bonus|unit|mobil|juta|jt)\\b|\\b(?:no\\.? ?pin|pin ?:|kode cek)[^!?\\n]{0,40}\\b(?:u\\/info|info|klik|hub)\\b'),
       L('ur', '(?:امداد|رقم|قسط)[^.!?۔]{0,20}منظور|(?:احساس|بینظیر|بے نظیر|انصافی? امداد|8171)[^.!?۔]{0,80}(?:کال|رابطہ|منظور|مبارک)|(?:چیک|سونا|نقد|موٹر ?سائیکل|گاڑی)[^.!?۔]{0,20}(?:مبارک|نکل)'),
     ],
   }),
@@ -387,6 +449,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('id', '\\b(?:surat (?:perintah )?penangkapan|proses hukum|panggilan (?:polisi|pengadilan))\\b'),
       L('ur', '(?:آپ کے خلاف|آپ کے نام)[^.!?۔]{0,40}(?:وارنٹ|ایف آئی آر|مقدمہ|گرفتاری|قانونی کارروائی)'),
       L('ar', '(?:مذكرة (?:توقيف|اعتقال)|إجراء(?:ات)? قانوني(?:ة)?)[^.!?]{0,30}(?:بحقك|ضدك|باسمك)'),
+      // 0.1.9: Dutch fake bailiff and tax-debt texts ("openstaande schuld ... conservatoir beslag ... betaal via iDeal"), German, Italian.
+      L('nl', '\\b(?:gerechtsdeurwaarder|deurwaarders?|beslag ?procedure|conservatoi?r beslag|beslaglegging|inbeslagname|beslagname|inslagname)\\b|\\bopenstaande (?:schuld|vordering)\\b[^!?\\n]{0,160}\\b(?:betaal|voldoen|voldoe|herinneringen|betaling)\\b'),
+      L('de', '\\b(?:gerichtsvollzieher|zwangsvollstreckung|pfändung|haftbefehl|rechtliche schritte)\\b'),
+      L('it', '\\b(?:mandato di arresto|azion[ei] legal[ei]|procedimento penale|denuncia penale)\\b'),
     ],
   }),
   m({
@@ -660,6 +726,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   m({ id: 'msg.mixed-script', severity: 'medium', weight: 35, title: 'Look-alike letters from another alphabet', detail: 'The word "{word}" mixes letters from different alphabets so it looks normal but fools spam filters.', tags: ['evasion'] }),
   m({ id: 'msg.sender-mismatch', severity: 'high', weight: 60, title: 'Claims to be {brand} but comes from {domain}', detail: 'The message talks about {brand}, but the sender\'s address is at {domain}, which is not one of {brand}\'s domains.', tags: ['sender'], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.sender-freemail', severity: 'medium', weight: 35, title: 'Company message from a free email account', detail: 'The message talks about {brand} but was sent from a free {domain} address. Companies do not send official notices from free mail accounts.', tags: ['sender'] }),
+  // 0.1.9: the words and the link judged together. A plain "your parcel is coming: <link>" has no scam wording at all;
+  // what gives it away is that it speaks as a known company and links somewhere else.
+  m({ id: 'msg.brand-link-mismatch', severity: 'medium', weight: 35, title: 'Says it is {brand}, but the link goes to {domain}', detail: 'The message presents itself as {brand}, but its link goes to {domain}, which is not one of the {brand} sites this app knows. Do not use the link: open the {brand} app or type the address yourself.', tags: ['brand-mismatch'], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.link', severity: 'safe', weight: 0, silent: true, title: 'Contains a link', detail: 'The message contains a link.', tags: ['link'] }),
   m({ id: 'msg.link-unofficial', severity: 'safe', weight: 0, silent: true, title: 'Link to an unrecognised site', detail: 'The message links to a site that is not a known company domain.', tags: ['link-unofficial'] }),
 
@@ -682,7 +751,11 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('id', '\\b(?:hub|hubungi|telp|tlp|call)\\b[.:]?[^.!?\\n]{0,30}?\\+?\\d[\\d -]{6,18}\\d'),
       L('ur', '\\+?\\d[\\d -]{6,18}\\d ?[^.!?\\n]{0,25}\\b(?:call|cl|rabta|rabita)\\b|\\b(?:call|cl|rabta|rabita)\\b[^.!?\\n]{0,30}?\\+?\\d[\\d -]{6,18}\\d'),
       L('ur', '\\d[\\d -]{6,18}\\d ?پر ?(?:کال|رابطہ)'),
-      L('ar', '(?:اتصل|تواصل)[^.!?\\n]{0,30}?\\+?\\d[\\d -]{6,18}\\d'),
+      L('ar', '(?:اتصل|تواصل|الاتصال)[^.!?\\n]{0,30}?\\+?\\d[\\d -]{6,18}\\d'),
+      L('nl', '\\b(?:bel|bellen|belt u)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
+      L('de', '\\b(?:rufen sie|ruf|anrufen|kontaktieren sie)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
+      L('it', '\\b(?:chiama|chiami|chiamare|contatta\\w*)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
+      L('pt', '\\b(?:ligue|liga|ligar|me liga)\\b[^.!?\\n]{0,40}?\\+?\\d[\\d -]{6,18}\\d'),
     ],
   }),
   m({ id: 'msg.combo.threat-callback', severity: 'high', weight: 60, title: 'Account scare plus a number to call', detail: 'The message says your account or card has a problem and asks you to call a number it gives. Scammers answer these calls and ask for your card details or codes.', tags: ['combo'], when: [['account-threat', 'credential-request'], ['callback']], advice: ['advice.msg.call-back'] }),

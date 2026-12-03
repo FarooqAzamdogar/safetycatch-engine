@@ -31,13 +31,17 @@ const showMisses = split === 'dev' ? Number(values.misses ?? 0) : 0;
 
 const run = (s: Sample): Verdict => (s.domain === 'url' ? analyzeUrl(s.text) : s.domain === 'message' ? analyzeMessage(s.text, { channel: 'sms' }) : analyzeCommand(s.text));
 
+const BRAND_LINK = 'msg.brand-link-mismatch';
+
 function score(samples: readonly Sample[]): Scored[] {
   const out: Scored[] = [];
   for (const s of samples) {
     const t = performance.now();
     const v = run(s);
     const us = (performance.now() - t) * 1000;
-    out.push({ label: s.label, score: v.score, flagged: isAtLeast(v.level, 'medium'), us, slice: s.slice, rules: v.findings.map((f) => f.ruleId) });
+    const flagged = isAtLeast(v.level, 'medium');
+    const brandLinkOnly = flagged && v.findings.some((f) => f.ruleId === BRAND_LINK) && v.findings.every((f) => f.ruleId === BRAND_LINK || !isAtLeast(f.severity, 'medium'));
+    out.push({ label: s.label, score: v.score, flagged, us, slice: s.slice, rules: v.findings.map((f) => f.ruleId), ...(brandLinkOnly ? { brandLinkOnly } : {}) });
   }
   return out;
 }
@@ -139,6 +143,17 @@ if (observer) {
   const templates = { total: g.length, allFlagged: g.filter(([n, f]) => f === n).length, noneFlagged: g.filter(([, f]) => f === 0).length };
   results['clickfixObserverTemplates'] = templates;
   out.push('', `ClickFix Observer by template (addresses, numbers and ids blanked): ${templates.total} templates, ${templates.allFlagged} with every payload flagged, ${templates.noneFlagged} with none flagged.`);
+}
+// IMC25 hides every link, and the loader's stand-in link is never a company's own site. So the rule
+// "speaks as a company, links elsewhere" fires on every row that speaks as a known company and has a
+// link, also on genuine messages whose real link was the company's own. Those rows are counted apart.
+const masked = evals.find((e) => e.name.startsWith('IMC25'));
+if (masked) {
+  const pos = masked.rows.filter((r) => r.label === 1);
+  const only = pos.filter((r) => r.brandLinkOnly === true).length;
+  const flagged = pos.filter((r) => r.flagged).length;
+  results['imc25BrandLinkOnly'] = { positives: pos.length, flagged, brandLinkOnly: only, flaggedWithoutThem: flagged - only };
+  out.push('', `IMC25 with masked links: ${only} of the ${flagged} flagged rows have "${BRAND_LINK}" as their only finding of level medium or above. The real link is hidden, so these cannot be checked; without them the rate is ${pct((flagged - only) / pos.length)} (${flagged - only} of ${pos.length}).`);
 }
 const totalChecks = evals.reduce((s, e) => s + e.rows.length, 0);
 out.push('', `${totalChecks} checks; loading and decoding the data took ${(loadMs / 1000).toFixed(1)} s; heap grew ${heapMiB.toFixed(1)} MiB while scoring (includes the loaded data). Machine: ${results['machine'] as string}.`);

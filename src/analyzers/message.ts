@@ -3,11 +3,12 @@
 
 import { brandsClaimedInText, isKnownBrandHost, isOfficialFor } from '../core/brand-match.ts';
 import { isMixedScript, scriptsOf } from '../core/confusables.ts';
-import { hostInfo } from '../core/domain.ts';
+import { hostInfo, hostMatches } from '../core/domain.ts';
 import { capInput, charClass, normalizeForMatch, safeEvidence, WORD_CLASS } from '../core/text.ts';
 import { extractUrls } from '../core/urls.ts';
 import { guarded, VerdictBuilder } from '../core/verdict.ts';
-import { FREE_EMAIL_DOMAINS } from '../rules/platforms.ts';
+import { UNVERIFIED_BRAND_DOMAINS } from '../rules/brands.ts';
+import { FREE_EMAIL_DOMAINS, SHORTENERS } from '../rules/platforms.ts';
 import { MESSAGE_RULES } from '../rules/message.ts';
 import type { MessageContext, Verdict } from '../types.ts';
 import { analyzeAuthInternal } from './auth.ts';
@@ -93,6 +94,28 @@ export function analyzeMessageInternal(input: unknown, ctx: MessageContext, dept
     for (const link of appLinks.slice(0, MAX_LINKS)) {
       b.add('msg.link-unofficial');
       b.merge(analyzeQrInternal(link.url), { minSeverity: 'low' });
+    }
+  }
+
+  // The message speaks as a known company but its link goes somewhere else. Not judged: a link to any
+  // known company's own site, a shortener (the destination is unknown), and domains a brand may use
+  // but that could not be confirmed (UNVERIFIED_BRAND_DOMAINS).
+  if (depth < 2 && links.length > 0) {
+    const speakers = brandsClaimedInText(raw, true);
+    if (speakers.length > 0) {
+      for (const link of links.slice(0, MAX_LINKS)) {
+        let info: ReturnType<typeof hostInfo>;
+        try {
+          info = hostInfo(new URL(link.url).hostname);
+        } catch {
+          continue;
+        }
+        const site = info.domain ?? info.host;
+        if (!site || isKnownBrandHost(info) || SHORTENERS.some((s) => hostMatches(info.host, s))) continue;
+        if (speakers.some((b) => (UNVERIFIED_BRAND_DOMAINS[b.id] ?? []).some((d) => hostMatches(info.host, d)))) continue;
+        b.add('msg.brand-link-mismatch', { params: { brand: speakers[0]?.name ?? '', domain: site }, evidence: link.url });
+        break;
+      }
     }
   }
 
