@@ -4,6 +4,21 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.12 (2026-12-03): Indian bank, electricity and reward-point scams
+
+The largest groups of English IMC25 dev texts that nothing warned on were Indian: "your SBI/YONO account is blocked, update PAN/KYC" (about 470), "electricity will be disconnected tonight, call the officer" (about 170) and "reward points worth Rs …, redeem in cash" (about 140). Many of them are missed only because IMC25 hides the phone number or link that the existing combos need, so the new rules look at the words alone. Tuned on the dev half; the test half was run once (`bench/results/test-0.1.12.json`).
+
+| Data | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| IMC25 English, warned, 0.1.11 → 0.1.12 | 26.8% → 33.3% of 7,701 | 26.8% → 33.1% (32.1–34.2) of 7,739 |
+| IMC25 all languages | 26.5% → 30.5% of 12,261 | 25.9% → 29.9% of 12,307 (28.0% without the rows only the link rule flags) |
+| Mishra & Soni smishing | no change | 59 → 61 of 237 |
+| Honest messages in all public sets | no change | no change |
+| 24 hand-written honest Indian service messages | 4 → 1 warned | dev only |
+
+- The dev and test halves agree closely (+6.5 and +6.3 points on English), so these are not rules fitted to a handful of dev rows.
+- **Not measured: false alarms on real Indian bank and utility SMS.** None of the public honest sets holds such messages (none mentions KYC or reward points), and the one Indian set with an honest class is generated from templates. The 24 hand-written messages, which include an honest KYC account freeze, planned power cuts and reward reminders "worth Rs", are a list of cases, not a rate. They also exposed three older false alarms that are fixed in 0.1.12: FASTag toll notices, UIDAI's "your Aadhaar was used for authentication" and honest reward-point reminders.
+
 ## 0.1.11 (2026-12-03): fewer false alarms from "pay this other number"
 
 `msg.pay-other-name` is now low on its own and becomes medium only with an excuse for the change (`msg.combo.pay-redirect`). Tuned on the MOZ-Smishing dev half; the test halves were run once (`bench/results/test-0.1.11.json`). Every dataset other than MOZ-Smishing gave the same counts as 0.1.10.

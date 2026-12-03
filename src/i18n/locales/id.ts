@@ -121,6 +121,13 @@ export const id: Catalog = {
   'page.combo.support-scam.detail': 'Halaman ini mengatakan komputer Anda terinfeksi atau terkunci dan memberi nomor telepon. Ini penipuan dukungan teknis: orang yang menjawab akan meminta akses jarak jauh ke komputer Anda dan pembayaran. Komputer Anda baik-baik saja; "peringatan" itu hanya sebuah halaman web.',
   'msg.combo.long-con.title': 'Percakapan ini mengikuti pola penipuan investasi',
   'msg.combo.long-con.detail': 'Kontak baru, pembicaraan tentang platform trading atau info orang dalam, dan langkah yang melibatkan uang Anda muncul bersamaan. Begitulah penipuan ini berjalan, sering selama berminggu-minggu: keuntungan di layar itu karangan dan uangnya tidak bisa ditarik.',
+  // 0.1.12: KYC and PAN, power cut-off and reward-point scams.
+  'msg.kyc-block.title': "Mengatakan rekening bank Anda akan diblokir jika Anda tidak memperbarui KYC atau PAN",
+  'msg.kyc-block.detail': "Pesan ini mengatakan rekening Anda sudah atau akan diblokir, ditangguhkan, atau ditutup, dan meminta Anda memperbarui data KYC atau kartu PAN. Bank meminta pembaruan KYC di aplikasinya sendiri atau di kantor cabang, tidak pernah lewat tautan atau nomor di SMS.",
+  'msg.power-cutoff.title': "Mengatakan listrik Anda akan diputus malam ini",
+  'msg.power-cutoff.detail': "Pesan ini mengatakan listrik Anda akan diputus malam ini, sering kali karena tagihan \"belum diperbarui\", dan meminta Anda menelepon \"petugas listrik\". Perusahaan listrik memberi pemberitahuan beberapa hari sebelumnya dan tidak meminta Anda menelepon nomor ponsel atau memasang aplikasi. Bayar hanya di aplikasi atau kantor perusahaan listrik Anda.",
+  'msg.reward-points-cash.title': "Poin hadiah untuk \"ditukar dengan uang tunai\" lewat tautan",
+  'msg.reward-points-cash.detail': "Pesan ini mengatakan poin hadiah kartu Anda akan segera kedaluwarsa dan meminta Anda menukarnya dengan uang tunai atau lewat tautan. Tautan itu mengarah ke halaman yang meminta data kartu dan kode sekali pakai Anda. Periksa poin Anda hanya di aplikasi bank Anda.",
   // 0.1.11: message warnings that were shown in English until now.
   'msg.gift-card.detail': "Pesan ini meminta Anda membeli kartu hadiah atau mengirim kodenya. Tidak ada perusahaan, instansi pemerintah, atau pemberi kerja sungguhan yang menerima pembayaran dengan kartu hadiah.",
   'msg.remote-access.detail': "Pesan ini meminta Anda memasang AnyDesk, TeamViewer, atau aplikasi serupa. Dengan itu pengirim bisa mengendalikan ponsel atau komputer Anda dan aplikasi bank Anda.",

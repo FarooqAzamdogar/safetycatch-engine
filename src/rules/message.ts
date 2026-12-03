@@ -161,10 +161,57 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     patterns: [
       L('en', '\\b(?:unpaid|outstanding|overdue|pending) (?:road )?(?:tolls?|toll charges?|toll balance|toll fees?|toll invoice)\\b'),
       L('en', '\\btoll (?:violation|balance|invoice|charges? due|payment (?:due|required)|services?)\\b'),
-      L('en', '\\b(?:e-?zpass|fastrak|sunpass|txtag|i-?pass|peach pass|good to go|the ?toll ?roads|pikepass|ntta|dart charge|fastag)\\b'),
+      // 0.1.12: FASTag left out. Indian drivers get an honest FASTag SMS at every toll plaza; the FASTag scams in
+      // IMC25 dev (8) are all caught by other rules.
+      L('en', '\\b(?:e-?zpass|fastrak|sunpass|txtag|i-?pass|peach pass|good to go|the ?toll ?roads|pikepass|ntta|dart charge)\\b'),
       // 0.1.8: French fine and unpaid-bill texts (ANTAI, Crit'Air).
       L('fr', '\\b(?:retard de paiement|paiement en retard|dossier d[\'’]infraction|amende (?:impay[ée]e|major[ée]e|non r[ée]gl[ée]e)|vignette (?:r[ée]glementaire|crit[\'’ ]?air))\\b'),
     ],
+    refs: SMISHING_REFS,
+  }),
+  // 0.1.12: three scam families common in India, from the English IMC25 dev half. Checked against 24 honest
+  // Indian service messages written by hand (bench/honest-service-sms.json, en-in), which include KYC reminders,
+  // a KYC account freeze, planned power cuts, disconnection notices and reward-point reminders.
+  m({
+    id: 'msg.kyc-block',
+    severity: 'medium',
+    weight: 40,
+    title: 'Says your bank account will be blocked unless you update KYC or PAN',
+    detail: 'The message says your account is or will be blocked, suspended or closed and asks you to update your KYC or PAN card details. Banks ask you to update KYC in their own app or at the branch, never through a link or a number in a text message.',
+    tags: ['account-threat'],
+    patterns: [
+      L('en', '\\b(?:pan ?card|pan ?no|pan number|pancard|e-?kyc|kyc)\\b[^!?\\n]{0,80}\\b(?:blocked|block|suspended|suspend|on hold|be hold|closed|close|deactivated|deactivate)\\b'),
+      L('en', '\\b(?:blocked|block|suspended|suspend|hold|closed|close|deactivated|deactivate)\\b[^!?\\n]{0,80}\\b(?:update|updat\\w*|verif\\w*|link)\\w*\\b[^!?\\n]{0,20}\\b(?:pan ?card|pan ?no|pan number|pancard|pan|e-?kyc|kyc)\\b'),
+    ],
+    advice: ['advice.msg.dont-click'],
+    refs: SMISHING_REFS,
+  }),
+  m({
+    id: 'msg.power-cutoff',
+    severity: 'medium',
+    weight: 40,
+    title: 'Says your electricity will be cut tonight',
+    detail: 'The message says your electricity will be disconnected tonight, often because a bill "was not updated", and asks you to call an "electricity officer". Power companies send notices days ahead and do not ask you to call a mobile number or install an app. Pay only in your power company\'s own app or office.',
+    tags: ['account-threat'],
+    patterns: [
+      L('en', '\\b(?:electricity|electric|electri ?city|power|bijli)\\b[^!?\\n]{0,60}\\b(?:disconnect\\w*|cut)\\b[^!?\\n]{0,40}\\b(?:tonight|to night|at \\d{1,2}[.:]\\d{2} ?pm)'),
+      L('en', '\\bbill (?:is|was) not (?:updat\\w*|update)\\b|\\belectricity officer\\b|\\b(?:call|contact)\\b[^.!?\\n]{0,25}\\belectricity office\\b'),
+    ],
+    advice: ['advice.msg.call-back'],
+    refs: SMISHING_REFS,
+  }),
+  m({
+    id: 'msg.reward-points-cash',
+    severity: 'medium',
+    weight: 35,
+    title: 'Reward points to "redeem in cash" through a link',
+    detail: 'The message says your card\'s reward points are about to expire and asks you to redeem them in cash or through a link. The link leads to a page that asks for your card details and one-time code. Check your points only in your bank\'s own app.',
+    tags: ['prize'],
+    patterns: [
+      L('en', '\\brewards? points?\\b[^!?\\n]{0,80}\\b(?:in cash|into cash)\\b'),
+      L('en', '\\brewards? points?\\b[^!?\\n]{0,60}\\b(?:expir\\w*|redeem\\w*)\\b[^!?\\n]{0,60}\\b(?:click|link|https?)\\b'),
+    ],
+    advice: ['advice.msg.dont-click'],
     refs: SMISHING_REFS,
   }),
   m({
@@ -433,8 +480,9 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\bcongratulations\\b[^.!?]{0,60}\\b(?:won|winner|selected|prize|reward|gift)\\b'),
       L('en', '\\bclaim (?:your|the) (?:prize|reward|gift|winnings|bonus|cashback)\\b'),
       L('en', '\\b(?:lucky draw|lottery|jackpot|sweepstakes?|giveaway winner)\\b'),
-      // 0.1.8: reward points that "expire", "claim your 100 dollars", "registration charge" for a prize car.
-      L('en', '\\brewards? points?\\b[^.!?]{0,50}\\b(?:expir\\w+|redeem)\\b|\\bclaim your \\$?\\d|\\b(?:lucky winner|you win|you(?:r| a)re selected|randomly (?:selected|picked|chosen))\\b|\\bregistration charges?\\b'),
+      // 0.1.8: "claim your 100 dollars", "registration charge" for a prize car. (Reward points moved to
+      // msg.reward-points-cash in 0.1.12: banks send honest "your points expire, redeem them" reminders.)
+      L('en', '\\bclaim your \\$?\\d|\\b(?:lucky winner|you win|you(?:r| a)re selected|randomly (?:selected|picked|chosen))\\b|\\bregistration charges?\\b'),
       // 0.1.2: "Your number was awarded a £2000 bonus prize ... call 09... to claim" (also text-speak "U have won").
       L('en', '\\b(?:won|awarded|winner|selected to receive|chosen to receive)\\b[^.!?]{0,60}\\b(?:prize|award|bonus|cash|reward|voucher|holiday)\\b[\\s\\S]{0,120}?\\b(?:call|claim|txt|text|collect)\\b'),
       L('es', '\\b(?:has ganado|ha ganado|felicidades)\\b[^.!?]{0,40}\\b(?:premio|ganador|sorteo)\\b'),
@@ -473,7 +521,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('en', '\\b(?:arrest warrant|warrant for your arrest|legal action|court summons|criminal (?:case|charges)|police case)\\b'),
       L('en', '\\bdigital arrest\\b'),
       L('en', '\\b(?:police|court|customs|cyber ?crime|cbi|fbi|ncb|interpol|narcotics)\\b[^.!?]{0,40}\\b(?:warrant|arrest|summons|seized|illegal)\\b'),
-      L('en', '\\byour (?:aadhaar|ssn|social security number|national id|pan(?: card)?) (?:is|has been|was) (?:suspended|blocked|misused|linked|used)\\b'),
+      // 0.1.12: "was used" left out: "Your Aadhaar was used for authentication" is UIDAI's routine notice.
+      L('en', '\\byour (?:aadhaar|ssn|social security number|national id|pan(?: card)?) (?:is|has been|was) (?:suspended|blocked|misused|linked)\\b'),
       L('es', '\\b(?:orden de arresto|acción legal|denuncia penal)\\b'),
       L('pt', '\\b(?:mandado de prisão|ação judicial)\\b'),
       L('fr', '\\b(?:mandat d\'arrêt|poursuites judiciaires)\\b'),

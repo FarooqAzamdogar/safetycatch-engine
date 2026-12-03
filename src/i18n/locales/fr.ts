@@ -118,6 +118,13 @@ export const fr: Catalog = {
   'msg.combo.secrecy-payment.title': "Secret et demande d’argent ou de codes",
   'msg.combo.secrecy-payment.detail': "Le message demande de l’argent, un virement ou un code et vous dit aussi de garder le secret ou de rester en ligne. Une demande honnête n’a pas besoin de secret ; parlez-en d’abord à une personne de confiance.",
 
+  // 0.1.12: KYC and PAN, power cut-off and reward-point scams.
+  'msg.kyc-block.title': "Dit que votre compte bancaire sera bloqué si vous ne mettez pas à jour votre KYC ou votre PAN",
+  'msg.kyc-block.detail': "Le message dit que votre compte est ou sera bloqué, suspendu ou fermé et vous demande de mettre à jour vos données KYC ou de carte PAN. Les banques demandent de mettre à jour le KYC dans leur propre application ou en agence, jamais par un lien ou un numéro reçu par SMS.",
+  'msg.power-cutoff.title': "Dit que votre électricité sera coupée ce soir",
+  'msg.power-cutoff.detail': "Le message dit que votre électricité sera coupée ce soir, souvent parce qu’une facture « n’a pas été mise à jour », et vous demande d’appeler un « agent de l’électricité ». Les fournisseurs d’électricité préviennent plusieurs jours à l’avance et ne demandent pas d’appeler un numéro de portable ni d’installer une application. Payez uniquement dans l’application ou l’agence de votre fournisseur.",
+  'msg.reward-points-cash.title': "Points de fidélité à « convertir en argent » par un lien",
+  'msg.reward-points-cash.detail': "Le message dit que les points de fidélité de votre carte vont expirer et vous demande de les convertir en argent ou de passer par un lien. Le lien mène à une page qui demande les données de votre carte et le code à usage unique. Consultez vos points uniquement dans l’application de votre banque.",
   // 0.1.11: message warnings that were shown in English until now.
   'msg.gift-card.detail': "Le message vous demande d’acheter des cartes cadeaux ou d’envoyer leurs codes. Aucune vraie entreprise, administration ou employeur ne se fait payer en cartes cadeaux.",
   'msg.remote-access.detail': "Le message vous demande d’installer AnyDesk, TeamViewer ou une application semblable. L’expéditeur pourrait alors contrôler votre téléphone ou votre ordinateur, et vos applications bancaires.",

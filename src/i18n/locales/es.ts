@@ -118,6 +118,13 @@ export const es: Catalog = {
   'msg.combo.secrecy-payment.title': "Secreto más una petición de dinero o códigos",
   'msg.combo.secrecy-payment.detail': "El mensaje pide dinero, una transferencia o un código y además te dice que lo mantengas en secreto o que no cuelgues. Las peticiones honestas no necesitan secreto; habla antes con alguien de confianza.",
 
+  // 0.1.12: KYC and PAN, power cut-off and reward-point scams.
+  'msg.kyc-block.title': "Dice que bloquearán tu cuenta bancaria si no actualizas el KYC o el PAN",
+  'msg.kyc-block.detail': "El mensaje dice que tu cuenta está o será bloqueada, suspendida o cerrada y te pide actualizar tus datos de KYC o de la tarjeta PAN. Los bancos piden actualizar el KYC en su propia aplicación o en la sucursal, nunca con un enlace o un número de un mensaje de texto.",
+  'msg.power-cutoff.title': "Dice que esta noche te cortarán la electricidad",
+  'msg.power-cutoff.detail': "El mensaje dice que esta noche te cortarán la electricidad, a menudo porque una factura \"no se actualizó\", y te pide llamar a un \"funcionario de electricidad\". Las compañías eléctricas avisan con días de antelación y no piden llamar a un número de móvil ni instalar una aplicación. Paga solo en la aplicación o la oficina de tu compañía eléctrica.",
+  'msg.reward-points-cash.title': "Puntos de recompensa para \"canjear en efectivo\" con un enlace",
+  'msg.reward-points-cash.detail': "El mensaje dice que los puntos de recompensa de tu tarjeta están por caducar y te pide canjearlos en efectivo o con un enlace. El enlace lleva a una página que pide los datos de tu tarjeta y el código de un solo uso. Consulta tus puntos solo en la aplicación de tu banco.",
   // 0.1.11: message warnings that were shown in English until now.
   'msg.gift-card.detail': "El mensaje te pide comprar tarjetas de regalo o enviar sus códigos. Ninguna empresa, gobierno ni empleador real cobra con tarjetas de regalo.",
   'msg.remote-access.detail': "El mensaje te pide instalar AnyDesk, TeamViewer o una aplicación parecida. Eso permite al remitente controlar tu teléfono o tu ordenador y tus aplicaciones del banco.",

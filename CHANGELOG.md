@@ -4,6 +4,41 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.12] - 2026-12-03
+
+Three scam families common in India, and three false alarms on honest Indian messages removed. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Added (messages)
+
+- `msg.kyc-block` (medium): "your account is blocked / will be suspended, update your KYC / PAN card" (the SBI and YONO texts). It counts as an account threat, so with a link or a number to call the existing combos make it high.
+- `msg.power-cutoff` (medium): "your electricity will be disconnected tonight at 9.30 pm, your bill was not updated, call our electricity officer".
+- `msg.reward-points-cash` (medium): "your reward points worth Rs 4,987 expire today, kindly redeem in cash, click here".
+- All three are translated into the seven languages (machine translation).
+
+### Fixed
+
+- `msg.toll` no longer warns on the word "FASTag" alone. Indian drivers get an honest FASTag SMS at every toll plaza; the FASTag scams in the dev half are all caught by other rules.
+- `msg.authority-threat` no longer treats "your Aadhaar was used" as a police threat. "Your Aadhaar was used for authentication" is UIDAI's routine notice.
+- `msg.prize` no longer warns on "your reward points expire, redeem them": banks send that as an honest reminder. Only the cash-and-link form is warned (`msg.reward-points-cash`).
+
+### Added (benchmark)
+
+- 24 honest Indian English service messages written by hand (`bench/honest-service-sms.json`, `en-in`): KYC and PAN reminders (one of them an honest account freeze), planned power cuts, a disconnection notice, reward-point reminders and bank alerts. They were written before the new rules. The only Indian SMS set found with an honest class (CloveAI/india-spam-sms, MIT) is generated from templates, so it was not added.
+
+### Measured
+
+Rules were changed on the dev halves only; the test halves were run once after the freeze (`bench/results/test-0.1.12.json`).
+
+| Data | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| IMC25 English scam texts warned, 0.1.11 | 26.8% of 7,701 | 26.8% of 7,739 |
+| IMC25 English scam texts warned, 0.1.12 | 33.3% | 33.1% (32.1–34.2) |
+| IMC25 all languages, 0.1.11 → 0.1.12 | 26.5% → 30.5% | 25.9% → 29.9% of 12,307 (24.0% → 28.0% without the rows only the link rule flags) |
+| Honest messages warned in every public set (UCI, Mishra & Soni, MOZ-Smishing, Rahmi, MASSIVE) | no change | no change |
+| Hand-written honest Indian messages warned (24) | 4 with 0.1.11 rules, 1 with 0.1.12 | dev only |
+
+The one hand-written honest message still warned is a real-style bank debit alert, "Not you? Call 1800 ...": a scam that says the same is worded the same. No public set of real honest Indian bank SMS was found, so the false-alarm rate on Indian bank and utility messages is not measured.
+
 ## [0.1.11] - 2026-12-03
 
 Fewer false alarms from "send the money to this other number", and every message warning now shown in all seven translated languages. The public API is unchanged; verdict changes are recorded in the golden outputs.

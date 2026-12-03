@@ -1,5 +1,5 @@
 {
-  "$comment": "Honest service messages in Dutch, German, Italian and Portuguese: parcel notices, one-time codes, bank and operator notices, reminders. WRITTEN BY HAND by the maintainers in the usual wording of such messages; they are not real messages and name companies only as examples. They exist because no public set of honest transactional SMS in these languages was found (2026-12-03), and these are the messages a scam filter confuses with scams. A few are deliberately close to scam texts (failed delivery, new card sent, 'if this was not you, call'). Too few for a rate: read the result as a list of cases. Written after the 0.1.9 rules were frozen and used for tuning afterwards (dev).",
+  "$comment": "Honest service messages in Dutch, German, Italian, Portuguese and Indian English: parcel notices, one-time codes, bank and operator notices, reminders. WRITTEN BY HAND by the maintainers in the usual wording of such messages; they are not real messages and name companies only as examples. They exist because no public set of honest transactional SMS in these languages was found (2026-12-03), and these are the messages a scam filter confuses with scams. A few are deliberately close to scam texts (failed delivery, new card sent, 'if this was not you, call'). Too few for a rate: read the result as a list of cases. Written after the 0.1.9 rules were frozen and used for tuning afterwards (dev). The 24 Indian English messages (lang en-in: KYC and PAN, reward points, electricity, bank alerts) were added on 2026-12-03 before the rules for those scam families were written; the only Indian SMS set found with an honest class (CloveAI/india-spam-sms) is generated from templates, not real.",
   "messages": [
     { "lang": "nl", "text": "Uw PostNL-pakket wordt vandaag tussen 13:15 en 15:45 bezorgd. Niet thuis? Dan bieden we het aan bij de buren." },
     { "lang": "nl", "text": "Je pakket van bol is afgeleverd in de brievenbus." },
@@ -16,7 +16,6 @@
     { "lang": "nl", "text": "Je treinticket staat in de app. Goede reis!" },
     { "lang": "nl", "text": "Uw pakket kon niet worden bezorgd. Het ligt vanaf morgen 12:00 klaar bij het afhaalpunt." },
     { "lang": "nl", "text": "De monteur komt morgen tussen 8 en 12 uur." },
-
     { "lang": "de", "text": "DHL: Ihr Paket wird heute zwischen 12 und 15 Uhr zugestellt." },
     { "lang": "de", "text": "Ihre Sendung liegt in der Packstation 142 zur Abholung bereit. Abholcode: 4821." },
     { "lang": "de", "text": "Ihre TAN lautet 493021. Geben Sie diese TAN niemals an Dritte weiter." },
@@ -32,7 +31,6 @@
     { "lang": "de", "text": "Ihr Konto wurde erfolgreich eröffnet. Willkommen!" },
     { "lang": "de", "text": "Ihre Überweisung über 250,00 EUR wurde ausgeführt." },
     { "lang": "de", "text": "Ihr Abonnement verlängert sich am 01.01. automatisch." },
-
     { "lang": "it", "text": "Il tuo pacco è in consegna oggi tra le 10:00 e le 14:00." },
     { "lang": "it", "text": "Il tuo codice di verifica è 558201. Non condividerlo con nessuno." },
     { "lang": "it", "text": "Poste Italiane: la tua raccomandata è disponibile per il ritiro presso l'ufficio postale di Via Roma." },
@@ -48,7 +46,6 @@
     { "lang": "it", "text": "Bonifico di 300,00 EUR ricevuto sul tuo conto." },
     { "lang": "it", "text": "INPS: la sua domanda è stata accolta. Può consultare l'esito nell'area riservata MyINPS." },
     { "lang": "it", "text": "INPS: il pagamento della pensione di dicembre sarà disponibile dal 1 dicembre." },
-
     { "lang": "pt", "text": "CTT: a sua encomenda sera entregue hoje entre as 9h e as 13h." },
     { "lang": "pt", "text": "O seu codigo de verificacao e 204817. Nao partilhe este codigo." },
     { "lang": "pt", "text": "MB WAY: compra de 12,50 EUR aprovada em Continente." },
@@ -63,6 +60,30 @@
     { "lang": "pt", "text": "O tecnico chega amanha entre as 8h e as 12h." },
     { "lang": "pt", "text": "Transferencia de 200,00 EUR efetuada com sucesso." },
     { "lang": "pt", "text": "Caixa: seu FGTS foi creditado na sua conta." },
-    { "lang": "pt", "text": "Compra aprovada no cartao final 1234, valor R$ 2.300,00. Se nao reconhece, ligue para 4004 0001." }
+    { "lang": "pt", "text": "Compra aprovada no cartao final 1234, valor R$ 2.300,00. Se nao reconhece, ligue para 4004 0001." },
+    { "lang": "en-in", "text": "Dear Customer, KYC updation of your A/c XX1234 is due. Please submit your KYC documents at your home branch or through internet banking. Ignore if already done. -SBI" },
+    { "lang": "en-in", "text": "As per RBI guidelines, please update the KYC of your a/c XX4321 by 31-01-2027 to avoid restrictions on transactions. Visit your branch. The bank never asks for details over phone or SMS links. -Bank of Baroda" },
+    { "lang": "en-in", "text": "Your account XX9012 has been temporarily frozen as your KYC is not updated. Visit your nearest branch with ID and address proof to reactivate it. -PNB" },
+    { "lang": "en-in", "text": "Dear Customer, PAN is not updated in your a/c XX7788. Please submit a copy of your PAN card at the branch to avoid higher TDS. -SBI" },
+    { "lang": "en-in", "text": "Link your PAN with Aadhaar before 31-03-2027 to keep your PAN operative. Visit the e-filing portal of the Income Tax Department." },
+    { "lang": "en-in", "text": "Dear Customer, your Re-KYC is due. Update it in the YONO app under Services > Re-KYC, or at your branch. -SBI" },
+    { "lang": "en-in", "text": "You have 4,820 Reward Points on your HDFC Bank Credit Card XX1234. 1,200 points expire on 31-Dec-26. Redeem them on SmartBuy." },
+    { "lang": "en-in", "text": "Your SBI Card reward points worth Rs 1,205 expire on 31/12/2026. Redeem them in the SBI Card app or on the website." },
+    { "lang": "en-in", "text": "ICICI Bank: 2,500 reward points have been credited to your Credit Card XX5566 for your spends in November." },
+    { "lang": "en-in", "text": "Convert your Axis Bank EDGE reward points into cashback: 1 point = Rs 0.20, credited to your card statement. Log in to the Axis Mobile app to redeem." },
+    { "lang": "en-in", "text": "Dear Consumer, your electricity bill of Rs 1,846 for Consumer No 123456789 is due on 15-12-2026. Pay online through the official app or website. -MSEDCL" },
+    { "lang": "en-in", "text": "Dear Consumer, power supply in your area will be interrupted on 05-12-2026 from 10:00 AM to 2:00 PM due to maintenance work. Inconvenience regretted. -BESCOM" },
+    { "lang": "en-in", "text": "Power supply will be cut tomorrow from 9 AM to 1 PM in Sector 21 and Sector 22 due to line maintenance. -UHBVN" },
+    { "lang": "en-in", "text": "Disconnection notice: electricity bill of Rs 3,210 for CA No 60012345 is overdue. Supply will be disconnected after 7 days if not paid. Pay in the official app or at the cash counter. -TPDDL" },
+    { "lang": "en-in", "text": "Payment of Rs 1,846 for Consumer No 123456789 has been received. Thank you for paying your electricity bill. -MSEDCL" },
+    { "lang": "en-in", "text": "Your Indane LPG refill booking no 123456 is confirmed. Cash memo amount Rs 903. Delivery within 2 days." },
+    { "lang": "en-in", "text": "Rs 2,500 debited from A/c XX1234 on 03-12-26 to UPI merchant. Not you? Call 1800 1234 or SMS BLOCK to 9223008333. -SBI" },
+    { "lang": "en-in", "text": "Your HDFC Bank Credit Card XX1234 has been blocked as requested. A replacement card will be sent to your registered address." },
+    { "lang": "en-in", "text": "Your Debit Card XX9876 is blocked due to 3 wrong PIN attempts. It will be unblocked automatically after 24 hours. -Axis Bank" },
+    { "lang": "en-in", "text": "As requested, your FD account XX3344 has been closed and Rs 50,000 credited to your savings account. -Canara Bank" },
+    { "lang": "en-in", "text": "482913 is the OTP for your transaction of Rs 2,999 at Amazon on HDFC Bank card XX1234. Valid for 10 minutes. Do not share the OTP with anyone." },
+    { "lang": "en-in", "text": "Your Aadhaar was used for authentication on 03-12-2026 at 10:15. If this was not done by you, contact UIDAI on 1947." },
+    { "lang": "en-in", "text": "FASTag balance for vehicle MH12AB1234 is low (Rs 85). Recharge to avoid double toll charges." },
+    { "lang": "en-in", "text": "Your Jio number will be deactivated if not recharged within 15 days of plan expiry. Recharge in the MyJio app." }
   ]
 }

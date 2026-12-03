@@ -447,7 +447,19 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: ['Your parcel is on hold, pay the redelivery fee', 'Evri: Your order is at your local depot since nobody answered', 'CORREOS: Su paquete esta listo para la entrega, confirme el pago de aduanas', 'DHL: Ihr Paket unterliegt einer Zollgebühr (2.99€) die Sie bezahlen müssen', 'PostNL: voor uw pakket zijn de verzendkosten nog niet betaald', 'Si prega di riprogrammare la consegna', 'DHL: seu pacote está preso em nosso centro de distribuição'],
     neg: ['Your parcel was delivered', 'Tu pedido fue entregado ayer', 'Uw pakket is bezorgd bij de buren', 'Ihr Paket wurde zugestellt', 'Ihr Paket konnte nicht zugestellt werden und liegt ab morgen in der Filiale bereit', 'Il tuo pacco è stato consegnato', 'Sua encomenda foi entregue'],
   },
-  'msg.toll': { pos: ['You have an unpaid toll balance of $4.15', 'INFO ANTAI : vous avez un retard de paiement de 35 euros'], neg: ['Call our toll-free number', 'Le paiement de votre commande est confirmé'] },
+  'msg.toll': { pos: ['You have an unpaid toll balance of $4.15', 'INFO ANTAI : vous avez un retard de paiement de 35 euros'], neg: ['Call our toll-free number', 'Le paiement de votre commande est confirmé', 'FASTag balance for vehicle MH12AB1234 is low (Rs 85). Recharge to avoid double toll charges.'] },
+  'msg.kyc-block': {
+    pos: ['DEAR SBI YONO USER Your A/C has been BLOCKED today. Please update PAN CARD for EKYC through NETBANKING. click here.', 'Dear customer your account will be suspended, please update your KYC immediately'],
+    neg: ['Dear Customer, KYC updation of your A/c XX1234 is due. Please submit your KYC documents at your home branch.', 'Your account XX9012 has been temporarily frozen as your KYC is not updated. Visit your nearest branch.', 'Your Debit Card XX9876 is blocked due to 3 wrong PIN attempts.'],
+  },
+  'msg.power-cutoff': {
+    pos: ['Dear consumer your Electricity power will be disconnected tonight at 9.30pm because your last month bill was not update', 'Please immediately contact our electricity officer'],
+    neg: ['Power supply will be cut tomorrow from 9 AM to 1 PM in Sector 21 due to line maintenance.', 'Disconnection notice: electricity bill of Rs 3,210 is overdue. Supply will be disconnected after 7 days if not paid.', 'Pay your bill at the electricity office'],
+  },
+  'msg.reward-points-cash': {
+    pos: ['Dear Customer Your HDFC Credit Card Reward Point Worth Rs.4987 will expire today Kindly Redeem your point in Cash Click here', 'Your reward points expire today, redeem now: https://points-redeem.example'],
+    neg: ['Your SBI Card reward points worth Rs 1,205 expire on 31/12/2026. Redeem them in the SBI Card app.', 'You have 4,820 Reward Points on your HDFC Bank Credit Card. 1,200 points expire on 31-Dec-26.'],
+  },
   'msg.tax-refund': {
     pos: ['You are eligible for a tax refund', 'U ontvangt nog een teruggave van 678,69 euro', 'INPS: Pagamento di 956 EURO fallito per mancanza di aggiornamento dati bancari'],
     neg: ['File your taxes before April', 'INPS: il pagamento della pensione di dicembre sarà disponibile dal 1 dicembre', 'Ik moet mijn belastingaangifte nog doen', 'Domani vado all\'ufficio postale'],
@@ -504,7 +516,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
       'DHL: Ihr Paket ist da https://www.paket.de/abholen',
     ],
   },
-  'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday'] },
+  'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday', 'Your Aadhaar was used for authentication on 03-12-2026 at 10:15.'] },
   'msg.remote-access': { pos: ['Please install AnyDesk so I can help you'], neg: ['Please install the update'] },
   'msg.credential-request': { pos: ['Reply with your password to confirm'], neg: ['Never share your password'] },
   'msg.move-to-chat': { pos: ['Contact us on WhatsApp for details', 'Join our free Telegram group for daily picks'], neg: ['We use WhatsApp at home'] },

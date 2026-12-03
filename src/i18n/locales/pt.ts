@@ -118,6 +118,13 @@ export const pt: Catalog = {
   'msg.combo.secrecy-payment.title': "Segredo mais um pedido de dinheiro ou códigos",
   'msg.combo.secrecy-payment.detail': "A mensagem pede dinheiro, uma transferência ou um código e também manda você guardar segredo ou não desligar. Pedidos honestos não precisam de segredo; fale antes com alguém de confiança.",
 
+  // 0.1.12: KYC and PAN, power cut-off and reward-point scams.
+  'msg.kyc-block.title': "Diz que sua conta bancária será bloqueada se você não atualizar o KYC ou o PAN",
+  'msg.kyc-block.detail': "A mensagem diz que sua conta está ou será bloqueada, suspensa ou encerrada e pede que você atualize seus dados de KYC ou do cartão PAN. Os bancos pedem a atualização do KYC no próprio aplicativo ou na agência, nunca por um link ou um número enviado por mensagem.",
+  'msg.power-cutoff.title': "Diz que sua energia elétrica será cortada esta noite",
+  'msg.power-cutoff.detail': "A mensagem diz que sua energia elétrica será cortada esta noite, muitas vezes porque uma conta \"não foi atualizada\", e pede que você ligue para um \"funcionário da companhia elétrica\". As companhias de energia avisam com dias de antecedência e não pedem que você ligue para um celular nem instale um aplicativo. Pague só no aplicativo ou no escritório da sua companhia de energia.",
+  'msg.reward-points-cash.title': "Pontos de recompensa para \"resgatar em dinheiro\" por um link",
+  'msg.reward-points-cash.detail': "A mensagem diz que os pontos de recompensa do seu cartão vão expirar e pede que você os resgate em dinheiro ou por um link. O link leva a uma página que pede os dados do seu cartão e o código de uso único. Confira seus pontos só no aplicativo do seu banco.",
   // 0.1.11: message warnings that were shown in English until now.
   'msg.gift-card.detail': "A mensagem pede que você compre cartões-presente ou envie os códigos deles. Nenhuma empresa, governo ou empregador de verdade aceita pagamento em cartões-presente.",
   'msg.remote-access.detail': "A mensagem pede que você instale AnyDesk, TeamViewer ou um aplicativo parecido. Isso deixa quem enviou controlar seu celular ou computador e seus aplicativos de banco.",
