@@ -65,6 +65,8 @@ export const id: Catalog = {
   'cmd.unix.pipe-to-shell.title': 'Mengunduh skrip dan langsung menjalankannya',
   'cmd.unix.pipe-to-shell.detail': 'Perintah ini mengunduh skrip dan langsung mengirimkannya ke shell, sehingga skrip berjalan sebelum ada yang sempat membacanya.',
   'cmd.known-installer.title': 'Perintah instalasi resmi untuk {name}',
+  'cmd.unlisted-installer.title': "Mengunduh dan menjalankan skrip instalasi dari {host}",
+  'cmd.unlisted-installer.detail': "Banyak alat pengembang dipasang dengan cara ini, dan halaman palsu \"verifikasi bahwa Anda manusia\" memakai trik yang sama. SafetyCatch tidak mengenal alamat ini. Jalankan hanya jika Anda sendiri menyalinnya dari situs web resmi proyek tersebut, bukan karena halaman web atau pesan menyuruh Anda.",
   'page.combo.clickfix.title': 'Serangan ClickFix: pemeriksaan palsu yang membuat Anda menjalankan perintah',
   'page.combo.clickfix.detail': 'Halaman ini menggabungkan langkah keyboard (buka Run atau Terminal, tempel, tekan Enter) dengan cerita palsu "verifikasi bahwa Anda manusia" atau "perbaiki kesalahan". Melakukannya akan menjalankan perintah yang diletakkan halaman ini di clipboard Anda.',
   'page.combo.ugc-instructions.title': 'Langkah tempel-dan-jalankan di halaman yang dibagikan',

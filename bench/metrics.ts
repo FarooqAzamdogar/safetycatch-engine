@@ -9,6 +9,8 @@ export interface Scored {
   label: 0 | 1;
   score: number;
   flagged: boolean;
+  /** Level high or above: what the paste guard and the agent guard stop (0.1.14). */
+  high?: boolean;
   us: number;
   slice: string | undefined;
   rules: string[];

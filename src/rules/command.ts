@@ -988,6 +988,16 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     tags: ['known-installer'],
     advice: ['advice.cmd.installer'],
   },
+  {
+    id: 'cmd.unlisted-installer',
+    analyzer: 'command',
+    severity: 'medium',
+    weight: 40,
+    title: 'Downloads and runs an install script from {host}',
+    detail: 'Many developer tools are installed this way, and fake "verify you are human" pages use the same trick. SafetyCatch does not know this address. Run it only if you copied it yourself from the project\'s own website, not because a web page or a message told you to.',
+    tags: ['unlisted-installer'],
+    advice: ['advice.cmd.installer'],
+  },
 
   // ---------------------------------------------------------------- combinations
   {

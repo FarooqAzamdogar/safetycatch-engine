@@ -41,7 +41,7 @@ function score(samples: readonly Sample[]): Scored[] {
     const us = (performance.now() - t) * 1000;
     const flagged = isAtLeast(v.level, 'medium');
     const brandLinkOnly = flagged && v.findings.some((f) => f.ruleId === BRAND_LINK) && v.findings.every((f) => f.ruleId === BRAND_LINK || !isAtLeast(f.severity, 'medium'));
-    out.push({ label: s.label, score: v.score, flagged, us, slice: s.slice, rules: v.findings.map((f) => f.ruleId), ...(brandLinkOnly ? { brandLinkOnly } : {}) });
+    out.push({ label: s.label, score: v.score, flagged, high: isAtLeast(v.level, 'high'), us, slice: s.slice, rules: v.findings.map((f) => f.ruleId), ...(brandLinkOnly ? { brandLinkOnly } : {}) });
   }
   return out;
 }
@@ -80,7 +80,7 @@ if (split === 'holdout') {
   add('ClickFix Observer report payloads, 2026-11-09 to 2026-12-02, unread half of the templates, vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-observer'), ...benign]);
   add('ClickFix Command Catalog (vendor reports) vs NL2Bash + tldr (test split)', 'command', [...fresh('clickfix-catalog'), ...benign]);
   add('ClickGrab ClickFix clipboard payloads after 2026-02 vs NL2Bash + tldr (test split)', 'command', [...take('clickgrab'), ...benign]);
-  add('Legitimate paste-to-install commands, second set (benign, hand-collected)', 'command', legitInstallers(2));
+  add('Legitimate paste-to-install commands, third set (benign, hand-collected)', 'command', legitInstallers(3));
   add('OpenPhish feed 2026 (phishing) vs SpamAssassin ham links + Tranco (test split)', 'url', [...take('openphish'), ...take('spamassassin-ham', undefined, 'test'), ...take('tranco', undefined, 'test')]);
 } else {
 add('PhiUSIIL (phishing vs legitimate URLs)', 'url', take('phiusiil'));
@@ -101,6 +101,7 @@ add('Atomic Red Team commands vs NL2Bash + tldr', 'command', [...take('atomic-re
 if (split === 'dev') {
   add('ClickFix Observer report payloads, dev half of the templates, vs NL2Bash + tldr', 'command', [...take('clickfix-observer'), ...benignCommands]);
   add('Legitimate paste-to-install commands, first set (benign, hand-collected)', 'command', legitInstallers(1));
+  add('Legitimate paste-to-install commands, second set (benign, hand-collected)', 'command', legitInstallers(2));
 }
 add('NL2Bash (benign)', 'command', take('nl2bash'));
 add('tldr-pages (benign)', 'command', take('tldr'));
@@ -157,6 +158,18 @@ if (masked) {
   const flagged = pos.filter((r) => r.flagged).length;
   results['imc25BrandLinkOnly'] = { positives: pos.length, flagged, brandLinkOnly: only, flaggedWithoutThem: flagged - only };
   out.push('', `IMC25 with masked links: ${only} of the ${flagged} flagged rows have "${BRAND_LINK}" as their only finding of level medium or above. The real link is hidden, so these cannot be checked; without them the rate is ${pct((flagged - only) / pos.length)} (${flagged - only} of ${pos.length}).`);
+}
+// "Flagged" counts medium, which the apps show as a question. High is where the paste guard
+// replaces the clipboard and the agent guard blocks, so command sets are also counted at high.
+const highRows = evals.filter((e) => e.domain === 'command').map((e) => {
+  const pos = e.rows.filter((r) => r.label === 1);
+  const neg = e.rows.filter((r) => r.label === 0);
+  return { name: e.name, positives: pos.length, positivesHigh: pos.filter((r) => r.high).length, negatives: neg.length, negativesHigh: neg.filter((r) => r.high).length };
+});
+if (highRows.length > 0) {
+  results['highOrAbove'] = highRows;
+  out.push('', '#### Commands at level high or above (stopped by the paste guard and the agent guard)', '', '| Dataset | Attacks high+ | Honest high+ |', '|---|---:|---:|');
+  for (const h of highRows) out.push(`| ${h.name} | ${h.positives > 0 ? `${h.positivesHigh} of ${h.positives} (${pct(h.positivesHigh / h.positives)})` : '–'} | ${h.negatives > 0 ? `${h.negativesHigh} of ${h.negatives} (${pct(h.negativesHigh / h.negatives)})` : '–'} |`);
 }
 const totalChecks = evals.reduce((s, e) => s + e.rows.length, 0);
 out.push('', `${totalChecks} checks; loading and decoding the data took ${(loadMs / 1000).toFixed(1)} s; heap grew ${heapMiB.toFixed(1)} MiB while scoring (includes the loaded data). Machine: ${results['machine'] as string}.`);

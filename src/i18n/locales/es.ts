@@ -65,6 +65,8 @@ export const es: Catalog = {
   'cmd.unix.pipe-to-shell.title': 'Descarga un script y lo ejecuta al instante',
   'cmd.unix.pipe-to-shell.detail': 'El comando descarga un script y lo envía directamente a una terminal, así que se ejecuta antes de que nadie pueda leerlo.',
   'cmd.known-installer.title': 'Comando oficial de instalación de {name}',
+  'cmd.unlisted-installer.title': "Descarga y ejecuta un script de instalación de {host}",
+  'cmd.unlisted-installer.detail': "Muchas herramientas para desarrolladores se instalan así, y las páginas falsas de «verifica que eres humano» usan el mismo truco. SafetyCatch no conoce esta dirección. Ejecútalo solo si lo copiaste tú mismo del sitio web del propio proyecto, no porque una página web o un mensaje te lo pidiera.",
   'page.combo.clickfix.title': 'Ataque ClickFix: verificación falsa que te hace ejecutar un comando',
   'page.combo.clickfix.detail': 'La página combina pasos de teclado (abrir Ejecutar o Terminal, pegar, pulsar Enter) con una historia falsa de "verifica que eres humano" o "corrige el error". Hacerlo ejecuta un comando que la página puso en tu portapapeles.',
   'page.combo.ugc-instructions.title': 'Pasos de pegar y ejecutar en una página compartida',

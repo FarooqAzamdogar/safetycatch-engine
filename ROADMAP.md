@@ -42,7 +42,7 @@ Done in 0.1.3 to 0.1.5 (2026-12-03): PhreshPhish and CredData by script; stricte
 
 Open:
 
-- **Legitimate installers:** 39 of 50 unseen honest install commands were flagged (0.1.4 rules). A list cannot keep up. Give `curl … | sh` from an unknown but plain HTTPS host its own wording and level ("downloads and runs a script from <host>") instead of the attack wording, and collect a third set before measuring again.
+- **Legitimate installers:** done in 0.1.14 (`cmd.unlisted-installer`, medium): unseen honest installers rated high fell from 47 to 13 of 50 on a third, held-out set, with no ClickFix Observer payload lowered. Open: the 13 that stay high (bare addresses such as `pkgx.sh`, GitHub raw files, install word only in a folder); a fourth installer set before the next claim; the apps' own signal that the text came from a web page that wrote to the clipboard (0.3), which would let a medium installer from a "verify you are human" page be raised again.
 - **ClickFix templates never flagged:** 11 of 44 in the unread half. Take a new slice (ClickFix Observer after 2026-12-02) as the next held-out set before reading these.
 - `secret.generic-key` on the CredData test half adds 7 points of recall, not the 45 of the dev half: look at Token (48%), API (36%), Password (37%) and UUID (9%) there, tuning on the dev half only.
 - Domains still without a source: `adobedtm.com`, `behance.net` (see `UNVERIFIED_BRAND_DOMAINS`).

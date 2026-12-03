@@ -39,6 +39,58 @@ const DANGER_TAGS = ['lure', 'concealment', 'stealth', 'encoded', 'obfuscation',
 /** Tags explained away by an official installer URL. */
 const INSTALLER_TAGS = ['download', 'execute', 'pipe-to-shell', 'powershell-flags', 'policy-bypass', 'tls-setup'];
 
+/** Rules whose findings an install-script address explains (they carry an installer tag). */
+const INSTALLER_RULE_IDS: ReadonlySet<string> = new Set([...COMMAND_RULES.filter((r) => r.tags?.some((t) => INSTALLER_TAGS.includes(t))).map((r) => r.id), 'url.executable-path']);
+/** First host label that names an install or download service ("get.k0s.sh", "install.zerotier.com"). */
+const INSTALL_HOST_LABEL_RE = /^(?:get|install|installer|setup|sh|sdk|dl|download|downloads|pkg|run|cli)[.-]/;
+/** A file name that names an install script ("/install.sh", "/linux-installer.sh", "/get-cli", "/elan-init.sh"). */
+const INSTALL_PATH_RE = /(?:^|[/_.-])(?:install|setup|bootstrap|kickstart|get|init|launch|download)/;
+/** Things honest install one-liners do not do: send data, skip certificate checks, hide output, run in the background. */
+const NOT_INSTALLER_RE = /\bcurl(?:\.exe)?\b[^|\n)]{0,300}\s(?:-[a-zA-Z]*k[a-zA-Z]*|--insecure|-d|--data(?:-[a-z]+)?|-F|--form)(?=\s|$)|\bnohup\b|\bdisown\b|>\s{0,3}\/dev\/null|>\s{0,3}nul\b|[;&]\s{0,3}exit\b|\bcmd(?:\.exe)?\s{1,5}\/[ck]\b/;
+
+/**
+ * The host of a download-and-run command that has the shape of an honest
+ * project installer, or undefined. Every address must be on one registrable
+ * domain, plain (https or no scheme, no IP address, no long hex or UUID id, no
+ * query) and at least one must name an install script. This is a shape, not a
+ * reputation: an attacker can copy it, which is why the result stays medium.
+ */
+function unlistedInstallerHost(view: string, urls: readonly string[]): string | undefined {
+  // Plain http is never an honest installer. Addresses written without a scheme come back from
+  // extractUrls with one added, so the command text is checked, not the extracted address.
+  if (urls.length === 0 || NOT_INSTALLER_RE.test(view) || /\bhttp:\/\//i.test(view)) return undefined;
+  let domain: string | undefined;
+  let host = '';
+  let named = false;
+  for (const raw of urls) {
+    let parsed: URL;
+    try {
+      parsed = new URL(/^https?:\/\//i.test(raw) ? raw : `https://${raw}`);
+    } catch {
+      return undefined;
+    }
+    const info = hostInfo(parsed.hostname);
+    if (info.isIp || !info.isIcann || !info.domain || parsed.search !== '' || parsed.port !== '') return undefined;
+    if (domain !== undefined && info.domain !== domain) return undefined;
+    domain = info.domain;
+    // Shared hosting (GitHub raw files, cloud storage, tunnels, site builders): anyone can put a
+    // script there, so the address says nothing about who published it.
+    if (platformOf(parsed.hostname, parsed.pathname)) return undefined;
+    const path = parsed.pathname.toLowerCase();
+    if (path.split('/').some((seg) => /^[0-9a-f]{8,}$/.test(seg) && /\d/.test(seg) && /[a-f]/.test(seg)) || /[0-9a-f]{8}-[0-9a-f]{4}-/.test(path)) return undefined;
+    // A host label counts only directly on the registrable domain ("get.k0s.sh"), so that
+    // "get.docker.com.evil.example" does not.
+    const label = parsed.hostname.slice(0, Math.max(0, parsed.hostname.length - info.domain.length - 1));
+    // The install word must be in the file name, not in a folder ("/Get-System-Techniques/…/x.ps1").
+    const file = path.split('/').filter((seg) => seg.length > 0).pop() ?? '';
+    if ((INSTALL_HOST_LABEL_RE.test(`${label}.`) && !label.includes('.')) || INSTALL_PATH_RE.test(`/${file}`)) {
+      named = true;
+      host ||= parsed.hostname;
+    }
+  }
+  return named ? host : undefined;
+}
+
 /** Undo common command obfuscation so that hidden words can be matched. */
 export function deobfuscateCommand(text: string): { text: string; tricks: string[] } {
   const tricks: string[] = [];
@@ -240,6 +292,17 @@ export function analyzeCommandInternal(input: unknown, depth: number): Verdict {
     b.clearTag('execute');
     b.add('cmd.known-installer', { params: { name }, evidence: urls[0] });
     b.meta['knownInstaller'] = name;
+  } else if (depth === 0 && !DANGER_TAGS.some((t) => b.hasTag(t)) && b.findings.some((f) => !f.ruleId.startsWith('url.')) && b.findings.every((f) => INSTALLER_RULE_IDS.has(f.ruleId))) {
+    // 0.1.14: an installer that is not on the list. Without this, every honest
+    // `curl … | sh` from a project the list does not know was rated like an attack.
+    const host = unlistedInstallerHost(view, urls);
+    if (host !== undefined) {
+      b.remove(() => true);
+      b.clearTag('download');
+      b.clearTag('execute');
+      b.add('cmd.unlisted-installer', { params: { host }, evidence: urls[0] });
+      b.meta['unlistedInstaller'] = host;
+    }
   }
 
   if (decoded.length > 0) b.meta['decodedPayloads'] = decoded.length;

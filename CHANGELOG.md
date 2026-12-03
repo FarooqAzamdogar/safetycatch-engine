@@ -4,6 +4,42 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.14] - 2026-12-04
+
+Honest install commands from projects the engine does not know are no longer rated like an attack. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Changed (commands)
+
+- New finding `cmd.unlisted-installer` (medium): "Downloads and runs an install script from {host}". Until now every `curl … | sh`, `sh -c "$(curl …)"` or `irm … | iex` from a project missing from the installer list was **high**, the same as a ClickFix payload, so the paste guard replaced the clipboard and the agent guard blocked it. It now gets this medium finding instead when all of the following hold:
+  - the only findings are the download-and-run ones (pipe to a shell, `irm | iex`, execution-policy bypass, TLS setup, a `.ps1`/`.sh` address);
+  - every address is on one registrable domain, uses https or no scheme, has no IP address, port, query, long hex id or UUID, and is not shared hosting (GitHub raw files, cloud storage, tunnels, site builders, paste sites);
+  - an address names an install script: in the file name (`install.sh`, `linux-installer.sh`, `get-cli`, `elan-init.sh`, `launch`) or as the label directly on the domain (`get.k0s.sh`, `install.zerotier.com`, `sh.rustup.rs`);
+  - nothing in the command sends data (`curl -d`, `-F`), skips certificate checks (`-k`, `--insecure`), hides output or runs in the background (`>/dev/null`, `>nul`, `nohup`, `disown`), ends with `exit`, goes through `cmd /c`, hides a window, decodes text or carries "verify you are human" wording.
+- This is a shape, not a reputation. An attacker can name a script `install.sh` on their own domain; that is why the level stays medium (the apps ask) and the wording tells the reader to run it only if they copied it from the project's own site.
+- Bare addresses (`curl https://pkgx.sh | sh`) stay high: the address alone does not say "installer", and ClickFix payloads look like that.
+- Translations of the new finding in all seven languages (machine translation).
+
+### Added (benchmark)
+
+- `bench/legit-installers-3.json`: a third set of 50 honest install commands (35 Unix, 15 Windows) from projects not in the first two sets or the installer list, each matched word for word on its official page, collected before the rule was frozen and run once. The second set is now a tuning set.
+- Command datasets also report how many rows are rated **high or above**, the level at which the paste guard and the agent guard stop a command. "Flagged" (medium or above) does not show this change, because medium is still flagged.
+
+### Measured
+
+Tuned on the first two installer sets with the installer list removed and on the dev half of the ClickFix Observer templates; the held-out sets were run once after the freeze (`bench/results/holdout-0.1.14.json`, `test-0.1.14.json`).
+
+| High or above | 0.1.13 | 0.1.14 |
+|---|---:|---:|
+| **Third installer set, 50 honest commands never seen (held out)** | **47 (94%)** | **13 (26%)** |
+| ClickFix Observer, unread half, 399 attack payloads (held out) | 353 | 353 |
+| ClickFix Command Catalog, 52 attack techniques (held out) | 39 | 38 |
+| Atomic Red Team test half, 781 | 67 | 67 |
+| NL2Bash + tldr test half, 21,102 honest | 35 | 34 |
+
+- Medium or above ("flagged") is unchanged on every dataset, test and held-out: 47 of 50 honest installers are still asked about; none is passed silently.
+- One Command Catalog technique went from high to medium. It is still flagged; it was not inspected, so that set stays held out.
+- On the dev half the ClickFix Observer payloads were untouched: about 500 of them are `irm '<domain>/<16 hex digits>'|iex`, which has no install word and has a hex id.
+
 ## [0.1.13] - 2026-12-03
 
 More French and Spanish scam texts recognised, and the first false-alarm checks for those two languages. The public API is unchanged; verdict changes are recorded in the golden outputs.

@@ -450,11 +450,12 @@ export function honestServiceSms(): Sample[] {
   return doc.messages.map((m) => ({ dataset: 'honest-service-sms', domain: 'message' as const, label: 0 as const, text: m.text, split: 'dev' as const, slice: m.lang }));
 }
 
-/** Hand-collected legitimate install commands (bench/legit-installers.json). */
-export function legitInstallers(set: 1 | 2): Sample[] {
-  const doc = JSON.parse(readFileSync(new URL(set === 1 ? './legit-installers.json' : './legit-installers-2.json', import.meta.url), 'utf8')) as { commands: Array<{ command: string }> };
-  // The first set was used to extend the engine's installer list (dev); the second is held out.
-  return doc.commands.map((c) => ({ dataset: 'legit-installers', domain: 'command' as const, label: 0 as const, text: c.command, split: set === 1 ? ('dev' as const) : ('holdout' as const) }));
+/** Hand-collected legitimate install commands (bench/legit-installers.json, -2.json, -3.json). */
+export function legitInstallers(set: 1 | 2 | 3): Sample[] {
+  const file = set === 1 ? './legit-installers.json' : `./legit-installers-${set}.json`;
+  const doc = JSON.parse(readFileSync(new URL(file, import.meta.url), 'utf8')) as { commands: Array<{ command: string }> };
+  // The first two sets were used for tuning (the second was held out until 0.1.5); the third is held out.
+  return doc.commands.map((c) => ({ dataset: 'legit-installers', domain: 'command' as const, label: 0 as const, text: c.command, split: set === 3 ? ('holdout' as const) : ('dev' as const) }));
 }
 
 /** Phishing links from the OpenPhish community feed. */
