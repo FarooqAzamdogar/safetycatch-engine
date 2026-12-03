@@ -477,6 +477,19 @@ export const RULE_CASES: Record<string, RuleCase> = {
     ],
     neg: ['Ja mandei o valor, obrigado', 'O meu nome e Carlos, o meu numero e 852914830', 'Confirmado. Transferiste 500.00MT para 852914830', 'Rekening listrik bulan ini sudah dibayar', 'Nanti saya transfer ya'],
   },
+  'msg.pay-redirect-reason': {
+    pos: ['A minha conta tem problema', 'o meu numero atingiu o limite', 'o valor nao manda naquele numero', 'a confirmacao vem em nome de ana', 'ini rekeningnya bri a/n budi'],
+    neg: ['Recebi o valor, obrigado', 'Qual e o teu nome?', 'O problema foi resolvido'],
+  },
+  'msg.combo.pay-redirect': {
+    pos: [
+      'Minha conta tem problema, o valor podes transferir neste nr 857939671, tem M-pesa, vem o nome de Tito Francisco',
+      'O valor nao manda naquele numero, manda neste nr 858154141 na M-pesa em nome de Simão',
+      'Ini Rekeningnya BRI. Rek: 0881-1010-3433-4506 A/n. RASTO MURDOYO.',
+    ],
+    // Payment instructions without an excuse stay a note, not a warning.
+    neg: ['O valor mande para o número 8415546412, em nome de João Paulo.', 'Ja mandei o valor, obrigado'],
+  },
   'msg.brand-link-mismatch': {
     pos: ['DHL: Your parcel arrives today. Track it: https://parcel-track.example/a', 'HSBC Alert - a new payee was added: https://hsbc-check.example/a', 'Sign in to your Netflix account here: https://billing-update.example/a', '[PostNL] Uw pakket heeft ons sorteercentrum verlaten. Volg uw pakket via: https://pakket-volgen.example/a', 'PostePay: il tuo ordine https://poste-id.example/a'],
     neg: [

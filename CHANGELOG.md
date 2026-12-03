@@ -4,6 +4,33 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.11] - 2026-12-03
+
+Fewer false alarms from "send the money to this other number", and every message warning now shown in all seven translated languages. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Changed (messages)
+
+- `msg.pay-other-name` is now **low** (weight 20, was medium 35). On its own, "send it to this number, it comes in the name of X" is also how honest people tell each other where to pay, and it flagged 1.3 to 1.8% of honest Mozambican SMS.
+- New combo `msg.combo.pay-redirect` (medium 45) when the payment instruction comes with an excuse: the usual number or account "has a problem" or reached its limit, "do not send it to that number", "it is better to send it here", or the receipt "will come in the name of" someone else. Portuguese and Indonesian (the Indonesian "this is the account, a/n ..." form counts as both parts). The signal rule is `msg.pay-redirect-reason` (silent).
+
+### Added (translations)
+
+- The 33 message warnings that were still shown in English (titles and details, for example `msg.brand-link-mismatch`, `msg.pay-other-name`, the family, job and investment combos) are translated into Spanish, French, Portuguese, Arabic, Hindi, Urdu and Indonesian, and so are the explanations of `msg.gift-card`, `msg.remote-access` and `msg.apk-install`. Machine translation, like the rest of these files; it needs native review.
+- A test now fails if a visible message warning has an English title or explanation but no translation in one of the seven languages.
+
+### Measured
+
+Rules were changed on the dev halves only; the test halves were run once after the freeze (`bench/results/test-0.1.11.json`). Only MOZ-Smishing changed.
+
+| Data | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| MOZ-Smishing, honest messages warned (medium or above), 0.1.10 | 12 of 909 (1.32%) | 16 of 887 (1.80%, 1.11–2.91) |
+| MOZ-Smishing, honest messages warned, 0.1.11 | 5 of 909 (0.55%) | 10 of 887 (1.13%, 0.61–2.06) |
+| MOZ-Smishing, scam messages warned, 0.1.10 | 234 of 283 (82.7%) | 217 of 267 (81.3%, 76.2–85.5) |
+| MOZ-Smishing, scam messages warned, 0.1.11 | 173 of 283 (61.1%) | 148 of 267 (55.4%, 49.4–61.3) |
+
+This is a trade, not a free gain: 6 fewer false alarms cost 69 scam messages that are no longer warned at medium. Those messages still get the low-level note from `msg.pay-other-name`. Every other dataset gave the same counts as 0.1.10.
+
 ## [0.1.10] - 2026-12-03
 
 The first false-alarm measurements for Dutch, German, Italian and Portuguese, a rule for "send the money to this other number", and 25 European and Brazilian companies in the brand list. The public API is unchanged; verdict changes are recorded in the golden outputs.

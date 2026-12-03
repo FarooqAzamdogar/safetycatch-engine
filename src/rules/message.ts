@@ -12,7 +12,10 @@ import { type LangPattern, phrase, type RuleDef } from './types.ts';
 const L = (lang: string, source: string): LangPattern => phrase(lang, source);
 const m = (r: Omit<RuleDef, 'analyzer'>): RuleDef => ({ analyzer: 'message', ...r });
 
-const SMISHING_REFS = ['https://unit42.paloaltonetworks.com/global-smishing-campaign/'];
+/** Indonesian "this is the account, in the name of ...": used by two rules. */
+const PAY_ID = '\\b(?:ini|ni)\\b[^!?\\n]{0,12}\\brek(?:ening)?(?:nya)?\\b[^!?\\n]{0,70}\\ba[\\/.]?n\\b|\\b(?:transfer|kirim|dikirim|di kirim|ditransfer)\\b[^!?\\n]{0,50}\\b(?:rek|rekening|bri|bca|bni|mandiri)\\b[^!?\\n]{0,70}\\ba[\\/.]?n\\b';
+
+const SMISHING_REFS =['https://unit42.paloaltonetworks.com/global-smishing-campaign/'];
 
 export const MESSAGE_RULES: readonly RuleDef[] = [
   m({
@@ -332,19 +335,37 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     ],
   }),
   // 0.1.10 (MOZ-Smishing and Rahmi & Wibisono, dev halves): "send the amount to this number, it comes in the name of X".
+  // 0.1.11: alone it is a note, not a warning. Honest people send the same payment instructions in the same
+  // words (MOZ-Smishing, honest half: 1.3 to 1.8% flagged in 0.1.10). The warning is the combo below.
   m({
     id: 'msg.pay-other-name',
-    severity: 'medium',
-    weight: 35,
-    title: 'Tells you to pay into a number or account in another name',
-    detail: 'The message gives a number or account to send money to and says whose name will appear. People who have taken over a chat, or who pretend to be a seller, a relative or a boss, send exactly this. Before you pay, call the person on the number you already have.',
+    severity: 'low',
+    weight: 20,
+    title: 'Asks you to pay into a number or account in another name',
+    detail: 'The message gives a number or account to send money to and says whose name will appear. If you did not expect this, call the person on the number you already have before you pay.',
     tags: ['money-request', 'pay-redirect'],
     patterns: [
       L('pt', '\\b(?:mand\\w+|envi\\w+|transf\\w+)\\b[^!?\\n]{0,60}\\d{8,}[^!?\\n]{0,70}\\bnome\\b|\\b(?:valor|dinheiro)\\b[^!?\\n]{0,60}\\d{8,}[^!?\\n]{0,70}\\bnome\\b'),
-      L('id', '\\b(?:ini|ni)\\b[^!?\\n]{0,12}\\brek(?:ening)?(?:nya)?\\b[^!?\\n]{0,70}\\ba[\\/.]?n\\b|\\b(?:transfer|kirim|dikirim|di kirim|ditransfer)\\b[^!?\\n]{0,50}\\b(?:rek|rekening|bri|bca|bni|mandiri)\\b[^!?\\n]{0,70}\\ba[\\/.]?n\\b'),
+      L('id', PAY_ID),
     ],
     advice: ['advice.msg.call-back'],
   }),
+  m({
+    id: 'msg.pay-redirect-reason',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Explains why the usual number or name is not used',
+    detail: 'The message says the usual account has a problem, that the money must not go to the number used before, or that the payment confirmation will show another name.',
+    tags: ['pay-reason'],
+    patterns: [
+      L('pt', '\\b(?:conta|numero|número|nr|vodacom|mpesa|m-pesa|telefone|celular)\\b[^.!?\\n]{0,25}\\b(?:tem|teve|est[aá]|com)\\s+(?:um\\s+)?probl\\w*|\\b(?:atingiu (?:o )?limite|est[aá] desligad\\w*|foi suspens\\w*|foi suspenç\\w*|est[aá] bloquead\\w*)|\\bn[aã]o (?:manda|mandes|envia|envies)\\b[^.!?\\n]{0,10}\\b(?:naquele|nesse|no outro|para aquele|pra aquele)\\b|\\bmelhor mandar\\b'),
+      L('pt', '\\b(?:vem|vêm|vém|ve|vé|vê|sai|aparece)\\b[^.!?\\n]{0,15}\\bnome\\b|\\bconfirma\\w*\\b[^.!?\\n]{0,30}\\bnome\\b'),
+      // Indonesian: "ini rekeningnya ... a/n ..." sent without being asked is itself the script (Rahmi & Wibisono dev: 13 fraud, 0 of 285 normal).
+      L('id', PAY_ID),
+    ],
+  }),
+  m({ id: 'msg.combo.pay-redirect', severity: 'medium', weight: 45, title: 'Asks you to pay a different number, with an excuse', detail: 'The message asks you to send money to a number or account in another person\'s name and explains why: the usual account "has a problem", the money must not go to the number used before, or the confirmation "will come in the name of" someone else. Someone who has taken over a chat, or who pretends to be a seller, a relative or a boss, writes exactly this. Before you pay, call the person on the number you already have.', tags: ['combo'], when: [['pay-redirect'], ['pay-reason']], advice: ['advice.msg.call-back'] }),
   m({
     id: 'msg.job-scam',
     severity: 'low',

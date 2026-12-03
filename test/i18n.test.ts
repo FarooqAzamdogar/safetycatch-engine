@@ -13,6 +13,7 @@ import { hi } from '../src/i18n/locales/hi.ts';
 import { id } from '../src/i18n/locales/id.ts';
 import { pt } from '../src/i18n/locales/pt.ts';
 import { ur } from '../src/i18n/locales/ur.ts';
+import { MESSAGE_RULES } from '../src/rules/message.ts';
 import { arm } from './helpers.ts';
 
 const LOCALES = { es, fr, pt, ar, hi, ur, id };
@@ -32,6 +33,14 @@ describe('message catalogs', () => {
     test(`${loc}: all advice and level labels are translated`, () => {
       for (const key of Object.keys(CATALOG_EN).filter((k) => k.startsWith('advice.') || k.startsWith('level.'))) {
         assert.ok(key in catalog, `${loc} is missing ${key}`);
+      }
+    });
+    test(`${loc}: every message warning a person can see is translated`, () => {
+      for (const rule of MESSAGE_RULES.filter((r) => !r.silent)) {
+        for (const part of ['title', 'detail']) {
+          const key = `${rule.id}.${part}`;
+          if (key in CATALOG_EN) assert.ok(key in catalog, `${loc} is missing ${key}`);
+        }
       }
     });
     test(`${loc}: file is flagged as machine translation`, () => {

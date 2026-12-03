@@ -4,6 +4,19 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.11 (2026-12-03): fewer false alarms from "pay this other number"
+
+`msg.pay-other-name` is now low on its own and becomes medium only with an excuse for the change (`msg.combo.pay-redirect`). Tuned on the MOZ-Smishing dev half; the test halves were run once (`bench/results/test-0.1.11.json`). Every dataset other than MOZ-Smishing gave the same counts as 0.1.10.
+
+| MOZ-Smishing, warned at medium or above | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| Honest messages, 0.1.10 | 12 of 909 (1.32%) | 16 of 887 (1.80%, 1.11–2.91) |
+| Honest messages, 0.1.11 | 5 of 909 (0.55%) | 10 of 887 (1.13%, 0.61–2.06) |
+| Scam messages, 0.1.10 | 234 of 283 (82.7%) | 217 of 267 (81.3%, 76.2–85.5) |
+| Scam messages, 0.1.11 | 173 of 283 (61.1%) | 148 of 267 (55.4%, 49.4–61.3) |
+
+The test half confirms the direction of the dev half but with a worse trade: 6 fewer false alarms for 69 fewer scam warnings at medium (the dev half was 7 for 61). At a 1% share of scams among all messages, precision moves only from about 31% to about 33%. The messages that dropped still get a low-level note. One of the 5 remaining dev false alarms is a forwarded scam labelled honest. Whether medium or low is the better default depends on how a consumer shows low findings; the rule can be raised back if the low note proves too quiet.
+
 ## 0.1.10 (2026-12-03): first false-alarm numbers for the new languages
 
 0.1.9 could not say how often its Dutch, German, Italian and Portuguese patterns fire on honest messages. 0.1.10 adds what could be found: one real Portuguese SMS set with an honest class (MOZ-Smishing, Mozambique), a stand-in of everyday sentences in all four languages (MASSIVE), and 60 hand-written honest service messages. No public set of honest SMS in Dutch, German or Italian was found. Rules were changed on the dev halves; the test halves were run once (`bench/results/test-0.1.10.json`).
