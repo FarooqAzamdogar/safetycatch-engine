@@ -200,5 +200,18 @@ export const id: Catalog = {
   'msg.combo.payment-pressure.detail': 'Pesan ini menggabungkan ancaman atau desakan dengan permintaan kartu hadiah, kripto, atau transfer uang.',
   'msg.combo.job-investment.title': 'Tawaran kerja atau investasi yang memindahkan Anda ke tempat lain',
   'msg.combo.job-investment.detail': 'Tawaran kerja atau investasi uang mudah yang mengarahkan Anda ke aplikasi chat, situs tak dikenal, atau meminta kripto. Penipuan "pig butchering" dan penipuan tugas seperti ini merugikan korban miliaran.',
+  // 0.1.15
+  'msg.gov-fine.title': "Tilang atau denda kendaraan yang belum dibayar",
+  'msg.gov-fine.detail': "Pesan ini mengatakan Anda punya denda lalu lintas atau parkir. Kantor kendaraan dan pengadilan mengirim denda lewat surat, bukan lewat SMS dengan tautan pembayaran.",
+  'msg.licence-threat.title': "Mengancam SIM atau riwayat kredit Anda",
+  'msg.licence-threat.detail': "Pesan ini mengancam akan menangguhkan SIM atau registrasi kendaraan Anda, atau merusak riwayat kredit Anda, jika Anda tidak membayar.",
+  'msg.link-reactivate.title': "Meminta Anda membalas agar tautannya aktif",
+  'msg.link-reactivate.detail': "Ponsel Anda menonaktifkan tautan di SMS dari pengirim tak dikenal. Pesan ini meminta Anda membalas lalu membukanya lagi agar tautan aktif, trik SMS penipuan massal. Perusahaan yang jujur tidak meminta ini.",
+  'msg.combo.gov-fine-threat.title': "Denda lalu lintas dengan ancaman terhadap SIM Anda",
+  'msg.combo.gov-fine-threat.detail': "Pesan ini mengatakan Anda punya denda lalu lintas dan mengancam SIM, registrasi, atau riwayat kredit Anda, atau mendesak Anda. Ini skenario SMS tilang dan tol palsu yang dikirim jutaan kali. Cari sendiri kantor resminya.",
+  'msg.combo.reactivate-lure.title': "SMS penipuan yang meminta balasan untuk membuka tautannya",
+  'msg.combo.reactivate-lure.detail': "Pesan ini menggabungkan cerita paket, tol, denda, atau akun dengan permintaan untuk membalas agar tautannya berfungsi. Perusahaan yang jujur tidak pernah meminta ini. Jangan membalas dan jangan buka tautannya.",
+  'msg.combo.recruiter-pay.title': "Pesan \"perekrut\" yang menjanjikan bayaran per hari",
+  'msg.combo.recruiter-pay.detail': "Orang yang tidak Anda kenal mengaku menemukan profil Anda dan menjanjikan bayaran per hari. Penipuan \"tugas\" dan \"kerja paruh waktu\" dimulai persis seperti ini, lalu meminta Anda membayar untuk mencairkan penghasilan.",
   'engine.error.title': 'Pemeriksaan tidak dapat diselesaikan',
 };

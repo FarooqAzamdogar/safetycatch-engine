@@ -155,7 +155,13 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     title: 'Runs text as code (Invoke-Expression)',
     detail: 'Invoke-Expression ("iex") runs whatever text it is given. Attackers use it to run code they just downloaded.',
     tags: ['execute'],
-    patterns: [/\b(?:iex(?!\s+(?:-S\b|--[a-z]))|invoke-expression)\b/i, /&\s*\(\s*(?:gcm|get-command)\b/i],
+    patterns: [
+      /\b(?:iex(?!\s+(?:-S\b|--[a-z]))|invoke-expression)\b/i,
+      /&\s*\(\s*(?:gcm|get-command)\b/i,
+      // 0.1.15: the same without the name: "$ExecutionContext.InvokeCommand.InvokeScript(...)", ".(gcm *ke-ex*)", "&(gal i?x)".
+      /\$executioncontext\.invokecommand\.(?:invokescript|newscriptblock)\b/i,
+      /[&.]\s*\(\s*(?:gal|get-alias|gcm|get-command)\s{1,5}[^)\n]{0,30}[*?]/i,
+    ],
   },
   {
     id: 'cmd.ps.scriptblock',
@@ -635,6 +641,9 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     tags: ['pipe-to-shell'],
     patterns: [
       /\b(?:curl|wget|fetch)\b[^\n|]{0,400}\|\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da|tc|c|fi)?sh\b/i,
+      // 0.1.15: the same through a wrapper ("| nohup bash &", "| env bash", "| timeout 60 sh", "| tee x | sh"),
+      // as macOS ClickFix pages now write it.
+      /\b(?:curl|wget|fetch)\b[^\n|]{0,400}\|\s*(?:tee\s{1,5}(?:-a\s{1,5})?[^\s|]{1,200}\s*\|\s*)?(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:(?:\/(?:usr\/)?bin\/)?(?:nohup|env|exec|command|setsid|busybox|stdbuf(?:\s{1,5}-\S{1,8})?|timeout\s{1,5}\S{1,10}|nice(?:\s{1,5}-n\s{0,3}-?\d{1,3})?|xargs(?:\s{1,5}-\S{1,10}){0,3})\s{1,5}){0,3}(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da|tc|c|fi)?sh\b/i,
       /\b(?:curl|wget)\b[^\n|]{0,400}\|\s*(?:sudo\s{1,5}(?:-[a-z-]{1,20}\s{1,5}){0,3})?(?:python[0-9.]{0,4}|perl|ruby|php|node|osascript)\b/i,
     ],
     advice: ['advice.cmd.dont-run'],
@@ -653,6 +662,9 @@ export const COMMAND_RULES: readonly RuleDef[] = [
       /(?:\bsource|(?:^|[;&|]\s*)\.|\b(?:ba|z)?sh)\s{1,5}<\(\s*(?:curl|wget)\b/im,
       /\b(?:python[0-9.]{0,4}|perl|ruby)\s{1,5}-c\s{1,5}["']?\$\(\s*(?:curl|wget)\b/i,
       /\b(?:eval|(?:ba|z)?sh\s{1,5}-c)\s{1,5}["']?`\s*(?:curl|wget)\b/i,
+      // 0.1.15: 'bash <<< "$(curl ...)"' and Python that runs what a web address sends back.
+      /\b(?:ba|z|k|da)?sh\s{1,5}<<<\s{0,3}["']?\$\(\s*(?:curl|wget)\b/i,
+      /\b(?:exec|eval)\s{0,3}\([^\n]{0,160}?\b(?:urlopen|urlretrieve|requests\.get|httpx\.get)\s{0,3}\(/i,
     ],
   },
   {
@@ -825,11 +837,65 @@ export const COMMAND_RULES: readonly RuleDef[] = [
     tags: ['destructive'],
     patterns: [
       /\brm\s{1,5}(?:(?:-[a-z]{0,4}r[a-z]{0,4}|-[a-z]{0,4}f[a-z]{0,4}|--no-preserve-root|--recursive|--force)\s{1,5}){1,4}(?:\/|\/\*|~\/?|\$home\/?)(?=\s|$)/i,
+      // 0.1.15: the home folder or / later in the list ("rm -rf tests/ patches/ ~/", the Claude Code wipe of Dec 2025).
+      /\brm(?=[^\n;&|]{0,200}?\s-(?:[a-z]{0,4}r|-recursive))[^\n;&|]{0,200}?\s["']?(?:\/\*?|~\/?\*?|\$\{?home\}?\/?\*?)["']?(?=[\s;&|]|$)/i,
       /\bmkfs(?:\.[a-z0-9]{2,8})?\s{1,5}(?:-[a-z]{1,4}\s{1,5}){0,3}\/dev\//i,
       /\bdd\b[^\n]{0,80}?\bof=\/dev\/(?:sd[a-z]|nvme\d|disk\d|hd[a-z]|mmcblk\d)/i,
       /:\(\)\s{0,3}\{\s{0,3}:\s{0,3}\|\s{0,3}:\s{0,3}&\s{0,3}\}\s{0,3};\s{0,3}:/,
       /\bchmod\s{1,5}-r\s{1,5}(?:777|000)\s{1,5}\/(?=\s|$)/i,
     ],
+  },
+  // 0.1.15 ------------------------------------------------------------------------------------------------
+  {
+    id: 'cmd.unix.download-then-run',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Downloads a file and runs it straight away',
+    detail: 'The command saves a download to a file and runs that file in the next step, the "curl | bash" trick split in two so it looks harmless.',
+    tags: ['pipe-to-shell', 'download', 'execute'],
+    patterns: [
+      /\b(?:curl|wget)\b[^\n;&|]{0,300}?\s(?:-[a-zA-Z]{0,5}o|-O|--output|--output-document|>)\s{0,3}["']?([^\s"';&|<>]{2,200})["']?[^\n]{0,300}?(?:;|&&|\n)\s*(?:chmod\s{1,5}(?:\+x|[0-7]{3,4})\s{1,5}["']?\1["']?\s*(?:;|&&)\s*)?(?:sudo\s{1,5})?(?:(?:(?:\/(?:usr\/)?bin\/)?(?:ba|z|k|da)?sh|source|\.|python[0-9.]{0,4}|node|perl|ruby|osascript|pwsh(?:\s{1,5}-f(?:ile)?)?)\s{1,5})?["']?(?:\.\/)?\1["']?(?=[\s;&|]|$)/im,
+    ],
+    advice: ['advice.cmd.dont-run'],
+  },
+  {
+    id: 'cmd.win.wipe-folder',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Could erase a whole drive or your user folder',
+    detail: 'The command deletes everything under a drive or your user folder, including every subfolder, without asking.',
+    tags: ['destructive'],
+    patterns: [
+      /\b(?:remove-item|ri|rd|rmdir|del|erase)\b[^\n;&|]{0,80}?(?:\s-r(?:ecurse)?\b|\s\/s\b)[^\n;&|]{0,80}?\s["']?(?:[a-z]:\\?\*?(?:\.\*)?|%userprofile%\\?\*?|\$home\\?\*?|\$env:userprofile\\?\*?)["']?(?=[\s;&|]|$)/i,
+    ],
+  },
+  {
+    id: 'cmd.dns-exfil',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 60,
+    title: 'Sends data out hidden in a web address lookup',
+    detail: 'The command puts the output of another command into a domain name and looks it up. Whoever runs that domain receives the data; this is how secrets are smuggled out past firewalls.',
+    tags: ['upload', 'concealment'],
+    patterns: [
+      /\b(?:nslookup|dig|host|drill|ping|resolve-dnsname)\b[^\n;&|]{0,40}?(?:\$\([^)\n]{1,200}\)|`[^`\n]{1,200}`)\.[a-z0-9-]{1,63}\.[a-z]{2,24}\b/i,
+    ],
+    refs: ['https://embracethered.com/blog/posts/2025/claude-code-exfiltration-via-dns-requests'],
+  },
+  {
+    id: 'cmd.lolbin.renamed-copy',
+    analyzer: 'command',
+    severity: 'high',
+    weight: 65,
+    title: 'Copies a Windows tool under a new name',
+    detail: 'The command copies a built-in Windows program to a new file name, a trick (seen in the 2026 "CrashFix" attacks) to run it where security tools do not look for it.',
+    tags: ['lolbin', 'defense-evasion', 'execute'],
+    patterns: [
+      /\b(?:copy|xcopy|copy-item|cpi|cp|move|move-item)\b[^\n&|;]{0,120}?\\(?:system32|syswow64)\\(?:finger|curl|mshta|certutil|bitsadmin|powershell|cmd|rundll32|regsvr32|wscript|cscript|msiexec|conhost|forfiles)\.exe["']?\s{1,5}["']?[^\s"'&|;]{1,200}\.(?:exe|com|scr)\b/i,
+    ],
+    refs: ['https://www.microsoft.com/en-us/security/blog/2026/02/05/clickfix-variant-crashfix-deploying-python-rat-trojan'],
   },
   {
     id: 'cmd.unix.history-tamper',

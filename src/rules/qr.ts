@@ -40,6 +40,9 @@ export const QR_RULES: readonly RuleDef[] = [
   qr({ id: 'qr.app-link', severity: 'low', weight: 15, title: 'Opens an app', detail: 'This code opens an app on your device ({scheme}).', tags: ['app'] }),
   qr({ id: 'qr.dangerous-link', severity: 'high', weight: 70, title: 'Code runs a script, an embedded page or a file', detail: 'This code does not open a normal website: it starts a {scheme}: link, which can run code, show a fake page that no blocklist knows, or open files from another computer. QR codes on posters, parcels and letters have no reason to do this.', tags: ['dangerous-link'], advice: ['advice.qr.dont-open'] }),
   qr({ id: 'qr.empty', severity: 'low', weight: 10, title: 'Empty or unreadable code', detail: 'The QR code contains no readable data.', tags: [] }),
+  // 0.1.15: quishing. Low for a redirect or an email address in the link (the link's own finding already makes it
+  // medium); high when both are there.
+  qr({ id: 'qr.hidden-destination', severity: 'low', weight: 20, title: 'This code hides where it really goes', detail: 'The link in this code passes through another site\'s redirect or carries an email address. Printed codes for menus, parking or posters have no reason to do either; QR phishing does both to get past filters. Do not sign in or pay on the page it opens.', tags: ['redirect', 'deception'], advice: ['advice.url.dont-sign-in'], refs: ['https://cofense.com/blog/major-energy-company-targeted-in-large-qr-code-campaign'] }),
 ];
 
 /** Payment notes that promise money to the scanner (UPI "receive" scams). */

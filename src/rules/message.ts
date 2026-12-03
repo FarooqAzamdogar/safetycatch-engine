@@ -188,6 +188,77 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     ],
     refs: SMISHING_REFS,
   }),
+  // 0.1.15: fake DMV / traffic-ticket texts, the FTC's mid-2025 wave ("DMV Final Notice ... your driving privileges
+  // will be suspended ... Administrative Code 15C-16.003"). Court-date reminders and "I got a parking ticket" stay out.
+  m({
+    id: 'msg.gov-fine',
+    severity: 'low',
+    weight: 20,
+    title: 'Unpaid traffic ticket or motor-vehicle fine',
+    detail: 'The message says you owe a traffic or parking fine. Motor-vehicle offices and courts send fines by post, not by text with a payment link.',
+    tags: ['gov-fine'],
+    patterns: [
+      L('en', '\\b(?:outstanding|unpaid|overdue) (?:traffic |parking |speeding )?(?:tickets?|citations?|violations?|fines?)\\b'),
+      L('en', '\\b(?:dmv|bmv|mva|department of motor vehicles|motor vehicle (?:division|administration))\\b[^!?\\n]{0,60}\\b(?:final notice|enforcement|penalt\\w+|unpaid|outstanding|overdue)\\b'),
+      L('en', '\\badministrative code \\d{1,3}[a-z]?-\\d'),
+    ],
+    refs: ['https://consumer.ftc.gov/consumer-alerts/2025/07/text-about-overdue-traffic-ticket-probably-scam'],
+  }),
+  m({
+    id: 'msg.licence-threat',
+    severity: 'low',
+    weight: 20,
+    title: 'Threatens your driving licence or credit score',
+    detail: 'The message threatens to suspend your driving licence or registration, or to hurt your credit score, unless you pay.',
+    tags: ['gov-threat'],
+    patterns: [
+      L('en', '\\b(?:suspend\\w*|revok\\w*|cancel\\w*)\\b[^.!?\\n]{0,30}\\b(?:driving privileges|driver\'?s licen[cs]e|driving licen[cs]e|vehicle registration|registration)\\b'),
+      L('en', '\\b(?:driving privileges|driver\'?s licen[cs]e|driving licen[cs]e|vehicle registration)\\b[^.!?\\n]{0,30}\\b(?:will be|may be|to be) (?:suspended|revoked|cancell?ed)\\b'),
+      L('en', '\\bcredit (?:score|rating) (?:will|may|could) be (?:affected|impacted|damaged|lowered)\\b'),
+    ],
+  }),
+  // 0.1.15: "Reply Y, then exit and reopen this message to activate the link." Messaging apps disable links from
+  // unknown senders until you reply, so smishing kits ask you to reply first (BleepingComputer, Malwarebytes 2025).
+  m({
+    id: 'msg.link-reactivate',
+    severity: 'medium',
+    weight: 45,
+    title: 'Asks you to reply so its link starts working',
+    detail: 'Your phone turns off links in texts from unknown senders. This message asks you to reply and reopen it to turn the link back on, a trick used by mass scam texts. Honest companies do not ask this.',
+    tags: ['reactivate'],
+    patterns: [
+      L('en', '\\breply\\s+(?:with\\s+)?["\'“]?(?:y|yes|1)["\'”]?(?:\\s|[,.;:)(-])[^!?\\n]{0,60}?\\b(?:re-?open|exit|close|activate)\\b[^!?\\n]{0,40}?\\b(?:message|text|sms|link)\\b'),
+      L('en', '\\b(?:to|and) (?:re-?activate|activate|enable) the link\\b|\\blink (?:is not|isn\'?t) (?:clickable|active)\\b|\\bif the link (?:is not|isn\'?t|cannot be|can\'?t be) (?:clickable|opened|active)\\b[^!?\\n]{0,40}\\breply\\b'),
+    ],
+    advice: ['advice.msg.dont-click'],
+    refs: ['https://www.bleepingcomputer.com/news/security/phishing-texts-trick-apple-imessage-users-into-disabling-protection/'],
+  }),
+  // 0.1.15: recruiter-style job openers with a daily pay figure (FTC top text scams 2024). Silent parts of a combo:
+  // honest recruiters mention your profile, but almost never a pay rate per day.
+  m({
+    id: 'msg.recruiter-opener',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Recruiter-style opener',
+    detail: 'The message opens like a recruiter who found your profile.',
+    tags: ['recruiter'],
+    patterns: [
+      L('en', '\\bfrom (?:the )?[a-z0-9&\' ]{2,30} (?:recruiting|recruitment|hr|hiring|talent) team\\b|\\b(?:impressed|interested) (?:with|in|by) your (?:profile|resume|cv|background)\\b|\\byour (?:resume|cv|profile) (?:was|has been) (?:recommended|shortlisted|selected|referred)\\b'),
+    ],
+  }),
+  m({
+    id: 'msg.daily-pay',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Offers pay per day',
+    detail: 'The message promises a daily pay figure.',
+    tags: ['daily-pay'],
+    patterns: [
+      L('en', '[$€£₹]\\s?\\d{2,4}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d{2,5})?\\s?(?:per|\\/)\\s?day\\b|[$€£₹]\\s?\\d{3,4}(?:\\s?(?:-|to)\\s?[$€£₹]?\\d{3,5})?\\s?a\\s?day\\b|\\b(?:earn|make|get|salary|pay)\\b[^.!?\\n]{0,20}\\b\\d{2,4}(?:\\s?(?:-|to)\\s?\\d{2,5})?\\s?(?:usd|dollars|euros?|pounds|rupees|rs\\.?|inr)\\s?(?:per|a|\\/)\\s?day\\b'),
+    ],
+  }),
   // 0.1.12: three scam families common in India, from the English IMC25 dev half. Checked against 24 honest
   // Indian service messages written by hand (bench/honest-service-sms.json, en-in), which include KYC reminders,
   // a KYC account freeze, planned power cuts, disconnection notices and reward-point reminders.
@@ -843,7 +914,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   m({ id: 'msg.link-unofficial', severity: 'safe', weight: 0, silent: true, title: 'Link to an unrecognised site', detail: 'The message links to a site that is not a known company domain.', tags: ['link-unofficial'] }),
 
   // combinations
-  m({ id: 'msg.combo.fee-link', severity: 'high', weight: 70, title: 'Classic scam text: fee or prize plus a link', detail: 'The message combines a parcel, toll, tax or prize story with a link to a site that is not the real company. This is how mass "smishing" campaigns steal card details.', tags: ['combo'], when: [['delivery', 'toll', 'tax-refund', 'prize'], ['link-unofficial']], advice: ['advice.msg.dont-click'], refs: SMISHING_REFS }),
+  m({ id: 'msg.combo.fee-link', severity: 'high', weight: 70, title: 'Classic scam text: fee or prize plus a link', detail: 'The message combines a parcel, toll, tax or prize story with a link to a site that is not the real company. This is how mass "smishing" campaigns steal card details.', tags: ['combo'], when: [['delivery', 'toll', 'gov-fine', 'tax-refund', 'prize'], ['link-unofficial']], advice: ['advice.msg.dont-click'], refs: SMISHING_REFS }),
   m({
     id: 'msg.callback-number',
     severity: 'safe',
@@ -873,8 +944,12 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   m({ id: 'msg.combo.threat-link', severity: 'high', weight: 65, title: 'Account scare plus a link', detail: 'The message says your account has a problem and gives you a link to fix it. Real companies tell you to open their app or website yourself.', tags: ['combo'], when: [['account-threat', 'credential-request', 'authority'], ['link-unofficial']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.family-impersonation', severity: 'high', weight: 70, title: '"Hi Mum, new number" scam', detail: 'Someone claims to be a family member with a new number and asks for help or money. Call your relative on their old number before doing anything.', tags: ['combo'], when: [['new-number'], ['family-greeting', 'money-request']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.payment-pressure', severity: 'high', weight: 65, title: 'Pressure to pay in a way that cannot be undone', detail: 'The message combines threats or urgency with a request for gift cards, crypto or a money transfer.', tags: ['combo'], when: [['urgency', 'authority', 'account-threat'], ['gift-card', 'crypto-payment', 'wire', 'money-request']], advice: ['advice.msg.no-gift-cards'] }),
-  m({ id: 'msg.combo.apk-lure', severity: 'high', weight: 70, title: 'App file sent with a story to make you open it', detail: 'The message sends an Android app file together with an invitation, fine, parcel, prize or warning. Real invitations and notices are never app files. Do not install it.', tags: ['combo'], when: [['apk'], ['lure-doc', 'delivery', 'authority', 'account-threat', 'prize', 'toll', 'tax-refund', 'urgency']], advice: ['advice.msg.dont-click'] }),
+  m({ id: 'msg.combo.apk-lure', severity: 'high', weight: 70, title: 'App file sent with a story to make you open it', detail: 'The message sends an Android app file together with an invitation, fine, parcel, prize or warning. Real invitations and notices are never app files. Do not install it.', tags: ['combo'], when: [['apk'], ['lure-doc', 'delivery', 'authority', 'account-threat', 'prize', 'toll', 'gov-fine', 'tax-refund', 'urgency']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.secrecy-payment', severity: 'high', weight: 65, title: 'Secrecy plus a request for money or codes', detail: 'The message asks for money, a transfer or a code and also tells you to keep it secret or stay on the call. Honest requests do not need secrecy; talk to someone you trust first.', tags: ['combo'], when: [['secrecy'], ['authority', 'wire', 'money-request', 'crypto-payment', 'gift-card', 'safe-account', 'advance-fee', 'otp-request']], advice: ['advice.msg.call-back'] }),
   m({ id: 'msg.combo.long-con', severity: 'high', weight: 70, title: 'This chat follows the script of an investment scam', detail: 'A new contact, talk of a trading platform or inside tips, and a step that involves your money appear together. This is how "pig butchering" scams run, often over weeks: the profits on the screen are invented and the money cannot be taken out.', tags: ['combo'], when: [['stranger', 'move-to-chat'], ['investment-scam', 'invest-talk'], ['small-start', 'deposit-pressure', 'advance-fee', 'crypto-payment']], advice: ['advice.msg.long-con', 'advice.msg.call-back'] }),
+  // 0.1.15
+  m({ id: 'msg.combo.gov-fine-threat', severity: 'medium', weight: 45, title: 'Traffic fine with a threat to your licence', detail: 'The message says you owe a traffic fine and threatens your licence, registration or credit score, or rushes you. This is the script of the fake DMV and toll texts sent by the million. Look up the motor-vehicle office yourself.', tags: ['combo'], when: [['gov-fine'], ['gov-threat', 'urgency']], advice: ['advice.msg.dont-click'] }),
+  m({ id: 'msg.combo.reactivate-lure', severity: 'high', weight: 70, title: 'Scam text that asks you to reply to unlock its link', detail: 'The message combines a parcel, toll, fine or account story with a request to reply so that its link starts working. Honest companies never ask this. Do not reply and do not open the link.', tags: ['combo'], when: [['reactivate'], ['delivery', 'toll', 'gov-fine', 'gov-threat', 'account-threat', 'urgency', 'prize', 'tax-refund']], advice: ['advice.msg.dont-click'] }),
+  m({ id: 'msg.combo.recruiter-pay', severity: 'medium', weight: 45, title: 'Recruiter message promising pay per day', detail: 'Someone you do not know says they found your profile and promises a daily pay figure. Task and "part-time job" scams open exactly like this, then ask you to pay to unlock earnings.', tags: ['combo'], when: [['recruiter'], ['daily-pay', 'move-to-chat']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.job-investment', severity: 'high', weight: 60, title: 'Job or investment offer that moves you elsewhere', detail: 'An easy-money job or investment offer that sends you to a chat app, an unknown site or asks for crypto. These "pig butchering" and task scams cost victims billions.', tags: ['combo'], when: [['job-scam', 'investment-scam'], ['move-to-chat', 'link-unofficial', 'crypto-payment']], advice: ['advice.msg.dont-click'] }),
 ];

@@ -4,6 +4,29 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.15 (2026-12-04): gaps from a research review
+
+New rules for gaps found by checking recent papers, threat reports and public data against the code (CHANGELOG lists them): IPFS content ids on any gateway, AI app builders, Google AMP and scheme-less redirect targets, QR codes that hide their destination, "reply Y to activate the link" texts, fake DMV fines, recruiter openers with a daily pay figure, wrapped pipe-to-shell, download-then-run, home-folder and drive wipes, DNS exfiltration, renamed Windows tools and nameless Invoke-Expression. The rules were written from published examples, checked on the dev split, then frozen; test and held-out splits were run once.
+
+| | 0.1.14 | 0.1.15 |
+|---|---:|---:|
+| PhiUSIIL phishing URLs caught, test half (45,229) | 3,526 | 3,610 |
+| PhiUSIIL honest URLs flagged, test half (67,062) | 49 | 49 |
+| OpenPhish 2026 phishing links caught, held out (17,801) | 3,341 | 3,345 |
+| Honest links (SpamAssassin ham + Tranco) flagged, held out (57,094) | 196 | 196 |
+| IMC25 reported scam texts flagged, test half (12,307) | 3,884 | 3,886 |
+| Atomic Red Team at high or above, test half (781) | 67 | 68 |
+| ClickFix Command Catalog at high or above, held out (52) | 38 | 39 |
+| NL2Bash + tldr honest commands flagged, test half (21,102) | 53 | 53 |
+| **Third installer set at high or above, held out (50 honest)** | **13** | **14** |
+
+- **The cost:** one more honest command in the held-out installer set is now flagged (47 to 48 of 50) and stopped at high (13 to 14). It was not read, so the set stays held out; the new download-then-run and wrapped pipe-to-shell patterns are the likely cause. No other honest set changed at medium or above.
+- **IPFS:** on the dev half, the content-id check alone added 634 phishing URLs and no false alarm. The test half gained only 84: the split keeps whole domains together, and IPFS phishing in PhiUSIIL sits on a few gateways, most of which fell into the dev half.
+- **Scam texts:** the new message rules target 2025 campaigns (reply-to-activate, DMV fines, recruiter openers) that these datasets, collected earlier, hardly contain (+2 on IMC25). Their evidence is the published examples and the positive and negative cases in `test/rule-cases.ts`, not these numbers.
+- **Commands:** most of the new command rules are for an AI agent's mistakes or a prompt injection (wiping the home folder, DNS exfiltration), which no public benchmark here measures.
+
+Raw numbers: `bench/results/holdout-0.1.15.json`, `test-0.1.15.json`.
+
 ## 0.1.14 (2026-12-04): honest installers the engine does not know
 
 0.1.5 showed that 78% of honest install commands from projects missing from the installer list were flagged, and adding their hosts to the list only fixed those hosts. 0.1.14 judges the shape instead. A download-and-run command whose address names an install script (`/install.sh`, `get.<project>`, `sh.<project>`), on one plain domain that is not shared hosting, with nothing else suspicious, gets the medium finding `cmd.unlisted-installer` ("downloads and runs an install script from <host>") instead of the attack findings.

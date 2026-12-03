@@ -108,6 +108,32 @@ function decodeProofpointV2(v: string): string {
   return safeDecode(v.replace(/-/g, '%').replace(/_/g, '/'));
 }
 
+/** IPFS content ids: CIDv0 ("Qm" + 44 base58 letters) or CIDv1 in base32 ("b" + 50 or more letters). */
+const IPFS_CID_RE = /^(?:Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{50,})$/;
+
+/** A content id in an IPFS gateway path ("/ipfs/<cid>") or sub-domain ("<cid>.ipfs.<gateway>"), on any host. */
+function ipfsContentId(host: string, path: string): boolean {
+  const inPath = /^\/ip[fn]s\/([^/?#]+)/.exec(path)?.[1];
+  if (inPath && IPFS_CID_RE.test(inPath)) return true;
+  const sub = /^([a-z2-7]{50,})\.ip[fn]s\./.exec(host)?.[1];
+  return sub !== undefined && IPFS_CID_RE.test(sub);
+}
+
+/** Query parameters that name where to go next ("?next=", "?redirect_uri="). */
+const REDIRECT_PARAM_RE = /^(?:url|uri|u|r|q|next|dest|destination|redir|redirect|redirect_?url|redirect_?uri|return|return_?url|return_?to|returnurl|goto|go|continue|target|to|link|out|forward|callback|back)$/i;
+
+/**
+ * A destination written without "https://", as open-redirect tricks do: "//evil.example", "/\evil.example",
+ * "\\evil.example" or "https:\\evil.example". Only for parameters that name a destination; a plain "/account" is a
+ * path on the same site and does not count.
+ */
+function schemelessTarget(value: string): string | undefined {
+  const v = safeDecode(safeDecode(value.trim()));
+  const m = /^(?:(https?):)?(?:\/\/|\\\\|\/\\|\\\/)([a-z0-9-]+(?:\.[a-z0-9-]+)+)((?:[/?#\\][^\s]*)?)$/i.exec(v);
+  if (!m || !/\.[a-z]{2,24}$/i.test(m[2] as string)) return undefined;
+  return `${(m[1] ?? 'https').toLowerCase()}://${m[2] as string}${(m[3] ?? '').replace(/\\/g, '/')}`;
+}
+
 /** Extract an embedded http(s) URL from a query-parameter value, if any. */
 function embeddedUrl(value: string): string | undefined {
   const v = value.trim();
@@ -240,6 +266,11 @@ export function analyzeUrlInternal(input: unknown, ctx: UrlContext, depth: numbe
     else if (platform.kind === 'tunnel') b.add('url.tunnel', { params });
     else if (platform.kind === 'ipfs') b.add('url.ipfs', { params });
     else b.add('url.ugc-platform', { params });
+  } else if (!info.isIp && ipfsContentId(host, path)) {
+    // 0.1.15: most IPFS phishing is served through gateways on no public list (Kastantin et al., WWW 2026: 573 of
+    // 588), so the content id itself is the sign. Pictures and metadata (NFT images) stay low.
+    const asset = /\.(?:png|jpe?g|gif|webp|svg|json|mp4|mp3)$/i.test(path);
+    b.add('url.ipfs', { params: { platform: 'an IPFS gateway', platformId: 'ipfs-generic' }, ...(asset ? { severity: 'low' as const } : {}) });
   }
 
   if (!info.isIp) {
@@ -550,12 +581,19 @@ function checkRedirects(b: VerdictBuilder, url: URL, info: HostInfo, depth: numb
     if (/^https?:/.test(inner)) return follow(inner, undefined, true);
   }
 
+  // 0.1.15: Google AMP links show another site under google.com ("/amp/s/<host>/..."), abused for phishing since
+  // 2023 (Cofense). Followed like a wrapper: the AMP page itself is not a warning, the site it shows is checked.
+  if (/^(?:www\.)?google\.[a-z.]{2,8}$/.test(host)) {
+    const amp = /^\/amp\/(s\/)?([a-z0-9-]+(?:\.[a-z0-9-]+)+)(\/[^\s]*)?$/i.exec(url.pathname);
+    if (amp) return follow(`http${amp[1] ? 's' : ''}://${amp[2] as string}${amp[3] ?? '/'}${url.search}`, undefined, true);
+  }
+
   for (const r of REDIRECTORS) {
     if (!(host === r.host || (r.host === 'google.com' && /^(?:www\.)?google\.[a-z.]{2,8}$/.test(host)) || hostMatches(host, r.host)) || !url.pathname.startsWith(r.path)) continue;
     for (const p of r.params) {
       const v = url.searchParams.get(p);
       if (!v) continue;
-      let target = embeddedUrl(v);
+      let target = embeddedUrl(v) ?? schemelessTarget(v);
       if (!target && r.name === 'Bing') target = decodeBingTarget(v);
       if (!target && r.name.startsWith('Proofpoint')) {
         const d = decodeProofpointV2(v);
@@ -568,9 +606,9 @@ function checkRedirects(b: VerdictBuilder, url: URL, info: HostInfo, depth: numb
   const inPath = /\/(https?):\/{1,2}([a-z0-9-]+(?:\.[a-z0-9-]+)+(?::\d{1,5})?(?:[/?#][^\s]*)?)$/i.exec(url.pathname.length <= 2000 ? url.pathname : '');
   if (inPath) return follow(`${(inPath[1] as string).toLowerCase()}://${inPath[2] as string}${url.search}`, undefined, ARCHIVE_HOSTS.some((h) => hostMatches(host, h)));
   let count = 0;
-  for (const [, value] of url.searchParams) {
+  for (const [name, value] of url.searchParams) {
     if (count++ >= MAX_REDIRECT_PARAMS) break;
-    const target = embeddedUrl(value);
+    const target = embeddedUrl(value) ?? (REDIRECT_PARAM_RE.test(name) ? schemelessTarget(value) : undefined);
     if (target) return follow(target, undefined, false);
   }
 }

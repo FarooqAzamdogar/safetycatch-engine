@@ -421,7 +421,19 @@ function analyzeQrUrl(b: VerdictBuilder, t: string): Verdict {
   } else if (hostMatches(host, 'apps.apple.com')) {
     b.add('qr.app-store', { params: targetParams(u.pathname.slice(0, 80)) });
   }
-  b.merge(analyzeUrlInternal(t, {}, 0));
+  const link = analyzeUrlInternal(t, {}, 0);
+  b.merge(link);
+  // 0.1.15: a printed code has no reason to bounce through someone else's redirect or carry your email address.
+  // QR phishing ("quishing") does both to get past mail filters (Cofense 2023: 26% of the links went through Bing).
+  // Shorteners and dynamic-QR services are left out: honest printed codes use them all the time.
+  const ids = new Set(link.findings.map((f) => f.ruleId));
+  const hop = ['url.open-redirect', 'url.translate-proxy', 'url.ipfs'].find((id) => ids.has(id));
+  // Only the phishing form (the address alone, often in the #fragment, rated medium); a mailing-list or unsubscribe
+  // link with an address in its path stays low and does not count.
+  const mail = link.findings.some((f) => f.ruleId === 'url.email-in-url' && f.severity !== 'low');
+  if (hop || mail) {
+    b.add('qr.hidden-destination', { params: { how: hop && mail ? 'redirect+email' : hop ? 'redirect' : 'email' }, ...(hop && mail ? { severity: 'high' as const } : {}) });
+  }
   b.merge(analyzeAuthInternal(t, { via: 'qr' }));
   return b.build();
 }

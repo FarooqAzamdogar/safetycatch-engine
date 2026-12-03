@@ -3,7 +3,9 @@
 ## 0.2 — harden what exists
 
 - Independent evaluation: build a held-out corpus from public ClickFix/FileFix samples (Push, Microsoft, ESET write-ups), PhishTank/Phishing.Database URLs and ScamWeb (CC-BY-4.0) messages; report precision/recall separately from the in-house corpus.
-- Python/Node/Perl download-and-`exec` one-liners (`exec(urlopen(...))`, `node -e "fetch(...).then(eval)"`) — a known miss in the corpus.
+- Python download-and-`exec` (`exec(urlopen(...))`): done in 0.1.15. Open: Node and Perl (`node -e "fetch(...).then(eval)"`).
+- From the 0.1.15 research review, not yet done: brand typos inside hyphenated names and sub-domains (`amazn-verify`, `micorsoft-login`; Kintis et al., CCS 2017), measured on Tranco and the PhreshPhish train split before any claim; a link-free "account scare + urgency + click here" combination, tuned on the IMC25 dev half (the 28-point gap: urgency 10 + account threat 20 stays low); wrong-number openers ("is this Anna?") as a low feeder for the investment-scam combo; folding digits and symbols back to letters (`p4ypa1`) before matching. Candidate datasets whose licence must be confirmed first: Smishtank, SpamDam, the Super SMS Dataset.
+- The held-out installer command that 0.1.15 started flagging (one of 50): needs a fourth installer set to study without spending the third.
 - More decoders for `analyzeCommand`: base32, hex, gzip/deflate inside Base64, `-join`/`.Replace()` chains, variables assembled across lines.
 - Generate the confusables table from Unicode `confusables.txt` (Unicode License) instead of the hand-picked subset.
 - Native-speaker review of all non-English patterns and translations; add zh, ja, ko, vi, th, bn, sw page/message phrases.

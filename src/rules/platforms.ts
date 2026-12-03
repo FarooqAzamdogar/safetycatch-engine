@@ -57,6 +57,10 @@ export const PLATFORMS: readonly Platform[] = [
   { id: 'wordpress-com', name: 'WordPress.com', hosts: ['wordpress.com'], exceptHosts: ['wordpress.com', 'www.wordpress.com'], kind: 'blog' },
   { id: 'telegraph', name: 'Telegraph (telegra.ph)', hosts: ['telegra.ph', 'te.legra.ph'], kind: 'blog' },
   { id: 'myshopify', name: 'a Shopify store', hosts: ['myshopify.com'], kind: 'site-builder' },
+  // 0.1.15: AI app builders. Proofpoint (Aug 2025) saw tens of thousands of phishing pages a month on lovable.app;
+  // Trend Micro (Sep 2025) found fake CAPTCHA pages there and on CodeSandbox previews.
+  { id: 'lovable', name: 'Lovable (lovable.app)', hosts: ['lovable.app'], kind: 'site-builder' },
+  { id: 'codesandbox', name: 'a CodeSandbox preview', hosts: ['csb.app'], kind: 'site-builder' },
 
   // Developer hosting
   { id: 'github-pages', name: 'GitHub Pages', hosts: ['github.io'], kind: 'code-hosting' },
