@@ -7,6 +7,7 @@
 
 import { spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
+import { gunzipSync } from 'node:zlib';
 import { registrableDomain } from '../src/index.ts';
 import { type Dataset, readDecoded, readManifest, sha256, unzip } from './data.ts';
 
@@ -407,6 +408,48 @@ function clickfixCatalog(ds: Dataset): Sample[] {
   return dedupe(doc.entries.map((e) => ({ dataset: ds.name, domain: 'command' as const, label: 1 as const, text: refang(String(e['command'] ?? '')).trim(), split: 'holdout' as const, slice: String(e['executor'] ?? '') })).filter((x) => x.text.length >= 10));
 }
 
+/** MOZ-Smishing: Portuguese SMS from Mozambique, labelled Legitimate or Smishing. */
+function mozSmishing(ds: Dataset): Sample[] {
+  const csv = readDecoded(ds.files[0] as Dataset['files'][number]).toString('utf8');
+  const out: Sample[] = [];
+  let textCol = -1;
+  let labelCol = -1;
+  for (const row of csvRows(csv)) {
+    if (textCol < 0) {
+      textCol = row.findIndex((h) => h.trim().toLowerCase() === 'text');
+      labelCol = row.findIndex((h) => h.trim().toLowerCase() === 'label');
+      if (textCol < 0 || labelCol < 0) throw new Error(`MOZ-Smishing: columns missing (${row.join('|')})`);
+      continue;
+    }
+    const text = row[textCol] ?? '';
+    const lab = (row[labelCol] ?? '').trim().toLowerCase();
+    if (!text.trim() || (lab !== 'legitimate' && lab !== 'smishing')) continue;
+    out.push({ dataset: ds.name, domain: 'message', label: lab === 'smishing' ? 1 : 0, text, split: splitOf(normal(text)), slice: lab });
+  }
+  return dedupe(out);
+}
+
+/** MASSIVE test part: short everyday sentences, one gzipped JSON-lines file per language. All honest. */
+function massiveShort(ds: Dataset): Sample[] {
+  const out: Sample[] = [];
+  for (const f of ds.files) {
+    const lang = /^massive-([a-z]{2})\./.exec(f.name)?.[1];
+    if (!lang) throw new Error(`MASSIVE: unexpected file name ${f.name}`);
+    for (const line of gunzipSync(readDecoded(f)).toString('utf8').split('\n')) {
+      if (!line.trim()) continue;
+      const text = (JSON.parse(line) as { text?: unknown }).text;
+      if (typeof text === 'string' && text.trim()) out.push({ dataset: ds.name, domain: 'message', label: 0, text, split: splitOf(normal(text)), slice: lang });
+    }
+  }
+  return dedupe(out);
+}
+
+/** Hand-written honest service messages (bench/honest-service-sms.json). Used for tuning: dev only. */
+export function honestServiceSms(): Sample[] {
+  const doc = JSON.parse(readFileSync(new URL('./honest-service-sms.json', import.meta.url), 'utf8')) as { messages: Array<{ lang: string; text: string }> };
+  return doc.messages.map((m) => ({ dataset: 'honest-service-sms', domain: 'message' as const, label: 0 as const, text: m.text, split: 'dev' as const, slice: m.lang }));
+}
+
 /** Hand-collected legitimate install commands (bench/legit-installers.json). */
 export function legitInstallers(set: 1 | 2): Sample[] {
   const doc = JSON.parse(readFileSync(new URL(set === 1 ? './legit-installers.json' : './legit-installers-2.json', import.meta.url), 'utf8')) as { commands: Array<{ command: string }> };
@@ -440,6 +483,8 @@ const LOADERS: Record<string, (ds: Dataset) => Sample[]> = {
   'mishra-soni': mishraSoni,
   'imc25-smishing': imc25,
   'rahmi-id-sms': rahmiId,
+  'moz-smishing': mozSmishing,
+  'massive-short': massiveShort,
   nl2bash,
   tldr,
   'atomic-red-team': atomicRedTeam,

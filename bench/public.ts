@@ -21,7 +21,7 @@ import { parseArgs } from 'node:util';
 import { analyzeCommand, analyzeMessage, analyzeUrl, ENGINE_VERSION, isAtLeast } from '../src/index.ts';
 import type { Verdict } from '../src/types.ts';
 import { readManifest } from './data.ts';
-import { legitInstallers, loadSamples, nearKey, type Sample, type Split, templateKey } from './load.ts';
+import { honestServiceSms, legitInstallers, loadSamples, nearKey, type Sample, type Split, templateKey } from './load.ts';
 import { ci, type Metrics, metrics, pct, type Scored } from './metrics.ts';
 
 const { values } = parseArgs({ options: { split: { type: 'string', default: 'dev' }, json: { type: 'string' }, misses: { type: 'string' } } });
@@ -92,6 +92,9 @@ add('Mishra & Soni (spam only)', 'message', take('mishra-soni', (s) => s.slice =
 add('IMC25 reported smishing, 30+ languages (scam reports only, links masked)', 'message', take('imc25-smishing'));
 add('Rahmi & Wibisono Indonesian SMS (fraud vs normal)', 'message', take('rahmi-id-sms', (s) => s.slice !== 'promo'));
 add('Rahmi & Wibisono Indonesian SMS (promotions only, not fraud)', 'message', take('rahmi-id-sms', (s) => s.slice === 'promo'));
+add('MOZ-Smishing, Portuguese SMS from Mozambique (smishing vs legitimate)', 'message', take('moz-smishing'));
+add('MASSIVE short everyday sentences, Dutch, German, Italian, Portuguese (honest; not SMS)', 'message', take('massive-short'));
+if (split === 'dev') add('Honest service messages written by hand, Dutch, German, Italian, Portuguese (honest)', 'message', honestServiceSms());
 const benignCommands = [...take('nl2bash'), ...take('tldr')];
 add('ClickGrab ClickFix clipboard payloads vs NL2Bash + tldr', 'command', [...take('clickgrab'), ...benignCommands]);
 add('Atomic Red Team commands vs NL2Bash + tldr', 'command', [...take('atomic-red-team'), ...benignCommands]);

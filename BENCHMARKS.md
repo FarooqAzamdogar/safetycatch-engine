@@ -4,6 +4,31 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.10 (2026-12-03): first false-alarm numbers for the new languages
+
+0.1.9 could not say how often its Dutch, German, Italian and Portuguese patterns fire on honest messages. 0.1.10 adds what could be found: one real Portuguese SMS set with an honest class (MOZ-Smishing, Mozambique), a stand-in of everyday sentences in all four languages (MASSIVE), and 60 hand-written honest service messages. No public set of honest SMS in Dutch, German or Italian was found. Rules were changed on the dev halves; the test halves were run once (`bench/results/test-0.1.10.json`).
+
+| Data | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| MOZ-Smishing, scam messages warned, 0.1.9 rules | 6 of 283 (2.1%) | not run |
+| MOZ-Smishing, scam messages warned, 0.1.10 | 234 of 283 (82.7%) | 217 of 267 (81.3%, 76.2–85.5) |
+| MOZ-Smishing, honest messages warned, 0.1.9 rules | 1 of 909 (0.11%) | not run |
+| MOZ-Smishing, honest messages warned, 0.1.10 | 12 of 909 (1.32%) | 16 of 887 (1.80%, 1.11–2.91) |
+| MASSIVE everyday sentences, Dutch / German / Italian / Portuguese, warned | 0 of 5,898 | 0 of 5,838 (0.00–0.07%) |
+| Hand-written honest service messages (60), warned | 3 with 0.1.9 rules, 1 with 0.1.10 | dev only |
+| Rahmi & Wibisono, Indonesian fraud SMS warned | 42.1% → 51.3% | 44.8% → 48.6% of 183 |
+| IMC25, Dutch | 45.7% → 49.7% | 44.3% → 49.8% of 800 |
+| IMC25, all languages | 26.1% → 26.5% | 25.5% → 25.9% of 12,307 (24.0% without the 233 rows only the link rule flags) |
+| Honest web addresses warned (PhiUSIIL legitimate + Tranco) | 194 → 194 of 117,650 | 237 → 242 of 117,114 |
+
+How to read it:
+
+- **Ordinary sentences: no false alarm** in 11,736 across the four languages. MASSIVE sentences are requests to a voice assistant, not SMS, and hold no parcel, bank or code notices, so this shows only that the patterns do not fire on everyday wording.
+- **MOZ-Smishing changed the picture for Portuguese.** With the 0.1.9 rules the honest half was nearly clean (0.11%) but only 2% of the scam half was warned on: it is one family, "send the money to this other number, it comes in the name of X", which had no rule. `msg.pay-other-name` brings that to 81% on the test half, and the false alarms to 1.8%. The honest messages it flags are payment instructions between people in the same words; a rule on words cannot separate them.
+- **Genuine bank fraud alerts are flagged.** "Purchase approved, if you do not recognise it call ..." is how both a bank and a scammer write. The engine warns on both.
+- **Brands:** the 25 added companies caught 44 more phishing addresses on the PhiUSIIL test half and added 5 false alarms on honest addresses (2 in PhiUSIIL, 3 in Tranco). The dev-half ones were a real Rabobank and a real Deutsche Bank domain (now listed) and three unrelated names one or two letters away from a brand (now excluded).
+- The three hand-written messages that the 0.1.9 rules flagged show the kind of mistake to expect in German and Italian: a failed-delivery notice without any fee, and a pension-payment notice. Two were fixed; 45 hand-written messages are not a measurement.
+
 ## 0.1.9 (2026-12-03): Dutch, German, Italian; the link judged with the words
 
 0.1.8 showed that Dutch, German, Italian, Portuguese and Arabic had almost no message rules. 0.1.9 adds them, written from the dev half of IMC25 only, and adds `msg.brand-link-mismatch` (the message speaks as a known company, the link goes elsewhere). The test half was run once after the rules were frozen (`bench/results/test-0.1.9.json`).
@@ -306,6 +331,9 @@ Caveats: the original file contents were scanned, not CredData's obfuscated copi
 | Dataset | Licence | Size used | Caveat |
 |---|---|---|---|
 | [IMC25 smishing](https://github.com/reportsmishing/Smishing-Dataset-IMC25) (ACM IMC 2025 artifact) | CC BY 4.0 | 33,869 reported SMS, original text column | Scam reports only; links, numbers and names replaced by placeholders; some rows are marketing or genuine; mostly 2017 to 2024 |
+| [MOZ-Smishing](https://huggingface.co/datasets/MOZNLP/MOZ-Smishing) | CreativeML OpenRAIL-M (as stated on the card) | 2,561 SMS | Mozambican Portuguese, mobile-money heavy; some rows labelled legitimate are forwarded scam texts |
+| [MASSIVE 1.1](https://huggingface.co/datasets/AmazonScience/massive), test part, nl/de/it/pt | CC BY 4.0 | 11,736 sentences | Voice-assistant requests, not SMS; honest only; no links, bank or parcel notices |
+| `bench/honest-service-sms.json` | Apache-2.0 (this repository) | 60 messages | Written by hand by the maintainers, not real messages; dev only |
 | [Rahmi & Wibisono Indonesian SMS](https://github.com/agustinustheo/indonesian-sms-spam-filtering/tree/master/training_script/corpus/external/rahmi2016) v1.0 | CC BY-SA 4.0 | 1,143 SMS | 2013 to 2016; some "fraud" rows read like promotions |
 | [PhiUSIIL](https://archive.ics.uci.edu/dataset/967/phiusiil+phishing+url+dataset) (Prasad & Chandra, 2024) | CC BY 4.0 | 235,795 URLs (URL column only) | Labels inverted (1 = legitimate); legitimate URLs are mostly `https` home pages, phishing often `http` with paths, so scheme and path rules look better than they are |
 | [PhreshPhish](https://huggingface.co/datasets/phreshphish/phreshphish) v1.0.1 (Dalton et al., 2025), official test split | CC BY 4.0; anti-phishing research only | 168,060 URLs (URL column only) | Page HTML ignored, so models that read the page are not comparable; language is the page language, not the URL |

@@ -331,9 +331,11 @@ export const BRANDS: readonly Brand[] = [
   {
     id: 'dhl',
     name: 'DHL',
-    domains: ['dhl.com', 'dhl.de'],
+    // Deutsche Post names from dhl.de/phishing and deutschepost.de's warning page, read 2026-12-03.
+    domains: ['dhl.com', 'dhl.de', 'deutschepost.de', 'deutschepost.com', 'dpdhl.com'],
+    officialTenants: ['paket.de'],
     ccTldVariants: true,
-    keywords: [], tokens: ['dhl'],
+    keywords: ['deutschepost'], tokens: ['dhl'],
     category: 'delivery',
   },
   {
@@ -413,6 +415,39 @@ export const BRANDS: readonly Brand[] = [
   { id: 'halifax', name: 'Halifax', domains: ['halifax.co.uk'], keywords: ['halifax'], category: 'bank', region: 'gb' },
   { id: 'monzo', name: 'Monzo', domains: ['monzo.com', 'monzo.me'], keywords: [], tokens: ['monzo'], category: 'bank', region: 'gb' },
   { id: 'revolut', name: 'Revolut', domains: ['revolut.com', 'revolut.me'], keywords: ['revolut'], notWithin: ['revolution'], category: 'bank' },
+
+  // ------------------------------------------------------------ Europe (regional), added in 0.1.10
+  // Domains read on 2026-12-03 from each company's own site (its phishing-help page where it has one,
+  // otherwise the site that the domain serves or redirects to). Generic words that are also a company's
+  // domain ("post", "poste", "rabo", "itsme", "paket") are listed as `officialTenants`: the host is official,
+  // but the word is not used for look-alike checks. Left out on purpose, see ROADMAP: Sparkasse and
+  // Volksbank (hundreds of local domains, no central list), Postbank, Telekom and UniCredit (names shared
+  // with other real companies), MB WAY (domain not confirmed).
+  { id: 'postnl', name: 'PostNL', domains: ['postnl.nl', 'postnl.be', 'postnl.com'], keywords: ['postnl'], category: 'delivery', region: 'nl' },
+  { id: 'rabobank', name: 'Rabobank', domains: ['rabobank.nl', 'rabobank.com' /* linked from rabobank.nl as banking.rabobank.com */], officialTenants: ['rabo.nl'], ccTldVariants: true, keywords: ['rabobank'], category: 'bank', region: 'nl' },
+  { id: 'ing', name: 'ING', domains: ['ing.nl', 'ing.be', 'ing.de', 'ing.com', 'ing-diba.de'], ccTldVariants: true, keywords: ['ingdiba'], tokens: ['ing'], category: 'bank' },
+  { id: 'abnamro', name: 'ABN AMRO', domains: ['abnamro.nl', 'abnamro.com'], keywords: ['abnamro'], category: 'bank', region: 'nl' },
+  { id: 'belastingdienst', name: 'Belastingdienst', domains: ['belastingdienst.nl'], keywords: ['belastingdienst'], category: 'gov', region: 'nl' },
+  { id: 'digid', name: 'DigiD', domains: ['digid.nl'], keywords: [], tokens: ['digid'], category: 'gov', region: 'nl' },
+  { id: 'cjib', name: 'CJIB', domains: ['cjib.nl'], keywords: [], tokens: ['cjib'], category: 'gov', region: 'nl' },
+  { id: 'kpn', name: 'KPN', domains: ['kpn.com', 'kpn.nl'], keywords: [], tokens: ['kpn'], category: 'tech', region: 'nl' },
+  { id: 'bpost', name: 'bpost', domains: ['bpost.be', 'bpost.cloud'], keywords: [], tokens: ['bpost'], category: 'delivery', region: 'be' },
+  { id: 'kbc', name: 'KBC', domains: ['kbc.be', 'kbc.com', 'kbcmail.be', 'mail-kbc.be', 'kbcam.be'], keywords: [], category: 'bank', region: 'be' },
+  { id: 'belfius', name: 'Belfius', domains: ['belfius.be'], keywords: ['belfius'], category: 'bank', region: 'be' },
+  { id: 'itsme', name: 'itsme', domains: ['itsme-id.com'], officialTenants: ['itsme.be'], keywords: [], tokens: ['itsme'], category: 'gov', region: 'be' },
+  { id: 'deutschebank', name: 'Deutsche Bank', domains: ['deutsche-bank.de', 'db.com', 'deutschebank.co.in' /* redirects to the bank's .bank.in site, which links db.com */], keywords: ['deutschebank', 'deutsche-bank'], notTyposquats: ['deutschebahn'], category: 'bank', region: 'de' },
+  { id: 'commerzbank', name: 'Commerzbank', domains: ['commerzbank.de', 'commerzbank.com'], keywords: ['commerzbank'], category: 'bank', region: 'de' },
+  { id: 'swisspost', name: 'Swiss Post', domains: ['swisspost.ch', 'swisspost.com'], officialTenants: ['post.ch', 'poste.ch', 'posta.ch'], keywords: ['swisspost'], notTyposquats: ['swimspot'], category: 'delivery', region: 'ch' },
+  { id: 'posteitaliane', name: 'Poste Italiane', domains: ['posteitaliane.it', 'postepay.it'], officialTenants: ['poste.it'], keywords: ['posteitaliane', 'postepay'], category: 'bank', region: 'it' },
+  { id: 'intesasanpaolo', name: 'Intesa Sanpaolo', domains: ['intesasanpaolo.com'], keywords: ['intesasanpaolo'], category: 'bank', region: 'it' },
+  { id: 'bper', name: 'BPER', domains: ['bper.it'], keywords: [], tokens: ['bper'], category: 'bank', region: 'it' },
+  { id: 'inps', name: 'INPS', domains: ['inps.it'], keywords: [], tokens: ['inps'], notTyposquats: ['1nps'], category: 'gov', region: 'it' },
+  { id: 'agenziaentrate', name: 'Agenzia delle Entrate', domains: ['agenziaentrate.gov.it', 'agenziaentrateriscossione.gov.it'], keywords: ['agenziaentrate', 'agenziadelleentrate'], category: 'gov', region: 'it' },
+  { id: 'ctt', name: 'CTT', domains: ['ctt.pt'], keywords: [], tokens: ['ctt'], category: 'delivery', region: 'pt' },
+  { id: 'cgd', name: 'Caixa Geral de Depósitos', domains: ['cgd.pt'], keywords: ['caixadirecta'], tokens: ['cgd'], category: 'bank', region: 'pt' },
+  { id: 'millenniumbcp', name: 'Millennium bcp', domains: ['millenniumbcp.pt'], keywords: ['millenniumbcp'], category: 'bank', region: 'pt' },
+  { id: 'novobanco', name: 'Novo Banco', domains: ['novobanco.pt'], keywords: ['novobanco'], category: 'bank', region: 'pt' },
+  { id: 'caixa', name: 'Caixa Econômica Federal', domains: ['caixa.gov.br'], keywords: [], tokens: ['caixa'], category: 'bank', region: 'br' },
 
   // ------------------------------------------------------------ South Asia
   { id: 'phonepe', name: 'PhonePe', domains: ['phonepe.com'], keywords: ['phonepe'], category: 'payments', region: 'in' },

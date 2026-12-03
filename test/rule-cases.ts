@@ -445,12 +445,12 @@ export const RULE_CASES: Record<string, RuleCase> = {
   },
   'msg.delivery-fee': {
     pos: ['Your parcel is on hold, pay the redelivery fee', 'Evri: Your order is at your local depot since nobody answered', 'CORREOS: Su paquete esta listo para la entrega, confirme el pago de aduanas', 'DHL: Ihr Paket unterliegt einer Zollgebühr (2.99€) die Sie bezahlen müssen', 'PostNL: voor uw pakket zijn de verzendkosten nog niet betaald', 'Si prega di riprogrammare la consegna', 'DHL: seu pacote está preso em nosso centro de distribuição'],
-    neg: ['Your parcel was delivered', 'Tu pedido fue entregado ayer', 'Uw pakket is bezorgd bij de buren', 'Ihr Paket wurde zugestellt', 'Il tuo pacco è stato consegnato', 'Sua encomenda foi entregue'],
+    neg: ['Your parcel was delivered', 'Tu pedido fue entregado ayer', 'Uw pakket is bezorgd bij de buren', 'Ihr Paket wurde zugestellt', 'Ihr Paket konnte nicht zugestellt werden und liegt ab morgen in der Filiale bereit', 'Il tuo pacco è stato consegnato', 'Sua encomenda foi entregue'],
   },
   'msg.toll': { pos: ['You have an unpaid toll balance of $4.15', 'INFO ANTAI : vous avez un retard de paiement de 35 euros'], neg: ['Call our toll-free number', 'Le paiement de votre commande est confirmé'] },
   'msg.tax-refund': {
     pos: ['You are eligible for a tax refund', 'U ontvangt nog een teruggave van 678,69 euro', 'INPS: Pagamento di 956 EURO fallito per mancanza di aggiornamento dati bancari'],
-    neg: ['File your taxes before April', 'Ik moet mijn belastingaangifte nog doen', 'Domani vado all\'ufficio postale'],
+    neg: ['File your taxes before April', 'INPS: il pagamento della pensione di dicembre sarà disponibile dal 1 dicembre', 'Ik moet mijn belastingaangifte nog doen', 'Domani vado all\'ufficio postale'],
   },
   'msg.otp-request': { pos: ['Please send me the code you received', 'I sent you a code by mistake, can you forward the code to me'], neg:['Your code is 1234. Do not share this code with anyone.', 'Never share your OTP'] },
   'msg.gift-card': { pos: ['Buy two Google Play gift cards and send me the codes'], neg: ['Thanks for the gift card!'] },
@@ -468,8 +468,17 @@ export const RULE_CASES: Record<string, RuleCase> = {
     pos: ['Congratulations! You have won a prize', 'Your mobile number was awarded a 2000 GBP bonus prize. Call +1 555 555 0100 to claim.', 'U have been selected to receive a 350 GBP award, txt CLAIM now', 'Vincitori di questa settimana: riscuoti il premio qui', 'Slmt!! No Anda Men-dptkan Hadiah dr Pengundian Poin Plus Plus', 'تهانينا لقد حصلت على 2000 ريال'],
     neg: ['Congratulations on your graduation', 'He won a prize at school today', 'You were selected for the team, call me', 'Gefeliciteerd met je verjaardag', 'Glückwunsch zum Geburtstag', 'Congratulazioni per la laurea', 'Selamat ulang tahun'],
   },
+  'msg.pay-other-name': {
+    pos: [
+      'Minha conta tem problema, o valor podes transferir neste nr 857939671, tem M-pesa, vem o nome de Tito Francisco',
+      'Bom dia, manda o valor no Mpesa do 852914830, vem em nome da Ana Paula.',
+      'Ini Rekeningnya BRI. Rek: 0881-1010-3433-4506 A/n. RASTO MURDOYO.',
+      'tolong uangnya di kirim ke rekening ini aja, BRI, A/N: HASAN MAHMUD',
+    ],
+    neg: ['Ja mandei o valor, obrigado', 'O meu nome e Carlos, o meu numero e 852914830', 'Confirmado. Transferiste 500.00MT para 852914830', 'Rekening listrik bulan ini sudah dibayar', 'Nanti saya transfer ya'],
+  },
   'msg.brand-link-mismatch': {
-    pos: ['DHL: Your parcel arrives today. Track it: https://parcel-track.example/a', 'HSBC Alert - a new payee was added: https://hsbc-check.example/a', 'Sign in to your Netflix account here: https://billing-update.example/a'],
+    pos: ['DHL: Your parcel arrives today. Track it: https://parcel-track.example/a', 'HSBC Alert - a new payee was added: https://hsbc-check.example/a', 'Sign in to your Netflix account here: https://billing-update.example/a', '[PostNL] Uw pakket heeft ons sorteercentrum verlaten. Volg uw pakket via: https://pakket-volgen.example/a', 'PostePay: il tuo ordine https://poste-id.example/a'],
     neg: [
       'DHL: Your parcel arrives today. Track it: https://www.dhl.com/track?x=1',
       'DHL: Your parcel arrives today. Track it: https://bit.ly/abc',
@@ -477,6 +486,9 @@ export const RULE_CASES: Record<string, RuleCase> = {
       'Apple pie recipe https://myblog.example/pie',
       'Netflix - the trailer is out https://www.youtube.com/watch?v=1',
       'DHL: Your parcel arrives today.',
+      'Rabobank: uw afschrift staat klaar https://www.rabobank.nl/afschrift',
+      'Poste Italiane: la tua raccomandata https://www.poste.it/cerca',
+      'DHL: Ihr Paket ist da https://www.paket.de/abholen',
     ],
   },
   'msg.authority-threat': { pos: ['There is an arrest warrant in your name', 'Op 6 mei zal de gerechtsdeurwaarder conservatoir beslag leggen', 'Uw openstaande schuld van EUR 429,00 is na meerdere herinneringen niet voldaan. Betaal nu'], neg: ['De deur was dicht', 'Ik heb geen schulden meer', 'The police station is closed on Sunday'] },

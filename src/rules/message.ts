@@ -141,7 +141,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('ar', '(?:شحنتك|طردك|الطرد|الشحنة)[^.!?]{0,60}(?:معلق|معلّقة|تعذر|رسوم)'),
       // 0.1.9: only a fee, a hold or a failed delivery counts; "your parcel is on its way" does not.
       L('nl', '\\b(?:pakket|pakje|zending|parcel|bestelling)\\b[^!?\\n]{0,60}\\b(?:verzendkosten|invoerkosten|invoerrechten|douanekosten|niet (?:kunnen )?(?:afleveren|bezorgen)|wachten op een actie)\\b|\\b(?:verzendkosten|invoerkosten|douanekosten|inklaringskosten)\\b[^!?\\n]{0,40}\\b(?:betaal|betalen|voldoen|voldoe)\\b|\\bprobleem\\b[^.!?]{0,30}\\blevering\\b|\\buw pakket af te leveren\\b'),
-      L('de', '\\b(?:paket|sendung|lieferung|päckchen)\\b[^!?\\n]{0,60}\\b(?:zollgebühr\\w*|zusatzkosten|versandkosten|vom zoll (?:festgehalten|einbehalten)|nicht zugestellt|zurückgeschickt|zurückgesendet|nicht gültig)\\b|\\bzollgebühr\\w*|\\beinfuhrzölle\\b|\\bletzte (?:chance|möglichkeit) (?:es |sie )?abzuholen\\b|\\bzusatzkosten\\b[^!?\\n]{0,30}\\bbegleichen\\b|\\bvom zoll (?:festgehalten|einbehalten|zurückgehalten)\\b|\\bkein porto\\b|\\bzusätzlichen gebühren\\b'),
+      L('de', '\\b(?:paket|sendung|lieferung|päckchen)\\b[^!?\\n]{0,60}\\b(?:zollgebühr\\w*|zusatzkosten|versandkosten|vom zoll (?:festgehalten|einbehalten)|zurückgeschickt|zurückgesendet|nicht gültig)\\b|\\bzollgebühr\\w*|\\beinfuhrzölle\\b|\\bletzte (?:chance|möglichkeit) (?:es |sie )?abzuholen\\b|\\bzusatzkosten\\b[^!?\\n]{0,30}\\bbegleichen\\b|\\bvom zoll (?:festgehalten|einbehalten|zurückgehalten)\\b|\\bkein porto\\b|\\bzusätzlichen gebühren\\b'),
       L('it', '\\b(?:pacco|spedizione|consegna|ordine)\\b[^!?\\n]{0,60}\\b(?:in sospeso|in giacenza|spese di spedizione|spese doganali|non (?:è stato possibile|siamo riusciti)|bloccat[oa]|trattenut[oa])\\b|\\briprogrammare la consegna\\b|\\bspese (?:doganali|di dogana)\\b'),
       L('pt', '\\b(?:encomenda|pacote|entrega)\\b[^.!?]{0,60}\\b(?:pres[oa]|n[aã]o pode ser enviad[ao]|endere[cç]o n[aã]o confirmado)\\b|\\bn[aã]o havia ningu[eé]m em casa\\b|\\bremarcamos sua entrega\\b|\\bdireitos de importa[cç][aã]o\\b'),
       L('ar', '(?:طلبك|شحن)[^.!?]{0,60}(?:رسوم|غير مدفوع)'),
@@ -184,7 +184,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       // 0.1.9: Dutch "u ontvangt nog een teruggave", Italian INPS payment texts, German.
       L('nl', '\\b(?:belasting)?teruggave\\b|\\bclaim uw compensatie\\b|\\bterugbetaling\\b[^!?\\n]{0,60}\\b(?:bevestig|ontvang|claim|aanvragen)\\b'),
       L('de', '\\b(?:steuererstattung|steuerrückerstattung)\\b|\\brückerstattung\\b[^.!?]{0,40}\\b(?:erhalten|beantragen|anspruch|ausstehend)\\b'),
-      L('it', '\\brimborso\\b[^.!?]{0,40}\\b(?:fiscale|inps|agenzia delle entrate|in attesa|disponibile)\\b|\\binps\\b[^!?\\n]{0,60}\\b(?:erogazione|pagamento|bonus|rimborso)\\b'),
+      L('it', '\\brimborso\\b[^.!?]{0,40}\\b(?:fiscale|inps|agenzia delle entrate|in attesa|disponibile)\\b|\\binps\\b[^!?\\n]{0,90}\\b(?:fallito|verifica anagrafica|aggiornamento dati|rimborso)\\b'),
     ],
   }),
   m({
@@ -330,6 +330,20 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('de', '\\bkannst du\\b[^.!?]{0,30}\\b(?:überweisen|leihen|auslegen)\\b'),
       L('it', '\\b(?:puoi|potresti)\\b[^.!?]{0,30}\\b(?:bonifico|prestar\\w+|mandarmi dei soldi)\\b'),
     ],
+  }),
+  // 0.1.10 (MOZ-Smishing and Rahmi & Wibisono, dev halves): "send the amount to this number, it comes in the name of X".
+  m({
+    id: 'msg.pay-other-name',
+    severity: 'medium',
+    weight: 35,
+    title: 'Tells you to pay into a number or account in another name',
+    detail: 'The message gives a number or account to send money to and says whose name will appear. People who have taken over a chat, or who pretend to be a seller, a relative or a boss, send exactly this. Before you pay, call the person on the number you already have.',
+    tags: ['money-request', 'pay-redirect'],
+    patterns: [
+      L('pt', '\\b(?:mand\\w+|envi\\w+|transf\\w+)\\b[^!?\\n]{0,60}\\d{8,}[^!?\\n]{0,70}\\bnome\\b|\\b(?:valor|dinheiro)\\b[^!?\\n]{0,60}\\d{8,}[^!?\\n]{0,70}\\bnome\\b'),
+      L('id', '\\b(?:ini|ni)\\b[^!?\\n]{0,12}\\brek(?:ening)?(?:nya)?\\b[^!?\\n]{0,70}\\ba[\\/.]?n\\b|\\b(?:transfer|kirim|dikirim|di kirim|ditransfer)\\b[^!?\\n]{0,50}\\b(?:rek|rekening|bri|bca|bni|mandiri)\\b[^!?\\n]{0,70}\\ba[\\/.]?n\\b'),
+    ],
+    advice: ['advice.msg.call-back'],
   }),
   m({
     id: 'msg.job-scam',

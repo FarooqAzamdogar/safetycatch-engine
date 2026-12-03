@@ -1,6 +1,6 @@
 {
   "name": "safetycatch-engine",
-  "version": "0.1.9",
+  "version": "0.1.10",
   "description": "On-device detection engine for SafetyCatch: checks the risky step an attack needs you to take (paste-and-run commands, device-code and OAuth consent flows, QR payloads, look-alike and trusted-platform links, downloads, scam messages, secrets in pastes).",
   "license": "Apache-2.0 AND CC-BY-4.0",
   "author": "The SafetyCatch Authors",

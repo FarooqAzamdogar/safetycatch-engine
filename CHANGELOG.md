@@ -4,6 +4,55 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.10] - 2026-12-03
+
+The first false-alarm measurements for Dutch, German, Italian and Portuguese, a rule for "send the money to this other number", and 25 European and Brazilian companies in the brand list. The public API is unchanged; verdict changes are recorded in the golden outputs.
+
+### Added (benchmark)
+
+- **MOZ-Smishing** (2,009 legitimate and 552 smishing SMS in Portuguese, crowd-sourced in Mozambique; licence as stated on its card). It is the only public set found with real honest SMS in one of the four languages, and its honest half is full of genuine mobile-money and bank messages.
+- **MASSIVE**, test part, Dutch, German, Italian and Portuguese (CC BY 4.0): short everyday sentences written by people. A weak stand-in for honest messages; they are not SMS and hold no bank, parcel or code notices.
+- `bench/honest-service-sms.json`: 60 honest service messages (parcel notices, one-time codes, bank and operator notices) in the four languages, **written by hand** by the maintainers because no public set exists. Dev only; too few for a rate.
+- No public set of honest SMS in Dutch, German or Italian was found (searched 2026-12-03).
+
+### Added (messages)
+
+- `msg.pay-other-name` (medium): the message gives a number or account to send money to and says whose name will appear ("manda o valor para este nr ..., vem em nome de ...", "transfer ke rekening BRI a/n ..."). Portuguese and Indonesian. Almost all scam messages in MOZ-Smishing are this one family, and 0.1.9 warned on 2% of them.
+
+### Added (brands)
+
+- 25 companies with domains read from each company's own site on 2026-12-03: PostNL, Rabobank, ING, ABN AMRO, Belastingdienst, DigiD, CJIB, KPN, bpost, KBC, Belfius, itsme, Deutsche Bank, Commerzbank, Swiss Post, Poste Italiane, Intesa Sanpaolo, BPER, INPS, Agenzia delle Entrate, CTT, Caixa Geral de Depósitos, Millennium bcp, Novo Banco, Caixa Econômica Federal. DHL gained the Deutsche Post domains. They count for the look-alike link checks and for `msg.brand-link-mismatch` ("[PostNL] ... volg uw pakket via: <another site>").
+- Left out on purpose: Sparkasse and Volksbank (hundreds of local bank domains and no central list, so every real local bank site would be flagged), Postbank, Telekom and UniCredit (names shared with other real companies), MB WAY (domain not confirmed).
+
+### Fixed
+
+- `msg.delivery-fee` no longer fires on a German "Paket konnte nicht zugestellt werden, liegt in der Filiale bereit" (no fee, no link). `msg.tax-refund` no longer fires on an INPS notice that a pension payment is available. Both were found with the hand-written honest messages.
+
+### Measured
+
+Rules were changed on the dev halves only; the test halves were run once after the freeze (`bench/results/test-0.1.10.json`).
+
+| Data | Dev half | Test half (95% interval) |
+|---|---:|---:|
+| MOZ-Smishing, scam messages warned, 0.1.9 rules | 6 of 283 (2.1%) | not run |
+| MOZ-Smishing, scam messages warned, 0.1.10 | 234 of 283 (82.7%) | 217 of 267 (81.3%, 76.2–85.5) |
+| MOZ-Smishing, honest messages warned, 0.1.9 rules | 1 of 909 (0.11%) | not run |
+| MOZ-Smishing, honest messages warned, 0.1.10 | 12 of 909 (1.32%) | 16 of 887 (1.80%, 1.11–2.91) |
+| MASSIVE everyday sentences, Dutch / German / Italian / Portuguese, warned | 0 of 5,898 | 0 of 5,838 (0.00–0.07%) |
+| Hand-written honest service messages (60), warned | 3 with 0.1.9 rules, 1 with 0.1.10 | dev only |
+| Rahmi & Wibisono, Indonesian fraud SMS warned | 42.1% → 51.3% | 44.8% → 48.6% of 183 |
+| IMC25, Dutch | 45.7% → 49.7% | 44.3% → 49.8% of 800 |
+| IMC25, all languages | 26.1% → 26.5% | 25.5% → 25.9% of 12,307 (24.0% without the 233 rows only the link rule flags) |
+| Honest web addresses warned (PhiUSIIL legitimate + Tranco) | 194 → 194 of 117,650 | 237 → 242 of 117,114 |
+
+Plainly:
+
+- **The Dutch, German, Italian and Portuguese patterns of 0.1.9 did not fire on ordinary sentences** (0 of 11,736 across both halves). That is not the same as honest SMS: the stand-in has no bank or parcel notices.
+- **`msg.pay-other-name` costs false alarms.** On honest Mozambican SMS the rate went from 0.11% to 1.3–1.8%. The flagged honest messages use the same words as the scam ones ("send the amount to this number, it is in the name of ..."); the words alone cannot tell them apart. The warning asks the person to call back on a known number before paying.
+- **Messages that read exactly like bank fraud alerts are flagged even when genuine** ("purchase approved ... if you do not recognise it, call 4004 0001"; "your card will be cancelled and replaced, contact ..."). One hand-written and one real honest message are in this group.
+- **The new brands added 5 false alarms on honest web addresses** on the test half (237 to 242 of 117,114), and 44 more phishing addresses caught. The 5 on the dev half were looked at and fixed; the test-half ones were not looked at, by the protocol.
+- Honest transactional SMS in Dutch, German and Italian are still measured only by 45 hand-written messages.
+
 ## [0.1.9] - 2026-12-03
 
 Message rules for Dutch, German and Italian (new), more for Portuguese, Arabic and Indonesian, and a rule that judges the link together with the company a message says it is from. The public API is unchanged; verdict changes are recorded in the golden outputs.

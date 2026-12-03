@@ -154,6 +154,64 @@
       ]
     },
     {
+      "name": "moz-smishing",
+      "domain": "message",
+      "title": "MOZ-Smishing: Portuguese SMS from Mozambique, legitimate and smishing (MOZNLP)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the normalised text, as for uci-sms",
+      "licence": "CreativeML OpenRAIL-M (as stated on the dataset card)",
+      "licenceUrl": "https://huggingface.co/spaces/CompVis/stable-diffusion-license",
+      "attribution": "MOZNLP, MOZ-Smishing, https://huggingface.co/datasets/MOZNLP/MOZ-Smishing (revision 1092f9d)",
+      "page": "https://huggingface.co/datasets/MOZNLP/MOZ-Smishing",
+      "notes": "The only public set found with real honest SMS in Portuguese: 2,009 legitimate and 552 smishing messages, crowd-sourced in Mozambique. Many honest rows are genuine mobile-money and bank messages (M-Pesa, e-Mola, Millennium BIM), which is what a scam filter confuses with scams. Mozambican Portuguese; banks and services of Portugal and Brazil are not in it. The card states a licence written for models; the data is downloaded by the script and not redistributed.",
+      "files": [
+        {
+          "name": "moz-smishing.csv",
+          "url": "https://huggingface.co/datasets/MOZNLP/MOZ-Smishing/resolve/1092f9d9a545b29ae6be030ee9713b615fc2d987/test.csv",
+          "sha256": "814a11d9b05741c4b47eb0d0784b1fd12a2a076f83a714a9908bdda594986ab8",
+          "bytes": 322828
+        }
+      ]
+    },
+    {
+      "name": "massive-short",
+      "domain": "message",
+      "title": "Amazon MASSIVE 1.1, test part, Dutch, German, Italian and Portuguese (FitzGerald et al., 2022)",
+      "role": "dev+test",
+      "split": "by SHA-256 of the normalised text, as for uci-sms",
+      "licence": "CC BY 4.0",
+      "licenceUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "attribution": "FitzGerald, J. et al. (2022). MASSIVE: A 1M-Example Multilingual Natural Language Understanding Dataset with 51 Typologically-Diverse Languages. Per-language copy in https://huggingface.co/datasets/mteb/amazon_massive_intent (revision 940fd47)",
+      "page": "https://huggingface.co/datasets/AmazonScience/massive",
+      "notes": "A weak stand-in for honest messages: short everyday sentences (requests to a voice assistant about alarms, mail, music, payments, transport), written in each language by people. All honest. They are NOT text messages and contain no bank, parcel or one-time-code notices and no links, so they show only whether the patterns fire on ordinary short sentences. Used because no public set of honest SMS in Dutch, German or Italian was found.",
+      "files": [
+        {
+          "name": "massive-nl.jsonl.gz",
+          "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/nl.json.gz",
+          "sha256": "966786de57f58e20e28e5d8d6695ff0bb55f65f6e03aa412f97ba07296f69c73",
+          "bytes": 58322
+        },
+        {
+          "name": "massive-de.jsonl.gz",
+          "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/de.json.gz",
+          "sha256": "257abf60a72b94b254f944a1aad3dcd5844b2716f8cb85721f777d42dce123d6",
+          "bytes": 59567
+        },
+        {
+          "name": "massive-it.jsonl.gz",
+          "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/it.json.gz",
+          "sha256": "5126ac87446fa0fea896486fa74ffcb9b3403f205e0bef47f8f32f17778ea2ff",
+          "bytes": 55070
+        },
+        {
+          "name": "massive-pt.jsonl.gz",
+          "url": "https://huggingface.co/datasets/mteb/amazon_massive_intent/resolve/940fd47a81eaa7f2cc7b129674d945d618ac38c2/test/pt.json.gz",
+          "sha256": "92bea54fdc61c83208c30adb8de51f916a94d0fc34683e27d6079c911b92f470",
+          "bytes": 57631
+        }
+      ]
+    },
+    {
       "name": "nl2bash",
       "domain": "command",
       "title": "NL2Bash command corpus (Lin et al., LREC 2018), data/bash",
