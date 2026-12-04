@@ -263,7 +263,7 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'url.idn.mixed-script': { pos: [`https://ex${CYR_A}mple-shop.com/`], neg: ['https://example-shop.com/'] },
   'url.idn.whole-script-confusable': { pos: [`https://${ch(0x441)}${ch(0x43e)}${ch(0x441)}${ch(0x43e)}.com/`], neg: ['https://пример.рф/'] },
   'url.idn.homograph-brand': { pos: [`https://${CYR_A}pple.com/`, `https://p${CYR_A}yp${CYR_A}l.com/`], neg: ['https://apple.com/'] },
-  'url.lookalike-domain': { pos: ['https://paypa1.com/', 'https://micros0ft.com/', 'https://faceboook.com/'], neg: ['https://paypal.com/', 'https://officer.com/', 'https://cloud.com/', 'https://yastatic.net/', 'https://revolutiondance.com/', 'https://t1cloud.com/'] },
+  'url.lookalike-domain': { pos: ['https://paypa1.com/', 'https://micros0ft.com/', 'https://faceboook.com/', 'https://amazn-verify.example/', 'https://secure.micorsoft-login.example/', 'https://coinbse-wallet-recovery.example/'], neg: ['https://my-house-login.example/', 'https://glass-shop-account.example/', 'https://login-update.example/', 'https://paypal.com/', 'https://officer.com/', 'https://cloud.com/', 'https://yastatic.net/', 'https://revolutiondance.com/', 'https://t1cloud.com/'] },
   'url.brand-in-domain': { pos: ['https://paypal-secure-verify.example/', 'https://apple-id-verify.example/'], neg: ['https://paypal.com/', 'https://big-apple-pizza.example/', 'https://gamerevolution.com/', 'https://huaweicloud.com/', 'https://enigmail.example.org/', 'https://www.google.org/', 'https://www.santanderbank.com/', 'https://images-amazon.com/', 'https://www.citibankonline.com/', 'https://capitaloneshopping.com/', 'https://teleamazonas.com/', 'https://openaire.eu/', 'https://yellowmessenger.com/', 'https://name.onmicrosoft.com/', 'https://www.google.com.tw/', 'https://www.google.am/'] },
   'url.brand-tld-swap': { pos: ['https://paypal.xyz/'], neg: ['https://paypal.de/', 'https://www.amazon.co.jp/'] },
   'url.brand-domain-in-subdomain': { pos: ['https://paypal.com.account-check.example/'], neg: ['https://www.paypal.com/', 'https://www.google.com.co/'] },
@@ -685,6 +685,18 @@ export const RULE_CASES: Record<string, RuleCase> = {
   'msg.link-reactivate': {
     pos: ['USPS: parcel held. Reply Y, then exit and reopen this text to activate the link.', 'Reply 1 and reopen the message.', 'Link not clickable? Reply Y and re-open this SMS.'],
     neg: ['Reply Y to confirm your 3pm appointment.', 'Reply STOP to opt out.', 'If the button fails, copy this link into your browser.'],
+  },
+  'msg.link-cta': {
+    pos: ['recover your account immediately click link below', 'si no reconoce este acceso verifique inmediatamente:', 'veuillez mettre à jour vos informations via :', 'bitte verlängern sie ihre legitimation unter:', 'segua la procedura di verifica al seguente link', 'volg de link om uw account te herstellen', 'evite o bloqueio de sua conta acessando agora'],
+    neg: ['your parcel will arrive tomorrow', 'call us on the number on the back of your card', 'please visit a branch with your id'],
+  },
+  'msg.combo.threat-cta': {
+    pos: ['Your Amazon account has been locked. Recover your account immediately, click the link below.', 'Un dispositivo no autorizado se ha conectado a su cuenta. Si no reconoce este acceso verifique inmediatamente:', 'Netflix : votre compte sera suspendu, veuillez confirmer vos informations via :'],
+    neg: ['Your card was blocked after three wrong PINs. To unblock it, open the app or visit a branch.', 'Click the link below to see your new photos from the trip.'],
+  },
+  'msg.wrong-number-opener': {
+    pos: ['hi, is this anna?', 'hello is this mr. wang?', 'are we still on for dinner tonight?'],
+    neg: ['is this ok?', 'hey are you home?', 'is that true?', 'we are still on track for friday'],
   },
   'msg.recruiter-opener': {
     pos: ["hi, i'm emma from the nova recruiting team", 'we were impressed with your profile', 'your resume was recommended to us'],

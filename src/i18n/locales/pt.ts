@@ -195,6 +195,8 @@ export const pt: Catalog = {
   'msg.combo.prize-callback.detail': 'A mensagem diz que você ganhou um prêmio ou teve dinheiro aprovado e pede que você ligue para um número que ela mesma indica. Quem atende pede uma "taxa" ou os dados do seu cartão e do seu documento de identidade. Sorteios e programas de auxílio de verdade não funcionam por mensagem de texto vinda de um número particular.',
   'msg.combo.threat-link.title': 'Alerta sobre a sua conta mais um link',
   'msg.combo.threat-link.detail': 'A mensagem diz que a sua conta tem um problema e dá um link para resolver. Empresas de verdade pedem que você mesmo abra o aplicativo ou o site delas.',
+  'msg.combo.threat-cta.title': "Alerta sobre sua conta que manda você para um link",
+  'msg.combo.threat-cta.detail': "A mensagem diz que sua conta, seu cartão ou um pagamento tem um problema e pede que você resolva por um link (\"verifique imediatamente\", \"clique no link\"). Bancos e lojas pedem que você abra o aplicativo ou o site deles por conta própria. Não use o link, mesmo que o endereço pareça certo.",
   'msg.combo.payment-pressure.title': 'Pressão para pagar de uma forma que não pode ser desfeita',
   'msg.combo.payment-pressure.detail': 'A mensagem combina ameaças ou urgência com um pedido de cartões-presente, criptomoedas ou transferência de dinheiro.',
   'msg.combo.job-investment.title': 'Oferta de emprego ou investimento que leva você para outro lugar',

@@ -198,6 +198,8 @@ export const id: Catalog = {
   'msg.combo.prize-callback.detail': 'Pesan ini mengatakan Anda memenangkan hadiah atau disetujui menerima dana, lalu meminta Anda menelepon nomor yang diberikannya. Orang yang menjawab akan meminta "biaya" atau data kartu dan identitas Anda. Undian berhadiah dan program bantuan sungguhan tidak bekerja lewat SMS dari nomor pribadi.',
   'msg.combo.threat-link.title': 'Peringatan akun yang menakut-nakuti ditambah tautan',
   'msg.combo.threat-link.detail': 'Pesan ini mengatakan akun Anda bermasalah dan memberi tautan untuk memperbaikinya. Perusahaan sungguhan meminta Anda membuka sendiri aplikasi atau situs web mereka.',
+  'msg.combo.threat-cta.title': "Peringatan akun yang mengarahkan Anda ke tautan",
+  'msg.combo.threat-cta.detail': "Pesan ini mengatakan akun, kartu, atau pembayaran Anda bermasalah dan meminta Anda memperbaikinya lewat tautan (\"verifikasi segera\", \"klik tautan di bawah\"). Bank dan toko meminta Anda membuka aplikasi atau situs mereka sendiri. Jangan gunakan tautan itu, meskipun alamatnya terlihat benar.",
   'msg.combo.payment-pressure.title': 'Desakan membayar dengan cara yang tidak bisa dibatalkan',
   'msg.combo.payment-pressure.detail': 'Pesan ini menggabungkan ancaman atau desakan dengan permintaan kartu hadiah, kripto, atau transfer uang.',
   'msg.combo.job-investment.title': 'Tawaran kerja atau investasi yang memindahkan Anda ke tempat lain',

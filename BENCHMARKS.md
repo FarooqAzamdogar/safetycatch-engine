@@ -4,6 +4,26 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.17 (2026-12-04): link-free account scares, brand typos, wrong-number openers
+
+Three rules (CHANGELOG): an account scare plus "click the link / verify here / verify immediately:" in seven languages; a misspelt brand joined to an action word in a link (`amazn-verify`, `micorsoft-login`); "is this Anna?" openers feeding the investment-scam combination. Written from the IMC25 dev half and published examples. Then checked on the dev splits (IMC25 dev 3,958 → 4,304 flagged; PhreshPhish train 18,303 → 18,376 phishing, false alarms 319 → 319 of 276,729) and frozen. The test and held-out splits were run once.
+
+| | 0.1.16 | 0.1.17 |
+|---|---:|---:|
+| IMC25 reported scam texts flagged, test half (12,307) | 3,886 | **4,206** |
+| PhiUSIIL phishing URLs caught, test half (45,229) | 3,610 | 3,665 |
+| PhiUSIIL honest URLs flagged, test half (67,062) | 49 | 49 |
+| PhreshPhish phishing URLs caught, official test split (76,800) | 5,748 | **5,894** |
+| PhreshPhish honest URLs flagged, official test split (91,260) | 101 | 101 |
+| OpenPhish 2026 phishing links caught, held out (17,801) | 3,345 | 3,354 |
+| Honest links and messages flagged, every other set | unchanged | unchanged |
+
+- **Scam texts:** IMC25 has its links removed, so "verify immediately:" ends the message. In real use a link follows; when that link already looks wrong, the older account-plus-link combination fires anyway. The new combination matters when the link looks harmless, is shortened, or is missing. The +320 on the test half is therefore an upper bound on the real-world gain.
+- **PhreshPhish baseline:** the 0.1.16 column was run on the same day with the 0.1.16 link analyzer (the only file that affects URLs), so the two columns differ only by the typo check.
+- **Wrong-number openers:** no measurable effect; the datasets have almost none.
+
+Raw numbers: `bench/results/test-0.1.17.json`, `holdout-0.1.17.json`, `phreshphish-0.1.17.json`.
+
 ## 0.1.16 (2026-12-04): card number and PIN in eight languages
 
 One new rule (`msg.card-pin-request`), two Hindi/Urdu account-threat fixes and a negation guard on `msg.credential-request` (CHANGELOG). Checked on the dev split, frozen, then test and held-out run once: **every count is the same as 0.1.15** on all three splits, false alarms included. The public datasets have no message in these words, so this release is backed only by the engine's own positive and negative examples (10 and 10, in eight languages).

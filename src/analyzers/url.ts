@@ -464,6 +464,38 @@ function checkBrands(b: VerdictBuilder, info: HostInfo, url: URL, pathLower: str
     }
   }
 
+  // b2) 0.1.17: a misspelt brand joined to an action word ("amazn-verify.com",
+  // "secure.micorsoft-login.net"): typo plus combination squatting (Kintis et al., CCS 2017).
+  // Only beside an action word and only for parts of five letters or more, so ordinary
+  // hyphenated names stay quiet. The whole-label typo check above sees no hyphenated label.
+  if (!brandFound && !platformName && !b.has('url.idn.homograph-brand')) {
+    const parts: string[] = [];
+    if (label.includes('-')) parts.push(label);
+    if (info.subdomain && !BRAND_TOPIC_SITES.has(domain)) for (const s of info.subdomain.split('.')) if (s.includes('-') && /^[a-z0-9-]+$/.test(s)) parts.push(s);
+    typo: for (const part of parts) {
+      const action = actionWordIn(part);
+      if (!action) continue;
+      for (const tok of part.split('-')) {
+        if (tok.length < 5 || actionWordIn(tok) === tok) continue;
+        const leet = leetVariants(tok);
+        for (const brand of BRANDS) {
+          if (brand.notTyposquats?.includes(tok) || brand.keywords.some((k) => tok.includes(k))) continue;
+          for (const bl of labelsOf(brand)) {
+            if (Math.abs(bl.length - tok.length) > 2 && !leet.some((v) => v.length === bl.length)) continue;
+            const kind = classifyTyposquat(tok, bl, leet);
+            // Brand names that are also words (amazon, apple, chase) are allowed the loose typo kinds
+            // here, unlike above: the action word beside them is what makes the name suspicious.
+            if (!kind || kind === 'hyphenated') continue;
+            if (isOfficialFor(brand, info)) break typo;
+            b.add('url.lookalike-domain', { params: bp(b, brand, { domain, official: brandDomainForLabel(brand, bl), kind, kindText: kind.replace(/-/g, ' ') }), evidence: info.host });
+            brandFound = true;
+            break typo;
+          }
+        }
+      }
+    }
+  }
+
   // c) Sub-domain labels (paypal.secure-login.example, microsoft-verify.pages.dev).
   if (!brandFound && !BRAND_TOPIC_SITES.has(domain)) {
     const subLabels = platformName

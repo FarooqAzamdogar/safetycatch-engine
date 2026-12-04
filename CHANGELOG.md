@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.17] - 2026-12-04
+
+Three open items from the 0.1.15 research review. Tuned on the dev half of the public data only, then frozen; the test and held-out splits were run once.
+
+### Added
+
+- **Account scare that sends you to a link** (`msg.combo.threat-cta`, medium, weight 52): "Your account has been locked. Recover your account immediately, click the link below", "Si no reconoce este acceso verifique inmediatamente:", "veuillez confirmer vos informations via :". Until now these stayed low (account threat 20 + urgency 10) whenever the link looked harmless, was shortened, or was missing. A new silent signal, `msg.link-cta` ("click the link", "verify here", "verify immediately:"), covers English, Spanish, French, German, Italian, Dutch and Portuguese. With urgency the message becomes high. The weight is chosen so that the combination never scores lower than the account warnings it takes in. Translated into all seven languages (machine translation).
+- **A misspelt brand joined to an action word in a link**: `amazn-verify.<tld>`, `secure.micorsoft-login.<tld>`, `coinbse-wallet-recovery.<tld>` now get `url.lookalike-domain` (high). This is typo plus combination squatting (Kintis et al., CCS 2017). It only fires beside an action word (login, verify, secure, account…) and for parts of five letters or more. Brand names that are also ordinary words (amazon, apple) may use the loose typo kinds here, because the action word beside them is what makes the name suspicious.
+- **"Wrong number" openers** (`msg.wrong-number-opener`, silent): "Hi, is this Anna?" and "Are we still on for dinner tonight?" now count as a stranger opener for the investment-scam combination (`msg.combo.long-con`). On its own it shows nothing: lower-cased, "is this anna?" looks like "is this ok?", and the public data has almost no such openers to test a warning on. Common non-names ("is this ok?", "are you home?") are excluded.
+
+### Results
+
+- Test split, run once: IMC25 reported scam texts flagged 3,886 → **4,206** of 12,307; PhiUSIIL phishing URLs 3,610 → 3,665. Held out: OpenPhish 3,345 → 3,354. PhreshPhish official test split: 5,748 → **5,894** phishing URLs, false alarms 101 → 101 of 91,260. No false-alarm count changed on any split.
+- The wrong-number opener has no measured effect: the datasets have almost none. Its evidence is the published examples and the cases in `test/rule-cases.ts` and `test/research-0.1.17.test.ts`.
+
 ## [0.1.16] - 2026-12-04
 
 The same bank scam in eight languages ("your bank account has been blocked; send your ATM card number and PIN to this number") was critical in Urdu and low in the other seven. Found while making the website show the scam checker in the visitor's language.

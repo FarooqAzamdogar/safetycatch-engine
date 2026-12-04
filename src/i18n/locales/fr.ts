@@ -195,6 +195,8 @@ export const fr: Catalog = {
   'msg.combo.prize-callback.detail': 'Le message dit que vous avez gagné un prix ou qu’une somme vous a été accordée, et vous demande d’appeler un numéro qu’il fournit. La personne qui répond demande des « frais » ou vos données de carte et de pièce d’identité. Les vrais tirages au sort et programmes d’aide ne passent pas par un SMS envoyé depuis le numéro d’un particulier.',
   'msg.combo.threat-link.title': 'Alerte sur votre compte avec un lien',
   'msg.combo.threat-link.detail': 'Le message dit que votre compte a un problème et vous donne un lien pour le régler. Les vraies entreprises vous disent d’ouvrir vous-même leur application ou leur site web.',
+  'msg.combo.threat-cta.title': "Alerte sur votre compte qui vous envoie vers un lien",
+  'msg.combo.threat-cta.detail': "Le message dit que votre compte, votre carte ou un paiement a un problème et vous demande de le régler par un lien (« vérifiez immédiatement », « cliquez sur le lien »). Les banques et les boutiques vous demandent d’ouvrir vous-même leur appli ou leur site. N’utilisez pas le lien, même si l’adresse semble correcte.",
   'msg.combo.payment-pressure.title': 'Pression pour payer d’une manière irréversible',
   'msg.combo.payment-pressure.detail': 'Le message combine menaces ou urgence avec une demande de cartes cadeaux, de cryptomonnaie ou de transfert d’argent.',
   'msg.combo.job-investment.title': 'Offre d’emploi ou d’investissement qui vous envoie ailleurs',

@@ -235,6 +235,32 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
   }),
   // 0.1.15: recruiter-style job openers with a daily pay figure (FTC top text scams 2024). Silent parts of a combo:
   // honest recruiters mention your profile, but almost never a pay rate per day.
+  // 0.1.17 (IMC25 dev half): "Recover your account immediately, click link below",
+  // "Si no reconoce este acceso verifique inmediatamente:". An account scare that
+  // sends you to a link stayed low (account threat 20 + urgency 10) when the link
+  // itself looks harmless, was shortened, or (as in this dataset) was removed.
+  // Silent: only the combination below is shown.
+  m({
+    id: 'msg.link-cta',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Asks you to act through a link',
+    detail: 'The message tells you to click, tap or follow a link, or to verify "here" or "below".',
+    tags: ['link-cta'],
+    patterns: [
+      L('en', '\\b(?:click|tap|press|follow|open|use|visit)\\b[^.!?]{0,20}\\b(?:link|url|here|below|bellow)\\b'),
+      L('en', '\\b(?:verify|confirm|recover|restore|reactivate|unlock|update|validate|secure)\\b[^.!?\\n]{0,40}\\b(?:here|below|bellow|via (?:the|this) link|at (?:the|this) link)\\b'),
+      L('en', '\\b(?:verify|confirm|recover|restore|reactivate|unlock|update|validate)\\b[^.!?\\n]{0,40}\\b(?:now|immediately|today|asap) ?:'),
+      L('en', '\\blog ?in\\b[^.!?]{0,20}\\b(?:via|using|through|at)\\b[^.!?]{0,15}\\blink\\b'),
+      L('es', '\\bverifique?(?:se)?\\b[^.!?\\n]{0,25}(?:inmediatamente|ahora|aqu[ií]|en) ?:|\\bact[ií]v[ae]l[ao]\\b[^.!?\\n]{0,30}\\baqu[ií]\\b|\\b(?:ingrese|ingresa|acceda|accede|haga clic|pulse|pincha|entra)\\b[^.!?\\n]{0,20}\\b(?:aqu[ií]|enlace|link)\\b'),
+      L('fr', '\\bvia ?:|\\bci-dessous\\b|\\bsuivez le lien\\b|\\bcliquez (?:ici|sur le lien)\\b|\\b(?:connecter|connectez-vous) ici\\b|\\brendez-vous (?:vite )?sur ?:|\\b(?:mettre à jour|mettez à jour|confirmer|confirmez|vérifier|vérifiez|restaurer|régulariser)\\b[^.!?\\n]{0,50}(?:suivant|sur|ici)? ?:'),
+      L('de', '\\b(?:unter|über) folgende[nm]? link\\b|\\bklicken sie (?:hier|auf den link)\\b|\\b(?:aktualisieren|verlängern|bestätigen|erneuern|aktivieren|umzustellen|umstellen|aufzuheben|freischalten|entsperren)\\b[^.!?\\n]{0,40}(?:unter|hier|bei)? ?:'),
+      L('it', '\\b(?:al|il) (?:seguente )?link\\b|\\bseguente link\\b|\\b(?:verificare|verifica|bloccalo|bloccala|aggiornare|aggiorna|compili|compila|segua|segui|sbloccarlo|sbloccare|accedi|acceda)\\b[^.!?\\n]{0,40}(?:tramite|portal[e]?|form|seguente|qui)? ?:'),
+      L('nl', '\\bvolg (?:onze stappen|de link|deze link)\\b|\\bklik (?:hier|op de link)\\b|\\bvia (?:de |deze )?(?:onderstaande )?link\\b|\\b(?:bijwerken|verifi[eë]ren|bevestigen|controleren|vernieuwen|activeren)\\b[^.!?\\n]{0,40}(?:via|op)? ?:'),
+      L('pt', '\\b(?:acesse|acessando|acessar|clique|regularize)\\b[^.!?\\n]{0,25}(?:\\baqui\\b|\\blink\\b|\\bagora\\b|\\babaixo\\b| ?:|https?:|www\\.|\\b[a-z0-9-]+\\.[a-z]{2,}\\b)'),
+    ],
+  }),
   m({
     id: 'msg.recruiter-opener',
     severity: 'safe',
@@ -878,6 +904,24 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('id', '\\b(?:maaf|sori)\\b[^.!?]{0,30}\\bsalah (?:nomor|sambung|kirim)\\b'),
     ],
   }),
+  // 0.1.17: the first text of a "wrong number" scam ("Hi, is this Anna?", "Are we still
+  // on for dinner tonight?"), as described in FTC and FBI warnings about pig-butchering
+  // openers. The public datasets have almost none, and a lower-cased "is this anna?" looks
+  // like "is this ok?", so this is silent: it only feeds the investment-scam combination
+  // (which also needs investment talk and a money step), never a warning on its own.
+  m({
+    id: 'msg.wrong-number-opener',
+    severity: 'safe',
+    weight: 0,
+    silent: true,
+    title: 'Opens like a text sent to the wrong number',
+    detail: 'The message starts by asking for someone by name or about plans you never made.',
+    tags: ['stranger'],
+    patterns: [
+      L('en', '(?:^|\\n)\\W{0,3}(?:(?:hi|hello|hey|good (?:morning|afternoon|evening)|excuse me)[ ,!.]{1,3})?(?:is this|are you|is that)\\s+(?:(?:mr|mrs|ms|miss|dr)\\.?\\s)?(?!(?:ok|okay|true|sure|home|free|there|real|right|serious|done|ready|coming|alright|available|awake|busy|back|fine|here|mine|yours|it|correct|possible|legit|safe|new|open|working|on|in|up|out|still|me|you|him|her|them|us|that|this|all|so|for|really|going|sick|well|good)\\s?\\?)[a-z]{2,15}\\s?\\?'),
+      L('en', '\\bare we still (?:on|meeting|good|set) for (?:dinner|lunch|breakfast|golf|tennis|coffee|drinks|the meeting|tomorrow|tonight|today|the weekend|saturday|sunday|friday)\\b'),
+    ],
+  }),
   m({
     id: 'msg.invest-talk',
     severity: 'low',
@@ -968,6 +1012,7 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     ],
   }),
   m({ id: 'msg.combo.threat-callback', severity: 'high', weight: 60, title: 'Account scare plus a number to call', detail: 'The message says your account or card has a problem and asks you to call a number it gives. Scammers answer these calls and ask for your card details or codes.', tags: ['combo'], when: [['account-threat', 'credential-request'], ['callback']], advice: ['advice.msg.call-back'] }),
+  m({ id: 'msg.combo.threat-cta', severity: 'medium', weight: 52, title: 'Account scare that sends you to a link', detail: 'The message says your account, card or payment has a problem and tells you to fix it through a link ("verify immediately", "click the link below"). Banks and shops ask you to open their app or website yourself. Do not use the link, even if the address looks right.', tags: ['combo'], when: [['account-threat'], ['link-cta']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.prize-callback', severity: 'high', weight: 60, title: 'Prize or grant plus a number to call', detail: 'The message says you won a prize or were approved for money and asks you to call a number it gives. The person who answers asks for a "fee" or your card and ID details. Real prize draws and aid programmes do not work by text from a private number.', tags: ['combo'], when: [['prize'], ['callback']], advice: ['advice.msg.caution'] }),
   m({ id: 'msg.combo.threat-link', severity: 'high', weight: 65, title: 'Account scare plus a link', detail: 'The message says your account has a problem and gives you a link to fix it. Real companies tell you to open their app or website yourself.', tags: ['combo'], when: [['account-threat', 'credential-request', 'authority'], ['link-unofficial']], advice: ['advice.msg.dont-click'] }),
   m({ id: 'msg.combo.family-impersonation', severity: 'high', weight: 70, title: '"Hi Mum, new number" scam', detail: 'Someone claims to be a family member with a new number and asks for help or money. Call your relative on their old number before doing anything.', tags: ['combo'], when: [['new-number'], ['family-greeting', 'money-request']], advice: ['advice.msg.call-back'] }),
