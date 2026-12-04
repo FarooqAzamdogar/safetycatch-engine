@@ -165,6 +165,8 @@ export const fr: Catalog = {
   'msg.authority-threat.detail': 'Le message menace d’arrestation, de poursuites judiciaires ou d’une plainte à la police. Les autorités n’exigent pas de paiement ni d’appel vidéo par message (arnaques à l’« arrestation numérique »).',
   'msg.credential-request.title': 'Demande votre mot de passe, code PIN ou données de carte',
   'msg.credential-request.detail': 'Le message vous demande de confirmer ou d’envoyer un mot de passe, un code PIN, un numéro de carte ou vos coordonnées bancaires.',
+  'msg.card-pin-request.title': "Demande votre numéro de carte avec son code PIN ou son code de sécurité",
+  'msg.card-pin-request.detail': "Le message vous demande d’envoyer votre numéro de carte et son code PIN, son CVV ou son code de sécurité. Avec les deux, n’importe qui peut vider votre compte. Aucune banque ne les demande par message ou par téléphone.",
   'msg.move-to-chat.title': 'Déplace la conversation vers WhatsApp ou Telegram',
   'msg.move-to-chat.detail': 'Le message vous demande de continuer sur WhatsApp, Telegram ou une autre messagerie, où les escrocs sont plus difficiles à retrouver.',
   'msg.task-scam.title': '« Tâches » rémunérées qui demandent votre propre argent',

@@ -4,6 +4,23 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.1.16] - 2026-12-04
+
+The same bank scam in eight languages ("your bank account has been blocked; send your ATM card number and PIN to this number") was critical in Urdu and low in the other seven. Found while making the website show the scam checker in the visitor's language.
+
+### Added
+
+- `msg.card-pin-request` (high): a message that asks for your card number together with its PIN, CVV or security code, in English, Spanish, French, Portuguese, Arabic, Hindi (Devanagari and Latin script), Urdu and Indonesian. It counts as a credential request for the combos. Not after a negation, so a bank's own warning ("never share your card number and PIN", "Ne communiquez jamais…", "अपना कार्ड नंबर और पिन किसी को न बताएं") is not flagged. Translated into all seven languages (machine translation).
+
+### Fixed
+
+- Hindi and Urdu "your **bank** account is closed" ("आपका बैंक खाता बंद…", "آپ کا بینک اکاؤنٹ بند…") now counts as an account threat; the word "bank" between "your" and "account" hid it.
+- `msg.credential-request` no longer fires after a negation: "We will never ask you to send your card number" was a medium warning.
+
+### Results
+
+- No count changed on the dev, test or held-out splits of the public datasets (none of their messages asks for a card number and PIN in these words, or says "your bank account" in Hindi or Urdu with these verbs). The improvement is measured only on the engine's own examples in eight languages. See BENCHMARKS.md.
+
 ## [0.1.15] - 2026-12-04
 
 Detection gaps found by a review of recent research, threat reports and public data, each checked against the code. The public API is unchanged; verdict changes are recorded in the golden outputs. Sources are linked from each rule's `refs` and comments.

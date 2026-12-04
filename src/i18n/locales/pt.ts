@@ -165,6 +165,8 @@ export const pt: Catalog = {
   'msg.authority-threat.detail': 'A mensagem ameaça com prisão, processo judicial ou um caso de polícia. Autoridades não exigem pagamento nem videochamadas por mensagem (golpes de "prisão digital").',
   'msg.credential-request.title': 'Pede sua senha, PIN ou dados do cartão',
   'msg.credential-request.detail': 'A mensagem pede que você confirme ou envie uma senha, PIN, número de cartão ou dados bancários.',
+  'msg.card-pin-request.title': "Pede o número do seu cartão junto com a senha ou o código de segurança",
+  'msg.card-pin-request.detail': "A mensagem pede que você envie o número do seu cartão e a senha, o CVV ou o código de segurança. Com os dois, qualquer pessoa pode esvaziar sua conta. Nenhum banco pede isso por mensagem ou por telefone.",
   'msg.move-to-chat.title': 'Leva a conversa para o WhatsApp ou Telegram',
   'msg.move-to-chat.detail': 'A mensagem pede que você continue no WhatsApp, no Telegram ou em outro aplicativo de conversa, onde é mais difícil rastrear golpistas.',
   'msg.task-scam.title': '"Tarefas" pagas que exigem seu próprio dinheiro',

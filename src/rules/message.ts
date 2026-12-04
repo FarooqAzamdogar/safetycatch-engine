@@ -93,10 +93,10 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('fr', '\\bactivité (?:inhabituelle|suspecte)\\b'),
       L('id', '\\bakun anda (?:telah |akan )?(?:diblokir|ditangguhkan|dinonaktifkan)\\b'),
       L('id', '\\baktivitas (?:mencurigakan|tidak biasa)\\b'),
-      L('hi', '(?:आपका|आपके) (?:खाता|अकाउंट|कार्ड|सिम)[^.!?]{0,30}(?:बंद|ब्लॉक|निलंबित)'),
+      L('hi', '(?:आपका|आपके) (?:बैंक |एटीएम |डेबिट |क्रेडिट )?(?:खाता|अकाउंट|कार्ड|सिम)[^.!?]{0,30}(?:बंद|ब्लॉक|निलंबित)'),
       L('hi', '\\b(?:aapka|apka) (?:account|khata|card|sim)\\b[^.!?]{0,30}\\b(?:band|block|suspend)'),
       L('ar', '(?:حسابك|بطاقتك)[^.!?]{0,30}(?:إيقاف|تعليق|حظر|قفل)'),
-      L('ur', 'آپ کا (?:اکاؤنٹ|کارڈ|سم|شناختی کارڈ|اے ٹی ایم کارڈ)[^.!?۔]{0,30}(?:بند|بلاک|معطل)'),
+      L('ur', 'آپ کا (?:بینک |بنک )?(?:اکاؤنٹ|کارڈ|سم|شناختی کارڈ|اے ٹی ایم کارڈ)[^.!?۔]{0,30}(?:بند|بلاک|معطل)'),
       // 0.1.9 (IMC25 dev split). Dutch: "uw betaalpas vervalt, vraag gratis een nieuwe aan", "voorkom blokkade",
       // "in de quarantainezone geplaatst", "verdachte inlogpoging".
       L('nl', '\\b(?:betaalpas|betaalspas|bankpas|pinpas|bankkaart|digipas|kaartlezer|simkaart|sim-kaart|betaalproducten|rabo scanner)\\b[^!?\\n]{0,70}\\b(?:vervalt|vervallen|verlopen|verloopt|verouderd|vervangen|gedeactiveerd|geblokkeerd|blokkeren)\\b'),
@@ -660,6 +660,8 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
     title: 'Asks for your password, PIN or card details',
     detail: 'The message asks you to confirm or send a password, PIN, card number or bank details.',
     tags: ['credential-request'],
+    // 0.1.16: not after a negation, so a bank's own warning ("we will never ask you to send your card number") is not flagged.
+    notAfter: /(?:\bdo not|\bdon'?t|\bnever|\bnobody|\bno one|\bnot to|\bwill not|\bwon'?t|\bnunca|\bjamás|\bjamais|\bne\b|\bnão|\bjangan|\btidak akan|لا |لن |أبدا|کبھی|कभी)[^.!?]{0,30}$/i,
     patterns: [
       L('en', '\\b(?:confirm|verify|update|enter|provide|send|reply with|re-?enter|validate)\\b[^.!?]{0,20}\\byour (?:password|passcode|pin|card (?:number|details)|bank (?:details|account details)|login(?: details)?|cvv|cvc|security (?:code|question)|credentials|account (?:details|information)|online banking details|seed phrase|recovery phrase)\\b'),
       L('es', '\\b(?:confirme|verifique|actualice|ingrese)\\b[^.!?]{0,20}\\bsu (?:contraseña|clave|pin|tarjeta|datos bancarios)\\b'),
@@ -671,6 +673,32 @@ export const MESSAGE_RULES: readonly RuleDef[] = [
       L('ur', '(?:پاس ورڈ|پن کوڈ|کارڈ نمبر|اے ٹی ایم پن)(?:(?! نہ | مت | نہیں )[^.!?۔]){0,24}(?:بھیج|بتا|درج کر)'),
       L('ar', '(?:أدخل|ادخل|أكد|حدّ?ث)[^.!?]{0,20}(?:كلمة المرور|بيانات البطاقة|الرقم السري)'),
     ],
+  }),
+  // 0.1.16: "send your ATM card number and PIN to this number" was caught only in
+  // Urdu (through "پن کوڈ"); in the other seven languages it stayed low. Card number
+  // and PIN or CVV asked for together is the bank-impersonation script itself.
+  m({
+    id: 'msg.card-pin-request',
+    severity: 'high',
+    weight: 65,
+    title: 'Asks for your card number together with its PIN or security code',
+    detail: 'The message asks you to send your card number and its PIN, CVV or security code. With both, anyone can empty your account. No bank asks for them by message or on a call.',
+    tags: ['credential-request'],
+    notAfter: /(?:\bdo not|\bdon'?t|\bnever|\bnobody|\bno one|\bnot to|\bwill not|\bwon'?t|\bnunca|\bjamás|\bjamais|\bne\b|\bnão|\bjangan|\btidak akan|لا |لن |أبدا|أبدًا|کبھی|कभी|\bkabhi)[^.!?]{0,30}$/i,
+    patterns: [
+      L('en', '\\b(?:send|share|give|text|reply with|provide|forward|confirm|verify|update|tell)\\b[^.!?]{0,30}\\bcard (?:number|no\\b|details)[^.!?]{0,25}\\b(?:pin|cvv2?|cvc|security code)\\b'),
+      L('en', '\\b(?:send|share|give|text|reply with|provide|forward|tell)\\b[^.!?]{0,30}\\b(?:pin|cvv2?|cvc)\\b[^.!?]{0,25}\\bcard (?:number|no\\b|details)'),
+      L('en', '\\b(?:send|share|give|text|reply with|provide|forward|tell)\\b[^.!?]{0,20}\\b(?:atm|debit card|credit card|card) pin\\b'),
+      L('es', '\\b(?:env[ií]e|env[ií]a|env[ií]ame|env[ií]enos|mande|manda|comparta|comparte|proporcione|confirme|indique|d[ée]nos|facilite)\\b[^.!?]{0,30}\\b(?:n[úu]mero|datos) de (?:su |tu |la )?tarjeta\\b[^.!?]{0,30}\\b(?:pin|nip|cvv|cvc|clave|c[óo]digo de seguridad)\\b'),
+      L('fr', '\\b(?:envoyez|envoie|communiquez|transmettez|donnez|confirmez|indiquez|renvoyez)\\b(?:(?!\\bjamais\\b|\\bpas\\b)[^.!?]){0,40}\\b(?:num[ée]ro|coordonn[ée]es) de (?:votre |ta |la )?carte\\b[^.!?]{0,35}\\b(?:code pin|pin|code confidentiel|code secret|cryptogramme|cvv)\\b'),
+      L('pt', '\\b(?:envie|envia|mande|manda|me passe|me passa|informe|confirme|passe|repasse|compartilhe)\\b[^.!?]{0,30}\\b(?:n[úu]mero|dados) d[oa] (?:seu |sua |teu |tua )?cart[ãa]o\\b[^.!?]{0,30}\\b(?:senha|pin|cvv|c[óo]digo de seguran[çc]a)\\b'),
+      L('ar', '(?:أرسل|ارسل|ابعث|زودنا|زوّدنا|شارك|أعطنا|اعطنا)[^.!?؟]{0,40}رقم (?:ال)?بطاق(?:[ةه]|ت)[^.!?؟]{0,40}(?:الرقم السري|الرمز السري|رمز pin|رقم pin|كلمة السر|cvv)'),
+      L('hi', '(?:कार्ड नंबर|कार्ड नम्बर|कार्ड का नंबर|कार्ड की (?:जानकारी|डिटेल))(?:(?!\\sन\\s|\\sमत\\s|कभी)[^।.!?]){0,30}(?:पिन|pin|सीवीवी|cvv)(?:(?!\\sन\\s|\\sमत\\s|कभी)[^।.!?]){0,30}(?:भेजें|भेजिए|भेजिये|भेज दें|भेज दो|भेजो|बताएं|बताएँ|बताइए|बता दें|बता दो|शेयर करें)'),
+      L('hi', '\\bcard (?:number|no)\\b[^.!?]{0,30}\\b(?:pin|cvv)\\b(?:(?!\\bmat\\b|\\bna\\b|\\bnahi\\b)[^.!?]){0,30}\\b(?:bhejo|bhej do|bhejiye|bhejein|batao|bata do|bataiye|batayein|share karo)\\b'),
+      L('ur', '(?:کارڈ نمبر|کارڈ کا نمبر)(?:(?! نہ | مت | نہیں )[^.!?۔]){0,30}(?:پن|pin|سی وی وی)(?:(?! نہ | مت | نہیں )[^.!?۔]){0,30}(?:بھیج|بتا|شیئر کر)'),
+      L('id', '\\b(?:kirim(?:kan)?|berikan|bagikan|sebutkan|informasikan|konfirmasi|beritahu(?:kan)?)\\b[^.!?]{0,30}\\bnomor kartu\\b[^.!?]{0,30}\\b(?:pin|cvv|kode keamanan)\\b'),
+    ],
+    advice: ['advice.msg.never-share-codes'],
   }),
   m({
     id: 'msg.move-to-chat',

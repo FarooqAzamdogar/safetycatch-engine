@@ -168,6 +168,8 @@ export const id: Catalog = {
   'msg.authority-threat.detail': 'Pesan ini mengancam penangkapan, tindakan hukum, atau kasus polisi. Petugas resmi tidak meminta pembayaran atau panggilan video lewat pesan (penipuan "penangkapan digital").',
   'msg.credential-request.title': 'Meminta kata sandi, PIN, atau data kartu Anda',
   'msg.credential-request.detail': 'Pesan ini meminta Anda mengonfirmasi atau mengirim kata sandi, PIN, nomor kartu, atau data rekening bank.',
+  'msg.card-pin-request.title': "Meminta nomor kartu Anda beserta PIN atau kode keamanannya",
+  'msg.card-pin-request.detail': "Pesan ini meminta Anda mengirim nomor kartu beserta PIN, CVV, atau kode keamanannya. Dengan keduanya, siapa pun bisa menguras rekening Anda. Tidak ada bank yang memintanya lewat pesan atau telepon.",
   'msg.move-to-chat.title': 'Memindahkan percakapan ke WhatsApp atau Telegram',
   'msg.move-to-chat.detail': 'Pesan ini meminta Anda melanjutkan di WhatsApp, Telegram, atau aplikasi chat lain, tempat penipu lebih sulit dilacak.',
   'msg.task-scam.title': '"Tugas" berbayar yang memerlukan uang Anda sendiri',

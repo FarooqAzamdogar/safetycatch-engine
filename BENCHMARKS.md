@@ -4,6 +4,10 @@ Results of `safetycatch-engine` on public, permissively licensed datasets. The m
 
 **Read this first.** SafetyCatch is a rule engine that looks at one string at a time (a link, a pasted command, a text message) with no reputation feeds, no page content and no network. On link-only phishing detection it is weak by design; it is strongest on the "paste and run" step and on high-precision warnings. The 0.1.2 numbers come from the test split, run once after the rules were frozen.
 
+## 0.1.16 (2026-12-04): card number and PIN in eight languages
+
+One new rule (`msg.card-pin-request`), two Hindi/Urdu account-threat fixes and a negation guard on `msg.credential-request` (CHANGELOG). Checked on the dev split, frozen, then test and held-out run once: **every count is the same as 0.1.15** on all three splits, false alarms included. The public datasets have no message in these words, so this release is backed only by the engine's own positive and negative examples (10 and 10, in eight languages).
+
 ## 0.1.15 (2026-12-04): gaps from a research review
 
 New rules for gaps found by checking recent papers, threat reports and public data against the code (CHANGELOG lists them): IPFS content ids on any gateway, AI app builders, Google AMP and scheme-less redirect targets, QR codes that hide their destination, "reply Y to activate the link" texts, fake DMV fines, recruiter openers with a daily pay figure, wrapped pipe-to-shell, download-then-run, home-folder and drive wipes, DNS exfiltration, renamed Windows tools and nameless Invoke-Expression. The rules were written from published examples, checked on the dev split, then frozen; test and held-out splits were run once.

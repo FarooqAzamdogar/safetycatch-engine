@@ -165,6 +165,8 @@ export const es: Catalog = {
   'msg.authority-threat.detail': 'El mensaje amenaza con arresto, acciones legales o una denuncia policial. Las autoridades no exigen pagos ni videollamadas por mensaje (estafas de "arresto digital").',
   'msg.credential-request.title': 'Pide tu contraseña, PIN o datos de tarjeta',
   'msg.credential-request.detail': 'El mensaje te pide confirmar o enviar una contraseña, un PIN, un número de tarjeta o datos bancarios.',
+  'msg.card-pin-request.title': "Pide el número de tu tarjeta junto con su PIN o código de seguridad",
+  'msg.card-pin-request.detail': "El mensaje te pide enviar el número de tu tarjeta y su PIN, CVV o código de seguridad. Con ambos, cualquiera puede vaciar tu cuenta. Ningún banco los pide por mensaje ni por teléfono.",
   'msg.move-to-chat.title': 'Lleva la conversación a WhatsApp o Telegram',
   'msg.move-to-chat.detail': 'El mensaje te pide seguir en WhatsApp, Telegram u otra aplicación de chat, donde es más difícil rastrear a los estafadores.',
   'msg.task-scam.title': '"Tareas" pagadas que necesitan tu propio dinero',
