@@ -59,7 +59,7 @@
     "perf": "node --test --test-concurrency=1 \"test/perf/*.perf.ts\""
   },
   "dependencies": {
-    "tldts": "7.6.0"
+    "tldts": "7.6.1"
   },
   "devDependencies": {
     "@types/node": "24.19.4",
